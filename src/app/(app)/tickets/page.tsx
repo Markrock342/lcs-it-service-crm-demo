@@ -1,4 +1,5 @@
 "use client";
+import { DocPeek, SplitView, usePeek } from "@/components/erp/doc-peek";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -56,6 +57,7 @@ function TicketsInner() {
   const data = useData();
   const L = useLookup();
   const router = useRouter();
+  const pk = usePeek();
   const sp = useSearchParams();
   const { access, user } = useAuth();
   const [q, setQ] = React.useState("");
@@ -66,6 +68,13 @@ function TicketsInner() {
   const [mine, setMine] = React.useState(user?.role === "SERVICE");
   const [slaOnly, setSlaOnly] = React.useState(sp.get("sla") === "breach");
   const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    // Command Palette quick action: ?new=1 opens the create dialog
+    if (new URLSearchParams(window.location.search).get("new") === "1") {
+      setOpen(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
   const [, tick] = React.useState(0);
   React.useEffect(() => {
     const t = setInterval(() => tick((x) => x + 1), 30000);
@@ -115,7 +124,7 @@ function TicketsInner() {
       </div>
       <Card className="mb-4" data-testid="service-performance">
         <CardHeader title="Service Performance" description="คำนวณจาก Ticket ทั้งหมดในระบบ" />
-        <div className="grid gap-4 p-4 lg:grid-cols-[1fr_1.4fr]">
+        <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_1.4fr]">
           <div className="grid grid-cols-2 gap-2.5">
             <KpiCard label="แก้ไขทัน SLA" value={`${perf.slaMet}%`} sub={`${perf.resolved} งานที่ปิดแล้ว`} tone={perf.slaMet >= 90 ? "green" : "amber"} />
             <KpiCard label="เวลาแก้ไขเฉลี่ย" value={`${perf.avgHours} ชม.`} tone="blue" />
@@ -136,6 +145,7 @@ function TicketsInner() {
           </div>
         </div>
       </Card>
+      <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="TICKET" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
       <Card>
         <Toolbar>
           <SearchInput value={q} onChange={setQ} placeholder="ค้นหา Ticket หัวข้อ ลูกค้า" />
@@ -157,8 +167,9 @@ function TicketsInner() {
             Export CSV
           </Button>
         </Toolbar>
-        <DataTable columns={cols} data={rows} onRowClick={(t) => router.push(ticketHref(t.id))} initialSort={[{ id: "slaDueAt", desc: false }]} rowClassName={(t) => (slaState(t) === "BREACHED" ? "bg-red-50/40" : undefined)} />
+        <DataTable columns={cols} data={rows} onRowClick={(t) => pk.open(t.id, ticketHref(t.id), router.push)} initialSort={[{ id: "slaDueAt", desc: false }]} rowClassName={(t) => pk.rowClass(t.id) ?? (slaState(t) === "BREACHED" ? "bg-red-50/40" : undefined)} />
       </Card>
+      </SplitView>
       <TicketDialog open={open} onOpenChange={setOpen} onSaved={(id) => router.push(ticketHref(id))} />
     </div>
   );

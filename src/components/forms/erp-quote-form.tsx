@@ -227,7 +227,7 @@ export function QuotationDialog({ open, onOpenChange, dealId, companyId, quotati
           </table>
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_20rem]">
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="space-y-3">
             {warnings.length > 0 && (
               <div className="rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900" data-testid="q-warnings">

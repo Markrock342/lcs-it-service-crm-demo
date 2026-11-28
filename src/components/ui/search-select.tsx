@@ -22,7 +22,7 @@ export function SearchSelect({ value, onChange, options, placeholder = "เล�
   return (
     <Popover.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(""); }}>
       <Popover.Trigger asChild disabled={disabled}>
-        <button type="button" data-testid={testId} className={cn("flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 text-left text-sm shadow-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50", !sel && "text-slate-400", className)}>
+        <button type="button" data-testid={testId} className={cn("flex h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-md border border-hairline bg-white px-3 text-left text-sm shadow-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50", !sel && "text-slate-400", className)}>
           <span className="truncate">{sel ? sel.label : placeholder}</span>
           <ChevronDown className="size-4 shrink-0 text-slate-400" />
         </button>

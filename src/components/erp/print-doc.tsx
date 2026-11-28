@@ -73,7 +73,7 @@ export function PrintDoc(p: PrintDocProps) {
         </div>
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_16rem] print:grid-cols-[1fr_16rem]">
+      <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_16rem] print:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="rounded-md border border-slate-200 p-3">
           <div className="text-[11px] font-semibold uppercase text-slate-500">{p.party.label}</div>
           <div className="font-semibold text-slate-900">{p.party.name}</div>

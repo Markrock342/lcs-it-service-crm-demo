@@ -27,7 +27,8 @@ export default function DashboardPage() {
   const { role } = useAuth();
   return (
     <div>
-      <PageHeader title="Executive Dashboard" description={`ภาพรวมธุรกิจ ณ ${fmtDate(todayISO())} — ทุกตัวเลขคำนวณจากเอกสารในระบบ (ข้อมูลสมมติ)`} />
+      <PageHeader title="Executive Dashboard" description={`ภาพรวมธุรกิจ ณ ${fmtDate(todayISO())} ทุกตัวเลขคำนวณจากเอกสารในระบบ (ข้อมูลสมมติ)`} />
+      <Briefing />
       <Tabs defaultValue={role === "TECHNICIAN" ? "crm" : "erp"}>
         <TabsList>
           <TabsTrigger value="erp">ภาพรวมธุรกิจ (ERP)</TabsTrigger>
@@ -36,6 +37,76 @@ export default function DashboardPage() {
         <TabsContent value="erp"><ErpDashboard /></TabsContent>
         <TabsContent value="crm"><CrmDashboard /></TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+/** Revenue per calendar month (yyyy-mm), last n months ending this month */
+function monthlyRevenue(invoices: { date: string; subtotal: number }[], n = 8) {
+  const now = new Date();
+  const keys: string[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    keys.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  const m = new Map(keys.map((k) => [k, 0]));
+  for (const i of invoices) {
+    const k = i.date.slice(0, 7);
+    if (m.has(k)) m.set(k, (m.get(k) ?? 0) + i.subtotal);
+  }
+  return keys.map((k) => m.get(k) ?? 0);
+}
+const pct = (cur: number, prev: number) => (prev > 0 ? ((cur - prev) / prev) * 100 : null);
+
+/** Morning-brief header: greeting + three lines computed from live data */
+function Briefing() {
+  const data = useData();
+  const { user, cap } = useAuth();
+  const fin = cap("VIEW_FINANCE");
+  const today = todayISO();
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? "อรุณสวัสดิ์" : hr < 17 ? "สวัสดีตอนบ่าย" : "สวัสดีตอนเย็น";
+  const series = monthlyRevenue(data.invoices, 2);
+  const d = pct(series[1], series[0]);
+  const monthInv = data.invoices.filter((i) => i.date.slice(0, 7) === today.slice(0, 7)).length;
+  const pendingAp = data.approvals.filter((a) => a.status === "PENDING").length;
+  const breached = data.tickets.filter((t) => t.status !== "RESOLVED" && t.status !== "CLOSED" && new Date(t.slaDueAt).getTime() < Date.now()).length;
+  const shortSO = data.salesOrders.filter((s) => !["CANCELLED", "CLOSED"].includes(s.status) && soLineShortage(data, s).length).length;
+  const overdue = data.invoices.filter((i) => (i.status === "OPEN" || i.status === "PARTIAL") && daysBetween(i.dueDate, today) > 30);
+  const overdueAmt = overdue.reduce((a, i) => a + (i.total - i.paid), 0);
+  const lic30 = data.licenses.filter((l) => l.status === "ACTIVE" && l.expiryDate && daysBetween(today, l.expiryDate) >= 0 && daysBetween(today, l.expiryDate) <= 30).length;
+  const lines: { tag: string; text: React.ReactNode; href: string }[] = [
+    { tag: "รายได้", href: "/finance/", text: fin ? <>เดือนนี้ <b className="num">{fmtTHB(series[1])}</b> จาก {monthInv} ใบแจ้งหนี้{d != null && <> · {d >= 0 ? "สูงกว่า" : "ต่ำกว่า"}เดือนก่อน <b className="num">{Math.abs(d).toFixed(1)}%</b></>}</> : <>ออกใบแจ้งหนี้แล้ว {monthInv} ใบในเดือนนี้</> },
+    { tag: "ต้องตัดสินใจ", href: "/approvals/", text: <>รออนุมัติ <b className="num">{pendingAp}</b> รายการ · Ticket เกิน SLA <b className="num">{breached}</b> งาน · ใบสั่งขายที่สินค้าไม่พอส่ง <b className="num">{shortSO}</b> ใบ</> },
+    { tag: "ติดตาม", href: "/finance/?tab=aging", text: <>ลูกหนี้ค้างเกิน 30 วัน <b className="num">{overdue.length}</b> ใบ{fin && <> รวม <b className="num">{fmtTHB(overdueAmt)}</b></>} · License หมดอายุใน 30 วัน <b className="num">{lic30}</b> รายการ</> },
+  ];
+  return (
+    <div className="lcs-in mb-5 overflow-hidden rounded-2xl bg-navy-900 text-white shadow-[var(--shadow-2)]" data-testid="briefing">
+      <div className="relative grid gap-5 px-6 py-5 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
+        <div className="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full border border-white/5" />
+        <div className="pointer-events-none absolute -right-4 -top-10 size-40 rounded-full border border-white/5" />
+        <div>
+          <div className="eyebrow !text-teal-300">Today · {fmtDate(today)}</div>
+          <div className="mt-1.5 text-[22px] font-semibold leading-snug tracking-tight">
+            {greet}
+            <br />
+            คุณ{user?.nickname ?? ""}
+          </div>
+          <div className="mt-1 text-[12px] text-slate-400">สรุปจากเอกสารล่าสุดของทุกแผนก</div>
+        </div>
+        <ol className="relative space-y-2">
+          {lines.map((l, i) => (
+            <li key={l.tag}>
+              <Link href={l.href} className="group grid grid-cols-[20px_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 hover:border-teal-400/40 hover:bg-white/[0.07] sm:grid-cols-[20px_96px_minmax(0,1fr)_auto]">
+                <span className="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-teal-400/15 text-[10px] font-semibold text-teal-300">{i + 1}</span>
+                <span className="pt-px text-[11.5px] font-semibold text-teal-200">{l.tag}</span>
+                <span className="col-start-2 min-w-0 text-[13px] leading-relaxed text-slate-200 sm:col-start-auto [&_b]:font-semibold [&_b]:text-white">{l.text}</span>
+                <span className="hidden pt-px text-slate-500 group-hover:text-teal-300 sm:block">→</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   );
 }
@@ -104,6 +175,8 @@ function ErpDashboard() {
   const invAging = React.useMemo(() => inventoryAging(data), [data]);
   const today = todayISO();
   const m = (v: number) => (fin ? fmtMoneyShort(v) : "—");
+  const series = monthlyRevenue(data0.invoices, 8);
+  const mDelta = pct(series[7], series[6]);
   const overdue = data.invoices.filter((i) => (i.status === "OPEN" || i.status === "PARTIAL") && daysBetween(i.dueDate, today) > 30).slice(0, 5);
   const lateLic = data.licenses.filter((l) => l.status === "ACTIVE" && l.expiryDate && daysBetween(today, l.expiryDate) >= 0 && daysBetween(today, l.expiryDate) <= 30).slice(0, 5);
   const shortSO = data.salesOrders.filter((s) => !["CANCELLED", "CLOSED"].includes(s.status) && soLineShortage(data, s).length).slice(0, 5);
@@ -122,8 +195,8 @@ function ErpDashboard() {
       </Card>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-7">
         {showK("today") && <KpiCard label="ยอดขายวันนี้" value={m(k.todaySales)} icon={<Receipt />} tone="blue" onClick={() => router.push("/finance/")} />}
-        {showK("month") && <KpiCard label="ยอดขายเดือนนี้" value={m(k.monthRevenue)} icon={<TrendingUp />} tone="blue" />}
-        {showK("year") && <KpiCard label="ยอดขาย 12 เดือน" value={m(k.annualRevenue)} icon={<CircleDollarSign />} tone="blue" />}
+        {showK("month") && <KpiCard label="ยอดขายเดือนนี้" value={m(k.monthRevenue)} icon={<TrendingUp />} tone="blue" spark={fin ? series : undefined} delta={fin ? mDelta : undefined} sub={fin ? "เทียบเดือนก่อน" : undefined} />}
+        {showK("year") && <KpiCard label="ยอดขาย 12 เดือน" value={m(k.annualRevenue)} icon={<CircleDollarSign />} tone="blue" spark={fin ? monthlyRevenue(data0.invoices, 12) : undefined} />}
         {showK("gp") && <KpiCard label="กำไรขั้นต้น 12 เดือน" value={cost ? fmtMoneyShort(k.grossProfit) : "—"} sub={cost ? `Gross Margin ${fmt(k.grossMargin, 1)}%` : "ซ่อนตามสิทธิ์"} icon={<PiggyBank />} tone="green" />}
         {showK("pipeline") && <KpiCard label="มูลค่า Pipeline" value={fmtMoneyShort(k.pipeline)} icon={<Target />} tone="violet" onClick={() => router.push("/deals/")} />}
         {showK("ar") && <KpiCard label="ลูกหนี้คงค้าง (AR)" value={m(k.ar)} icon={<Wallet />} tone="amber" onClick={() => router.push("/finance/?tab=aging")} />}

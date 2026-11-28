@@ -1,4 +1,5 @@
 "use client";
+import { DocPeek, SplitView, usePeek } from "@/components/erp/doc-peek";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -36,6 +37,7 @@ function Inner() {
   const data = useData();
   const L = useLookup();
   const router = useRouter();
+  const pk = usePeek();
   const sp = useSearchParams();
   const { access } = useAuth();
   const [tab, setTab] = React.useState(sp.get("tab") ?? "po");
@@ -112,6 +114,7 @@ function Inner() {
           <TabsTrigger value="ap">ใบแจ้งหนี้ผู้ขาย</TabsTrigger>
           <TabsTrigger value="sup">ผู้ขาย</TabsTrigger>
         </TabsList>
+        <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="PO" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
         <Card className="mt-3">
           <Toolbar>
             <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเลขที่ ผู้ขาย สินค้า" />
@@ -119,11 +122,12 @@ function Inner() {
             {tab === "sup" && access("procurement", "edit") && <Button size="sm" className="ml-auto" onClick={() => setSupOpen({ termDays: 30, leadTimeDays: 7, brands: [] })}><Plus /> เพิ่มผู้ขาย</Button>}
           </Toolbar>
           <TabsContent value="pr" className="mt-0"><DataTable columns={prCols} data={data.prs.filter((p) => matches(q, p.no, p.reason))} onRowClick={(p) => router.push(docHref.PR(p.id))} emptyTitle="ยังไม่มีใบขอซื้อ" emptyDescription="สร้างจากหน้า Sales Order ที่มีสินค้าขาด หรือกดปุ่มสร้างใบขอซื้อ" /></TabsContent>
-          <TabsContent value="po" className="mt-0"><DataTable columns={poCols} data={data.pos.filter((p) => matches(q, p.no, L.supName(p.supplierId), ...p.lines.map((l) => L.product.get(l.productId)?.sku)))} onRowClick={(p) => router.push(docHref.PO(p.id))} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
+          <TabsContent value="po" className="mt-0"><DataTable columns={poCols} data={data.pos.filter((p) => matches(q, p.no, L.supName(p.supplierId), ...p.lines.map((l) => L.product.get(l.productId)?.sku)))} onRowClick={(p) => pk.open(p.id, docHref.PO(p.id), router.push)} rowClassName={(p) => pk.rowClass(p.id)} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
           <TabsContent value="gr" className="mt-0"><DataTable columns={grCols} data={data.grs.filter((g) => matches(q, g.no, L.supName(g.supplierId)))} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
           <TabsContent value="ap" className="mt-0"><DataTable columns={siCols} data={data.supplierInvoices.filter((s) => matches(q, s.no, L.supName(s.supplierId)))} initialSort={[{ id: "dueDate", desc: true }]} /></TabsContent>
           <TabsContent value="sup" className="mt-0"><DataTable columns={supCols} data={data.suppliers.filter((s) => matches(q, s.name, s.code, ...s.brands))} /></TabsContent>
         </Card>
+        </SplitView>
       </Tabs>
       <DemoNote className="mt-4">Supplier PO = ใบสั่งซื้อที่ <b>บริษัทออกถึงผู้ขาย</b> · Customer PO = ใบสั่งซื้อที่ <b>ลูกค้าส่งให้บริษัท</b> (เมนู Sales Orders) — ระบบแยกเอกสารสองประเภทนี้ชัดเจน</DemoNote>
       <PRDialog open={prOpen} onClose={() => setPrOpen(false)} />

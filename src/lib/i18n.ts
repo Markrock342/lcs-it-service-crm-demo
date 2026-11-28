@@ -25,6 +25,11 @@ const EN: Record<string, string> = {
   "ไม่มีสิทธิ์เข้าถึงโมดูลนี้": "You do not have access to this module",
   "กลับหน้าหลัก": "Back to home",
   "AI ผู้ช่วย": "AI Assistant",
+  "ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial": "Search or run a command — customers, documents, serials",
+  "ค้นหาลูกค้า เอกสาร สินค้า Serial หรือพิมพ์คำสั่ง...": "Search customers, documents, products, serials or type a command...",
+  "คำสั่งด่วน": "Quick actions",
+  "ไปที่หน้า": "Go to",
+  "ผลการค้นหา": "Results",
 };
 
 export function useT() {

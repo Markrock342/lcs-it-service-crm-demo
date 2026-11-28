@@ -55,10 +55,10 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Procurement", href: "/procurement/?tab=pr" }, { label: pr.no }]} />
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{pr.no}</h1>
+            <h1 className="num text-[24px] font-semibold tracking-[-0.02em] text-ink">{pr.no}</h1>
             <MapBadge map={PR_STATUS} k={pr.status} />
           </div>
           <p className="text-sm text-slate-600">
@@ -82,7 +82,7 @@ function Inner() {
       </div>
       {pr.status === "SUBMITTED" && !canApprove && <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">รอฝ่ายจัดซื้อหรือผู้บริหารอนุมัติใบขอซื้อ</div>}
       <div className="mb-4"><DocumentFlow type="PR" id={pr.id} currentId={pr.id} /></div>
-      <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
           <CardHeader title="รายการและการเปรียบเทียบราคาผู้ขาย (Supplier Comparison)" description="ระบบเรียงผู้ขายจากราคาต่ำสุด เลือกผู้ขายได้รายการละราย — ระบบจะแยกออก PO ตามผู้ขาย" />
           <div className="divide-y divide-slate-100">

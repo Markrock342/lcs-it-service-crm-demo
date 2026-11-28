@@ -32,7 +32,7 @@ export function Gantt({ rows, minWidth = 760 }: { rows: GanttRow[]; minWidth?: n
   return (
     <div className="overflow-x-auto" data-testid="gantt">
       <div style={{ minWidth }}>
-        <div className="grid grid-cols-[220px_1fr] border-b border-slate-200 bg-slate-50 text-[10.5px] text-slate-500">
+        <div className="grid grid-cols-[220px_minmax(0,1fr)] border-b border-slate-200 bg-slate-50 text-[10.5px] text-slate-500">
           <div className="px-3 py-1.5 font-semibold uppercase">รายการ</div>
           <div className="relative h-7">
             {ticks.map((t) => (
@@ -50,7 +50,7 @@ export function Gantt({ rows, minWidth = 760 }: { rows: GanttRow[]; minWidth?: n
             </span>
           );
           return (
-            <div key={r.id} className="grid grid-cols-[220px_1fr] border-b border-slate-100 text-xs">
+            <div key={r.id} className="grid grid-cols-[220px_minmax(0,1fr)] border-b border-slate-100 text-xs">
               <div className="truncate px-3 py-2">
                 {r.href ? <Link href={r.href} className="font-medium text-blue-700 hover:underline">{r.label}</Link> : <span className="font-medium text-slate-800">{r.label}</span>}
                 {r.sub && <span className="ml-1.5 text-slate-500">{r.sub}</span>}

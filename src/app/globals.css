@@ -1,43 +1,187 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   LCS Command — design tokens for AMPORN ERP & CRM
+   Ink navy + one signature accent ("Signal Teal") on a warm paper canvas.
+   The blue scale is remapped to Signal Teal so every primary action, link
+   and focus ring across the app uses the same signature accent.
+   ========================================================================== */
 @theme {
   --font-sans: "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
-  --color-navy-950: #0b1630;
-  --color-navy-900: #0f1f3f;
-  --color-navy-800: #172b52;
-  --color-navy-700: #213a6b;
+  --font-mono: "IBM Plex Mono", "IBM Plex Sans Thai", ui-monospace, monospace;
+
+  /* Ink navy */
+  --color-navy-950: #070e22;
+  --color-navy-900: #0b1530;
+  --color-navy-800: #14213f;
+  --color-navy-700: #1f2e52;
+  --color-ink: #0b1530;
+
+  /* Paper canvas */
+  --color-paper: #f6f5f1;
+  --color-paper-2: #efede6;
+  --color-hairline: #e4e1d8;
+
+  /* Signal Teal — signature accent (600 on white = 5.0:1) */
+  --color-blue-50: #edfaf8;
+  --color-blue-100: #d2f2ee;
+  --color-blue-200: #a6e4dd;
+  --color-blue-300: #6dcfc5;
+  --color-blue-400: #2fb4a8;
+  --color-blue-500: #12998d;
+  --color-blue-600: #0b7d74;
+  --color-blue-700: #0a655f;
+  --color-blue-800: #0b524e;
+  --color-blue-900: #0c4441;
+  --color-blue-950: #052826;
+  --color-accent: #0b7d74;
+  --color-accent-bright: #2dd4bf;
+}
+
+:root {
+  --shadow-1: 0 1px 0 rgba(11, 21, 48, 0.04), 0 1px 2px rgba(11, 21, 48, 0.05);
+  --shadow-2: 0 1px 0 rgba(11, 21, 48, 0.04), 0 8px 24px -12px rgba(11, 21, 48, 0.18);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html,
 body {
-  background: #f4f6fa;
-  color: #0f172a;
+  background: var(--color-paper);
+  color: #0b1530;
 }
 body {
-  font-feature-settings: "tnum" 0;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
-.tabular-nums {
+
+/* Numbers, money, document numbers, SKUs, serials: IBM Plex Mono (tabular) */
+.tabular-nums,
+.num {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.docno,
+main a[href*="/quotations/view/"],
+main a[href*="/sales-orders/view/"],
+main a[href*="/procurement/pr/"],
+main a[href*="/procurement/po/"],
+main a[href*="/finance/invoice/"],
+main a[href*="/finance/delivery/"],
+main a[href*="/inventory/serial/"],
+[data-flow-doc] {
+  font-family: var(--font-mono);
+  letter-spacing: -0.01em;
+}
+
+/* Section label — small caps feel */
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* Calm, consistent motion */
+a,
+button,
+[role="tab"],
+[role="option"],
+tr {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease);
+}
+@keyframes lcs-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lcs-in {
+  animation: lcs-in 220ms var(--ease) both;
+}
+@keyframes lcs-slide {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lcs-slide {
+  animation: lcs-slide 200ms var(--ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Density toggle (comfortable / compact) */
+html[data-density="compact"] main td {
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+}
+html[data-density="compact"] main th {
+  padding-top: 0.35rem !important;
+  padding-bottom: 0.35rem !important;
+}
+html[data-density="compact"] main {
+  font-size: 13px;
+}
+
+/* Focus ring */
+:focus-visible {
+  outline: 2px solid var(--color-blue-500);
+  outline-offset: 2px;
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+button[role="combobox"]:focus-visible {
+  outline: none;
+}
+
+::selection {
+  background: #a6e4dd;
 }
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 4px;
+  background: #d6d2c7;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 .recharts-wrapper text {
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
 }
 .recharts-wrapper *:focus {
   outline: none;
 }
 @media print {
-  html, body { background: #fff; }
-  @page { size: A4; margin: 14mm; }
+  html,
+  body {
+    background: #fff;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
 }

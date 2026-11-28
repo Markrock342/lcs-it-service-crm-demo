@@ -43,7 +43,7 @@ export default function SettingsPage() {
           <TabsTrigger value="org">คลัง / พนักงาน</TabsTrigger>
         </TabsList>
         <TabsContent value="company">
-          <div className="grid gap-4 xl:grid-cols-[420px_1fr]">
+          <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
             <Card>
               <CardHeader title="ข้อมูลบริษัทบนเอกสาร" description="ค่าที่ขึ้นว่า “รอข้อมูลจากลูกค้า” จะปรับเมื่อได้รับตัวอย่าง PO / Invoice จริง" />
               <CardContent className="space-y-3">

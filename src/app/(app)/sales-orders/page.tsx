@@ -1,4 +1,5 @@
 "use client";
+import { DocPeek, SplitView, usePeek } from "@/components/erp/doc-peek";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useData } from "@/store/crm-store";
@@ -30,6 +31,7 @@ function Inner() {
   const data = useData();
   const L = useLookup();
   const router = useRouter();
+  const pk = usePeek();
   const sp = useSearchParams();
   const [tab, setTab] = React.useState(sp.get("tab") ?? "so");
   const [q, setQ] = React.useState("");
@@ -72,6 +74,7 @@ function Inner() {
           <TabsTrigger value="cpo">Customer PO (PO จากลูกค้า)</TabsTrigger>
         </TabsList>
         <TabsContent value="so">
+          <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="SO" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
           <Card>
             <Toolbar>
               <SearchInput value={q} onChange={setQ} placeholder="ค้นหา SO ลูกค้า เลข PO ลูกค้า" />
@@ -81,8 +84,9 @@ function Inner() {
                 Export CSV
               </Button>
             </Toolbar>
-            <DataTable columns={cols} data={rows} onRowClick={(s) => router.push(docHref.SO(s.id))} initialSort={[{ id: "date", desc: true }]} />
+            <DataTable columns={cols} data={rows} onRowClick={(s) => pk.open(s.id, docHref.SO(s.id), router.push)} rowClassName={(s) => pk.rowClass(s.id)} initialSort={[{ id: "date", desc: true }]} />
           </Card>
+          </SplitView>
         </TabsContent>
         <TabsContent value="cpo">
           <DemoNote className="mb-3">Customer PO คือใบสั่งซื้อที่ <b>ลูกค้าออกให้บริษัท</b> เพื่อยืนยันการซื้อ — ต่างจาก Supplier PO ที่บริษัทออกไปสั่งซื้อจากผู้ขาย (อยู่ในเมนู Procurement)</DemoNote>

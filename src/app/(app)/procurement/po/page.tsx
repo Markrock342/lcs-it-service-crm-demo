@@ -56,10 +56,10 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Procurement", href: "/procurement/?tab=po" }, { label: po.no }]} />
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3 print:hidden">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{po.no}</h1>
+            <h1 className="num text-[24px] font-semibold tracking-[-0.02em] text-ink">{po.no}</h1>
             <MapBadge map={PO_STATUS} k={po.status} />
             <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">Supplier PO</span>
           </div>
@@ -87,7 +87,7 @@ function Inner() {
         </div>
       )}
       <div className="mb-4 print:hidden"><DocumentFlow type="PO" id={po.id} currentId={po.id} /></div>
-      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <PrintDoc
           titleTh="ใบสั่งซื้อ"
           titleEn="Purchase Order (Supplier)"

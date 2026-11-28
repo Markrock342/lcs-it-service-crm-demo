@@ -56,7 +56,7 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Projects", href: "/projects/" }, { label: pj.no }]} />
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-semibold text-slate-900">{pj.no}</h1>
@@ -73,7 +73,7 @@ function Inner() {
         </div>
       </div>
       {so && <div className="mb-4"><DocumentFlow type="PJ" id={pj.id} currentId={pj.id} /></div>}
-      <div className="grid gap-4 xl:grid-cols-[1fr_340px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <Card>
             <CardHeader title="Milestones" description={`${done}/${pj.milestones.length} เสร็จ`} />

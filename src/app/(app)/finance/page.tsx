@@ -1,4 +1,5 @@
 "use client";
+import { DocPeek, SplitView, usePeek } from "@/components/erp/doc-peek";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useData } from "@/store/crm-store";
@@ -46,6 +47,7 @@ function Inner() {
   const data = useData();
   const L = useLookup();
   const router = useRouter();
+  const pk = usePeek();
   const sp = useSearchParams();
   const { cap } = useAuth();
   const [tab, setTab] = React.useState(sp.get("tab") ?? "inv");
@@ -138,13 +140,14 @@ function Inner() {
           <TabsTrigger value="cash">กระแสเงินสด</TabsTrigger>
         </TabsList>
         {tab !== "aging" && tab !== "cash" && (
+          <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="INV" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
           <Card className="mt-3">
             <Toolbar>
               <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเลขที่ ลูกค้า ผู้ขาย" />
               <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
               {tab === "inv" && <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCSV("invoices.csv", [["No", "Customer", "Date", "Due", "Subtotal", "VAT", "Total", "Paid", "Status"], ...data.invoices.map((i) => [i.no, L.coName(i.customerId), i.date, i.dueDate, i.subtotal, i.vat, i.total, i.paid, BILL_STATUS[i.status].label])])}>Export CSV</Button>}
             </Toolbar>
-            <TabsContent value="inv" className="mt-0"><DataTable columns={invCols} data={data.invoices.filter((i) => inRange(i.date) && matches(q, i.no, L.coName(i.customerId)))} onRowClick={(i) => router.push(docHref.INV(i.id))} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
+            <TabsContent value="inv" className="mt-0"><DataTable columns={invCols} data={data.invoices.filter((i) => inRange(i.date) && matches(q, i.no, L.coName(i.customerId)))} onRowClick={(i) => pk.open(i.id, docHref.INV(i.id), router.push)} rowClassName={(i) => pk.rowClass(i.id)} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
             <TabsContent value="dn" className="mt-0"><DataTable columns={dnCols} data={data.deliveries.filter((x) => inRange(x.date) && matches(q, x.no, L.coName(x.customerId)))} onRowClick={(x) => router.push(docHref.DN(x.id))} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
             <TabsContent value="rc" className="mt-0"><DataTable columns={rcCols} data={data.receipts.filter((r) => inRange(r.date) && matches(q, r.no, L.coName(r.customerId)))} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
             <TabsContent value="ap" className="mt-0">
@@ -155,6 +158,7 @@ function Inner() {
             </TabsContent>
             <TabsContent value="notes" className="mt-0"><DataTable columns={noteCols} data={data.adjNotes} emptyTitle="ยังไม่มีใบลดหนี้/เพิ่มหนี้" emptyDescription="สร้างได้จากหน้าใบแจ้งหนี้" /></TabsContent>
           </Card>
+          </SplitView>
         )}
         <TabsContent value="cash">
           <Card>

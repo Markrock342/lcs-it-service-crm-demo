@@ -12,17 +12,17 @@ export function DialogContent({ className, children, title, description, size = 
   const w = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" }[size];
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-950/45 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border border-slate-200 bg-white shadow-xl focus:outline-none",
+          "fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border border-hairline bg-white shadow-[0_24px_64px_-24px_rgba(11,21,48,0.45)] focus:outline-none lcs-in",
           w,
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-3.5">
+        <div className="flex items-start justify-between gap-4 border-b border-hairline px-5 py-3.5">
           <div>
-            <DialogPrimitive.Title className="text-base font-semibold text-slate-900">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="text-[15px] font-semibold tracking-tight text-ink">{title}</DialogPrimitive.Title>
             {description ? <DialogPrimitive.Description className="mt-0.5 text-xs text-slate-500">{description}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">dialog</DialogPrimitive.Description>}
           </div>
           <DialogPrimitive.Close className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="ปิด">
@@ -42,9 +42,9 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/30" />
         <DialogPrimitive.Content className={cn("fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl focus:outline-none", width)}>
-          <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-3.5">
+          <div className="flex items-start justify-between gap-4 border-b border-hairline px-5 py-3.5">
             <div>
-              <DialogPrimitive.Title className="text-base font-semibold text-slate-900">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title className="text-[15px] font-semibold tracking-tight text-ink">{title}</DialogPrimitive.Title>
               {description ? <DialogPrimitive.Description className="mt-0.5 text-xs text-slate-500">{description}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">panel</DialogPrimitive.Description>}
             </div>
             <DialogPrimitive.Close className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="ปิด">

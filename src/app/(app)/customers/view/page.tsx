@@ -107,7 +107,7 @@ function CustomerView() {
       </Card>
       <CustomerErp customerId={co.id} />
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <Tabs defaultValue="deals">
             <div className="border-b border-slate-100 px-3 pt-3 pb-0">

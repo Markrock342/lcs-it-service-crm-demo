@@ -161,7 +161,7 @@ export default function ReportsPage() {
   return (
     <div>
       <PageHeader title="Reports" description="รายงาน ERP (ขาย ซื้อ คลัง การเงิน โครงการ License) และรายงาน CRM / บริการ เลือกช่วงเวลาและส่งออกเป็น CSV หรือ Excel" />
-      <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
         <Card className="h-fit p-2">
           {REPORTS.map((r, i) => (
             <React.Fragment key={r.key}>

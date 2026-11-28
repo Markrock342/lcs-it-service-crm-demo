@@ -66,13 +66,13 @@ export function DataTable<T>({
         <table className="w-full border-collapse text-sm">
           <thead>
             {table.getHeaderGroups().map((hg) => (
-              <tr key={hg.id} className="border-b border-slate-200 bg-slate-50/80">
+              <tr key={hg.id} className="border-b border-hairline bg-paper/70">
                 {hg.headers.map((h) => {
                   const can = h.column.getCanSort();
                   const dir = h.column.getIsSorted();
                   const meta = h.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
                   return (
-                    <th key={h.id} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500", meta?.align === "right" && "text-right", meta?.align === "center" && "text-center", meta?.className)}>
+                    <th key={h.id} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.03em] text-slate-500", meta?.align === "right" && "text-right", meta?.align === "center" && "text-center", meta?.className)}>
                       {h.isPlaceholder ? null : can ? (
                         <button type="button" onClick={h.column.getToggleSortingHandler()} className={cn("inline-flex cursor-pointer items-center gap-1 hover:text-slate-800", meta?.align === "right" && "flex-row-reverse")}>
                           {flexRender(h.column.columnDef.header, h.getContext())}
@@ -92,7 +92,7 @@ export function DataTable<T>({
               <tr
                 key={row.id}
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                className={cn("border-b border-slate-100 transition-colors last:border-0", onRowClick && "cursor-pointer hover:bg-blue-50/40", rowClassName?.(row.original))}
+                className={cn("border-b border-hairline/60 transition-colors last:border-0", onRowClick && "group/row cursor-pointer hover:bg-blue-50/50 [&>td:first-child]:shadow-[inset_2px_0_0_transparent] hover:[&>td:first-child]:shadow-[inset_2px_0_0_var(--color-blue-500)]", rowClassName?.(row.original))}
               >
                 {row.getVisibleCells().map((cell) => {
                   const meta = cell.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
@@ -109,7 +109,7 @@ export function DataTable<T>({
         {total === 0 && <EmptyState title={emptyTitle ?? "ไม่พบข้อมูลตามเงื่อนไข"} description={emptyDescription ?? "ลองเปลี่ยนคำค้นหาหรือตัวกรอง"} />}
       </div>
       {total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline/70 px-3 py-2 text-xs text-slate-500">
           <div className="flex items-center gap-2">
             <span>
               แสดง {from}–{to} จาก {total.toLocaleString()} รายการ

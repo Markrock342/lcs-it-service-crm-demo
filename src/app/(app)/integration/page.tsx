@@ -125,7 +125,7 @@ export default function IntegrationPage() {
         </TabsList>
 
         <TabsContent value="import">
-          <div className="grid gap-4 xl:grid-cols-[340px_1fr]">
+          <div className="grid gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
             <Card>
               <CardHeader title="1. เลือกข้อมูลและไฟล์" />
               <CardContent className="space-y-3">

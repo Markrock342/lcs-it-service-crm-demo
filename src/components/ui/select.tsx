@@ -18,7 +18,7 @@ export function Select({ value, onChange, options, placeholder = "เลือ�
     <SelectPrimitive.Root value={value === "" ? (allowEmpty ? EMPTY : undefined) : value} onValueChange={(v) => onChange(v === EMPTY ? "" : v)} disabled={disabled}>
       <SelectPrimitive.Trigger
         className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-md border border-slate-300 bg-white px-3 text-left text-sm text-slate-900 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 data-[placeholder]:text-slate-400 cursor-pointer",
+          "flex w-full items-center justify-between gap-2 rounded-md border border-hairline bg-white px-3 text-left text-sm text-slate-900 shadow-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:bg-slate-50 data-[placeholder]:text-slate-400 cursor-pointer",
           size === "sm" ? "h-8 text-xs" : "h-9",
           className,
         )}
@@ -55,7 +55,7 @@ export function Select({ value, onChange, options, placeholder = "เลือ�
 /** Native select fallback for long searchable lists */
 export function NativeSelect({ className, children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn("h-9 w-full rounded-md border border-slate-300 bg-white px-2 text-sm shadow-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20", className)} {...props}>
+    <select className={cn("h-9 w-full rounded-md border border-hairline bg-white px-2 text-sm shadow-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20", className)} {...props}>
       {children}
     </select>
   );

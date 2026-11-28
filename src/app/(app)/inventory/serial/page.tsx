@@ -67,7 +67,7 @@ function Inner() {
         </div>
         {s.customerId && access("tickets", "edit") && <Button size="sm" onClick={() => setOpen(true)}><Wrench /> เปิดงานบริการ / เคลมประกัน</Button>}
       </div>
-      <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card>
           <CardHeader title="Serial Lifecycle" description="เส้นทางของอุปกรณ์ชิ้นนี้ ตั้งแต่ผู้ขายจนถึงลูกค้าและงานบริการ" />
           <CardContent>

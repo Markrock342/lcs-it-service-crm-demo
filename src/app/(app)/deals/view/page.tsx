@@ -64,7 +64,7 @@ function DealView() {
         <span>/</span>
         <span className="text-slate-800">{deal.id}</span>
       </div>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold text-slate-900">{deal.title}</h1>
@@ -163,7 +163,7 @@ function DealView() {
         </div>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">
           <Card>
             <CardHeader

@@ -65,10 +65,10 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Sales Orders", href: "/sales-orders/" }, { label: so.no }]} />
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3 print:hidden">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{so.no}</h1>
+            <h1 className="num text-[24px] font-semibold tracking-[-0.02em] text-ink">{so.no}</h1>
             <MapBadge map={SO_STATUS} k={so.status} />
           </div>
           <p className="text-sm text-slate-600">
@@ -148,7 +148,7 @@ function Inner() {
         <DocumentFlow type="SO" id={so.id} currentId={so.id} />
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_320px] print:hidden">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px] print:hidden">
         <Card>
           <CardHeader title="รายการสินค้าและสถานะการจอง / ส่ง / แจ้งหนี้" description="ระบบจองสินค้าจากคลังที่มีของพร้อมขายมากที่สุดโดยอัตโนมัติ" />
           <div className="overflow-x-auto">

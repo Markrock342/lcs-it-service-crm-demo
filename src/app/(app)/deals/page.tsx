@@ -18,7 +18,7 @@ import { useAuth, useLookup } from "@/components/shared/hooks";
 import { DealFormDialog, LostDialog } from "@/components/forms/deal-forms";
 import { CATEGORY, CATEGORY_KEYS, OPEN_STAGES, STAGE, STAGE_ORDER } from "@/lib/constants";
 import type { Deal, DealStage } from "@/lib/types";
-import { followUpState, isOpenDeal, todayISO } from "@/services/domain";
+import { daysBetween, followUpState, isOpenDeal, todayISO } from "@/services/domain";
 import { cn, downloadCSV, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 
 export default function DealsPage() {
@@ -34,6 +34,13 @@ export default function DealsPage() {
   const [cat, setCat] = React.useState("");
   const [stage, setStage] = React.useState("");
   const [createOpen, setCreateOpen] = React.useState(false);
+  React.useEffect(() => {
+    // Command Palette quick action: ?new=1 opens the create dialog
+    if (new URLSearchParams(window.location.search).get("new") === "1") {
+      setCreateOpen(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
   const [lostId, setLostId] = React.useState<string | null>(null);
   const [dragId, setDragId] = React.useState<string | null>(null);
   const today = todayISO();
@@ -133,14 +140,23 @@ export default function DealsPage() {
                       if (d && canEdit) move(d, s);
                       setDragId(null);
                     }}
-                    className={cn("w-64 shrink-0 rounded-lg bg-slate-50 p-2", dragId && "ring-1 ring-dashed ring-slate-300")}
+                    className={cn("w-[272px] shrink-0 rounded-xl border border-hairline/80 bg-paper-2/60 p-2", dragId && "border-dashed border-blue-300 bg-blue-50/40")}
                   >
-                    <div className="mb-2 px-1">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold text-slate-700">{STAGE[s].label}</span>
-                        <span className="rounded bg-white px-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{items.length}</span>
+                    <div className="mb-2 px-1.5 pt-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">
+                          <span className={cn("size-2 rounded-full", s === "WON" ? "bg-emerald-500" : s === "LOST" ? "bg-red-400" : "bg-blue-500")} style={{ opacity: s === "WON" || s === "LOST" ? 1 : 0.35 + 0.13 * (OPEN_STAGES.indexOf(s) + 1) }} />
+                          {STAGE[s].label}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          {OPEN_STAGES.includes(s) && items.length > 8 && <span className="rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800" title="งานในขั้นนี้มากกว่า 8 ดีล">WIP สูง</span>}
+                          <span className="num rounded-full bg-white px-2 text-[11px] font-semibold text-slate-600 ring-1 ring-hairline">{items.length}</span>
+                        </span>
                       </div>
-                      <div className="text-[11px] text-slate-500">{fmtTHB(items.reduce((a, d) => a + d.value, 0))}</div>
+                      <div className="num mt-0.5 text-[12px] font-medium text-slate-600">{fmtTHB(items.reduce((a, d) => a + d.value, 0))}</div>
+                      <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-white">
+                        <div className="h-full rounded-full bg-blue-500/70" style={{ width: `${Math.min(100, (items.reduce((a, d) => a + d.value, 0) / Math.max(1, rows.filter((d) => OPEN_STAGES.includes(d.stage)).reduce((a, d) => a + d.value, 0))) * 100)}%` }} />
+                      </div>
                     </div>
                     <div className="space-y-2">
                       {shown.map((d) => {
@@ -152,22 +168,29 @@ export default function DealsPage() {
                             draggable={canEdit}
                             onDragStart={() => setDragId(d.id)}
                             data-deal={d.id}
-                            className={cn("rounded-md border border-slate-200 bg-white p-2.5 shadow-xs", fu === "OVERDUE" && "border-l-4 border-l-red-500", fu === "TODAY" && "border-l-4 border-l-amber-500", canEdit && "cursor-grab")}
+                            className={cn("group relative rounded-xl border border-hairline bg-white p-3 shadow-[var(--shadow-1)] hover:-translate-y-px hover:border-blue-200 hover:shadow-[var(--shadow-2)]", canEdit && "cursor-grab active:cursor-grabbing")}
                           >
-                            <Link href={dealHref(d.id)} className="block">
-                              <div className="text-[13px] font-medium leading-snug text-slate-800 hover:text-blue-700">{d.title}</div>
-                              <div className="mt-0.5 truncate text-[11px] text-slate-500">{L.coName(d.companyId)}</div>
+                            {(fu === "OVERDUE" || fu === "TODAY") && <span className={cn("absolute left-0 top-3 bottom-3 w-[3px] rounded-r", fu === "OVERDUE" ? "bg-red-500" : "bg-amber-500")} />}
+                            <Link href={dealHref(d.id)} className="flex items-start gap-2.5">
+                              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-navy-900 text-[11px] font-semibold text-teal-200">{initials(L.coName(d.companyId))}</span>
+                              <span className="min-w-0">
+                                <span className="block text-[13px] font-medium leading-snug text-ink group-hover:text-blue-700">{d.title}</span>
+                                <span className="mt-0.5 block truncate text-[11px] text-slate-500">{L.coName(d.companyId)}</span>
+                              </span>
                             </Link>
-                            <div className="mt-1.5 flex items-center justify-between gap-1">
-                              <span className="text-[13px] font-semibold tabular-nums text-slate-900">{fmtTHB(d.value)}</span>
-                              <Badge>{CATEGORY[d.category].short}</Badge>
+                            <div className="mt-2.5 flex items-center justify-between gap-1">
+                              <span className="num text-[14px] font-semibold text-ink">{fmtTHB(d.value)}</span>
+                              <Badge tone="slate">{CATEGORY[d.category].short}</Badge>
                             </div>
-                            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
-                              <span>{L.employee.get(d.ownerId)?.nickname}</span>
+                            <div className="mt-2 flex items-center justify-between gap-2 border-t border-dashed border-hairline pt-2 text-[11px] text-slate-500">
+                              <span className="flex items-center gap-1.5">
+                                <span className="flex size-5 items-center justify-center rounded-full bg-paper-2 text-[9.5px] font-semibold text-slate-600">{L.employee.get(d.ownerId)?.nickname?.slice(0, 2)}</span>
+                                <span title="จำนวนวันในขั้นตอนนี้">{Math.max(0, daysBetween((d.updatedAt ?? d.createdAt).slice(0, 10), today))} วันในขั้นนี้</span>
+                              </span>
                               <FollowUp d={d} today={today} />
                             </div>
                             {canEdit && idx !== -1 && (
-                              <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-1.5">
+                              <div className="mt-2 flex items-center justify-between rounded-lg bg-paper/70 px-0.5">
                                 <Button variant="ghost" size="xs" disabled={idx === 0} onClick={() => move(d, OPEN_STAGES[idx - 1])} aria-label="ย้อนสถานะ">
                                   <ChevronLeft />
                                 </Button>
@@ -187,7 +210,7 @@ export default function DealsPage() {
                           </div>
                         );
                       })}
-                      {items.length === 0 && <div className="rounded border border-dashed border-slate-200 py-6 text-center text-[11px] text-slate-400">ไม่มีดีล</div>}
+                      {items.length === 0 && <div className="rounded-xl border border-dashed border-hairline py-6 text-center text-[11px] text-slate-400">ไม่มีดีล</div>}
                       {shown.length < items.length && <div className="text-center text-[11px] text-slate-400">และอีก {items.length - shown.length} ดีล (ดูในแท็บรายการ)</div>}
                     </div>
                   </div>
@@ -213,4 +236,12 @@ function FollowUp({ d, today }: { d: Deal; today: string }) {
   if (s === "OVERDUE") return <span className="whitespace-nowrap text-[11px] font-medium text-red-600">เลยกำหนด {fmtDate(d.nextFollowUp)}</span>;
   if (s === "TODAY") return <span className="whitespace-nowrap text-[11px] font-medium text-amber-700">ติดตามวันนี้</span>;
   return <span className="whitespace-nowrap text-[11px]">{fmtDate(d.nextFollowUp)}</span>;
+}
+
+/** Two-letter monogram from a Thai/English company name */
+function initials(name: string) {
+  const n = name.replace(/^(บริษัท|ห้างหุ้นส่วนจำกัด|หจก\.|โรงพยาบาล|สำนักงาน)\s*/, "").replace(/\s*(จำกัด|\(มหาชน\)|Co\.,? Ltd\.?)$/g, "").trim();
+  const parts = n.split(/\s+/).filter(Boolean);
+  const pick = (w: string) => (w.match(/[A-Za-z0-9ก-ฮ]/) ?? [w[0]])[0];
+  return ((parts[0] ? pick(parts[0]) : "") + (parts[1] ? pick(parts[1]) : parts[0]?.length > 1 ? pick(parts[0].slice(1)) : "")).toUpperCase();
 }

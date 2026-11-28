@@ -1,4 +1,5 @@
 "use client";
+import { DocPeek, SplitView, usePeek } from "@/components/erp/doc-peek";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -22,11 +23,19 @@ export default function QuotationsPage() {
   const data = useData();
   const L = useLookup();
   const router = useRouter();
+  const pk = usePeek();
   const { access, cap } = useAuth();
   const [q, setQ] = React.useState("");
   const [status, setStatus] = React.useState("");
   const [range, setRange] = React.useState({ from: "", to: "" });
   const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    // Command Palette quick action: ?new=1 opens the create dialog
+    if (new URLSearchParams(window.location.search).get("new") === "1") {
+      setOpen(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  }, []);
   const rows = data.quotations.filter((x) => (!status || x.status === status) && (!range.from || x.issueDate >= range.from) && (!range.to || x.issueDate <= range.to) && matches(q, x.no, L.coName(x.companyId), L.deal.get(x.dealId)?.title));
   const sum = (s: QuotationStatus) => data.quotations.filter((x) => x.status === s);
   const total = (xs: Quotation[]) => xs.reduce((a, x) => a + quoteTotals(x).total, 0);
@@ -62,6 +71,7 @@ export default function QuotationsPage() {
         <KpiCard label="ลูกค้าตอบรับ" value={sum("ACCEPTED").length} sub={fmtMoneyShort(total(sum("ACCEPTED")))} tone="green" onClick={() => setStatus("ACCEPTED")} />
         <KpiCard label="ไม่ได้งาน" value={sum("REJECTED").length} sub={fmtMoneyShort(total(sum("REJECTED")))} tone="red" onClick={() => setStatus("REJECTED")} />
       </div>
+      <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="QT" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
       <Card>
         <Toolbar>
           <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเลขที่ ลูกค้า ดีล" />
@@ -71,8 +81,9 @@ export default function QuotationsPage() {
             Export CSV
           </Button>
         </Toolbar>
-        <DataTable columns={cols} data={rows} onRowClick={(x) => router.push(quoteHref(x.id))} initialSort={[{ id: "no", desc: true }]} />
+        <DataTable columns={cols} data={rows} onRowClick={(x) => pk.open(x.id, quoteHref(x.id), router.push)} rowClassName={(x) => pk.rowClass(x.id)} initialSort={[{ id: "no", desc: true }]} />
       </Card>
+      </SplitView>
       <QuotationDialog open={open} onOpenChange={setOpen} onSaved={(id) => router.push(quoteHref(id))} />
     </div>
   );
