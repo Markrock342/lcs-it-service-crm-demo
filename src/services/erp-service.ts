@@ -827,13 +827,21 @@ export function recordReceipt(data: CRMData, invoiceId: string, i: { amount: num
   return ok(d, rc.id, `รับชำระ ${rc.no} แล้ว — ${inv.status === "PAID" ? "ชำระครบ" : `คงค้าง ฿${round2(inv.total - inv.paid).toLocaleString()}`}`);
 }
 
-export function createAdjNote(data: CRMData, invoiceId: string, i: { kind: "CN" | "DBN"; amount: number; reason: string }, ctx: Ctx): ServiceResult<string> {
+export const FINANCE_APPROVAL_AMOUNT = 20000;
+export const PROJECT_EXPENSE_APPROVAL_AMOUNT = 20000;
+
+export function createAdjNote(data: CRMData, invoiceId: string, i: { kind: "CN" | "DBN"; amount: number; reason: string; approved?: boolean }, ctx: Ctx): ServiceResult<string> {
   const d = clone(data);
   const inv = d.invoices.find((x) => x.id === invoiceId);
   if (!inv) return fail("ไม่พบใบแจ้งหนี้");
   if (!(i.amount > 0)) return fail("จำนวนเงินต้องมากกว่า 0");
   if (!i.reason.trim()) return fail("กรุณาระบุเหตุผล");
   if (i.kind === "CN" && i.amount > inv.total - inv.paid + 0.01) return fail("ลดหนี้ได้ไม่เกินยอดคงค้าง");
+  if (i.kind === "CN" && i.amount > FINANCE_APPROVAL_AMOUNT && !(i as { approved?: boolean }).approved) {
+    newApproval(d, ctx, { type: "FINANCE", refType: "INV", refId: inv.id, refNo: inv.no, title: `ใบลดหนี้สำหรับ ${inv.no}`, amount: round2(i.amount), reasons: [`ใบลดหนี้เกิน ฿${FINANCE_APPROVAL_AMOUNT.toLocaleString()} ต้องได้รับอนุมัติก่อนออกเอกสาร`, i.reason], payload: { invoiceId: inv.id, kind: i.kind, amount: i.amount, reason: i.reason } });
+    audit(d, ctx, "INV", inv.id, inv.no, "ขออนุมัติใบลดหนี้", `฿${i.amount.toLocaleString()} · ${i.reason}`);
+    return ok(d, "", `ส่งคำขออนุมัติใบลดหนี้ ฿${i.amount.toLocaleString()} ไปที่ Approval Center แล้ว`);
+  }
   const n = { id: `${i.kind}${pad(seq(d, i.kind))}`, no: docNo(d, i.kind), kind: i.kind, invoiceId: inv.id, customerId: inv.customerId, date: todayISO(), amount: round2(i.amount), reason: i.reason, by: ctx.userId };
   d.adjNotes.unshift(n);
   inv.total = round2(inv.total + (i.kind === "CN" ? -i.amount : i.amount));
@@ -881,7 +889,7 @@ export function createProjectFromSO(data: CRMData, soId: string, i: { name: stri
   return ok(d, pj.id, `สร้างโครงการ ${pj.no} แล้ว`);
 }
 
-export function updateProject(data: CRMData, id: string, patch: { technicianIds?: string[]; toggleMilestone?: string; expense?: { kind: "LABOR" | "MATERIAL" | "OTHER"; amount: number; note: string } }, ctx: Ctx): ServiceResult<null> {
+export function updateProject(data: CRMData, id: string, patch: { technicianIds?: string[]; toggleMilestone?: string; expense?: { kind: "LABOR" | "MATERIAL" | "OTHER"; amount: number; note: string }; approved?: boolean }, ctx: Ctx): ServiceResult<null> {
   const d = clone(data);
   const pj = d.projects.find((p) => p.id === id);
   if (!pj) return fail("ไม่พบโครงการ");
@@ -904,6 +912,11 @@ export function updateProject(data: CRMData, id: string, patch: { technicianIds?
   }
   if (patch.expense) {
     if (!(patch.expense.amount > 0)) return fail("จำนวนเงินต้องมากกว่า 0");
+    if (patch.expense.amount > PROJECT_EXPENSE_APPROVAL_AMOUNT && !(patch as { approved?: boolean }).approved) {
+      newApproval(d, ctx, { type: "PROJECT_EXPENSE", refType: "PJ", refId: pj.id, refNo: pj.no, title: `ค่าใช้จ่ายโครงการ ${pj.no}`, amount: patch.expense.amount, reasons: [`ค่าใช้จ่ายเกิน ฿${PROJECT_EXPENSE_APPROVAL_AMOUNT.toLocaleString()} ต้องได้รับอนุมัติ`, patch.expense.note], payload: { projectId: pj.id, ...patch.expense } });
+      audit(d, ctx, "PJ", pj.id, pj.no, "ขออนุมัติค่าใช้จ่าย", `${patch.expense.note} ฿${patch.expense.amount.toLocaleString()}`);
+      return ok(d, null, "ค่าใช้จ่ายเกินเกณฑ์ — ส่งคำขออนุมัติไปที่ Approval Center แล้ว");
+    }
     pj.expenses.push({ id: `X${pj.expenses.length + 1}`, ...patch.expense, at: now() });
     audit(d, ctx, "PJ", pj.id, pj.no, "บันทึกค่าใช้จ่าย", `${patch.expense.note} ฿${patch.expense.amount.toLocaleString()}`);
     msg = "บันทึกค่าใช้จ่ายแล้ว";
@@ -997,7 +1010,9 @@ export function createWarrantyTicket(data: CRMData, sn: string, subject: string,
     status: "NEW",
     createdAt: now(),
     slaDueAt: new Date(Date.now() + hours * 3600000).toISOString(),
-    comments: [],
+    comments: [{ id: "C1", at: now(), by: ctx.userId, text: `เปิดงานจาก Serial ${s.sn}${inWarranty ? " (ในประกัน)" : ""}`, internal: true }],
+    serialSn: s.sn,
+    warrantyClaim: inWarranty,
   });
   s.ticketIds.push(id);
   return ok(d, id, `เปิดงานบริการ/เคลมประกันสำหรับ S/N ${s.sn} แล้ว`);
@@ -1012,6 +1027,8 @@ const APPROVER: Record<ApprovalType, Parameters<typeof hasCap>[1]> = {
   PR: "APPROVE_PURCHASE",
   PO: "APPROVE_PURCHASE",
   ADJUSTMENT: "APPROVE_STOCK",
+  PROJECT_EXPENSE: "APPROVE_PURCHASE",
+  FINANCE: "APPROVE_STOCK",
 };
 
 export function canApprove(roleKey: string | undefined, type: ApprovalType) {
@@ -1055,6 +1072,31 @@ export function decideApproval(data: CRMData, id: string, approve: boolean, comm
   } else if (ap.type === "CREDIT") {
     const q = d.quotations.find((x) => x.id === ap.refId);
     if (q) audit(d, ctx, "QT", q.id, q.no, `${verb}เกินวงเงินเครดิต`, comment || undefined);
+  } else if (ap.type === "PROJECT_EXPENSE" && ap.payload) {
+    const p = ap.payload as { projectId: string; kind: "LABOR" | "MATERIAL" | "OTHER"; amount: number; note: string };
+    if (approve) {
+      const r = updateProject(d, p.projectId, { expense: { kind: p.kind, amount: p.amount, note: `${p.note} (อนุมัติ ${ap.id})` }, approved: true }, ctx);
+      if (!r.ok) return r;
+      Object.assign(d, r.data);
+    } else {
+      const pj = d.projects.find((x) => x.id === p.projectId);
+      if (pj) audit(d, ctx, "PJ", pj.id, pj.no, "ไม่อนุมัติค่าใช้จ่าย", comment);
+    }
+  } else if (ap.type === "FINANCE" && ap.payload) {
+    const p = ap.payload as { invoiceId: string; kind: "CN" | "DBN"; amount: number; reason: string };
+    if (approve) {
+      const r = createAdjNote(d, p.invoiceId, { kind: p.kind, amount: p.amount, reason: `${p.reason} (อนุมัติ ${ap.id})`, approved: true }, ctx);
+      if (!r.ok) return r;
+      Object.assign(d, r.data);
+    }
+  }
+  const apNow = d.approvals.find((a) => a.id === id);
+  if (apNow) {
+    apNow.status = approve ? "APPROVED" : "REJECTED";
+    apNow.decidedBy = ctx.userId;
+    apNow.decidedAt = apNow.decidedAt ?? now();
+    apNow.comment = comment;
+    if (comment.trim()) (apNow.comments ??= []).push({ id: `C${(apNow.comments?.length ?? 0) + 1}`, at: now(), by: ctx.userId, text: `${verb}: ${comment}` });
   }
   return ok(d, null, `${verb} ${ap.refNo} แล้ว`);
 }
@@ -1063,4 +1105,398 @@ export function approvePR(data: CRMData, prId: string, approve: boolean, comment
   const ap = data.approvals.find((a) => a.type === "PR" && a.refId === prId && a.status === "PENDING");
   if (!ap) return fail("ไม่มีคำขออนุมัติที่รอดำเนินการ");
   return decideApproval(data, ap.id, approve, comment, ctx);
+}
+
+// =============================================================
+// P1 — Approval comments
+// =============================================================
+export function addApprovalComment(data: CRMData, id: string, text: string, ctx: Ctx): ServiceResult<null> {
+  const d = clone(data);
+  const ap = d.approvals.find((a) => a.id === id);
+  if (!ap) return fail("ไม่พบคำขออนุมัติ");
+  if (!text.trim()) return fail("กรุณาพิมพ์ความคิดเห็น");
+  (ap.comments ??= []).push({ id: `C${ap.comments.length + 1}`, at: now(), by: ctx.userId, text: text.trim() });
+  return ok(d, null, "เพิ่มความคิดเห็นแล้ว");
+}
+
+// =============================================================
+// P1 — Software licenses
+// =============================================================
+export function revealLicenseKey(data: CRMData, id: string, ctx: Ctx): ServiceResult<string> {
+  if (!hasCap(role(ctx), "VIEW_LICENSE_KEY")) return fail("บทบาทนี้ไม่มีสิทธิ์ดู License Key");
+  const d = clone(data);
+  const l = d.licenses.find((x) => x.id === id);
+  if (!l) return fail("ไม่พบ License");
+  (l.keyRevealLog ??= []).push({ at: now(), by: ctx.userId });
+  audit(d, ctx, "LIC", l.id, l.no, "เปิดดู License Key", "บันทึกการเข้าถึงข้อมูลลับ");
+  return ok(d, l.licenseKey);
+}
+
+export function createRenewalOpportunity(data: CRMData, id: string, ctx: Ctx): ServiceResult<string> {
+  const d = clone(data);
+  const l = d.licenses.find((x) => x.id === id);
+  if (!l) return fail("ไม่พบ License");
+  if (l.renewalDealId && d.deals.some((x) => x.id === l.renewalDealId && x.stage !== "LOST")) return fail("License นี้มีโอกาสการขายต่ออายุอยู่แล้ว");
+  const p = product(d, l.productId);
+  const n = seq(d, "D");
+  const id2 = `D${pad(n)}`;
+  const close = l.expiryDate ?? addDays(todayISO(), 30);
+  d.deals.unshift({
+    id: id2,
+    title: `ต่ออายุ ${p?.name ?? "Software"} (${l.seats} seats)`,
+    companyId: l.customerId,
+    category: "MA",
+    value: l.price,
+    stage: "LEAD",
+    probability: 60,
+    ownerId: l.salesId,
+    expectedClose: close,
+    nextFollowUp: addDays(todayISO(), 3),
+    source: "License Renewal",
+    description: `สร้างจาก License ${l.no} หมดอายุ ${l.expiryDate ?? "-"}`,
+    createdAt: now(),
+    updatedAt: now(),
+  });
+  l.renewalDealId = id2;
+  crmLog(d, ctx, `สร้างโอกาสการขายต่ออายุจาก ${l.no}`, { companyId: l.customerId, dealId: id2 });
+  audit(d, ctx, "LIC", l.id, l.no, "สร้างโอกาสต่ออายุ", id2);
+  return ok(d, id2, `สร้างโอกาสการขายต่ออายุ ${id2} แล้ว`);
+}
+
+export function renewLicense(data: CRMData, id: string, ctx: Ctx): ServiceResult<string> {
+  const d = clone(data);
+  const l = d.licenses.find((x) => x.id === id);
+  if (!l) return fail("ไม่พบ License");
+  if (l.status !== "ACTIVE" && l.status !== "EXPIRED") return fail("License นี้ต่ออายุไปแล้ว");
+  const start = l.expiryDate && l.expiryDate > todayISO() ? l.expiryDate : todayISO();
+  const nl: License = { ...structuredClone(l), id: `LC${pad(seq(d, "LC"))}`, no: docNo(d, "LIC"), activationDate: start, expiryDate: addMonthsISO(start, 12), status: "ACTIVE", renewalDealId: undefined, keyRevealLog: [], createdAt: now() };
+  l.status = "RENEWED";
+  d.licenses.unshift(nl);
+  if (l.renewalDealId) {
+    const deal = d.deals.find((x) => x.id === l.renewalDealId);
+    if (deal && deal.stage !== "WON") {
+      deal.stage = "WON";
+      deal.closedAt = now();
+      deal.probability = 100;
+    }
+  }
+  audit(d, ctx, "LIC", nl.id, nl.no, "ต่ออายุ License", `ต่อจาก ${l.no} ถึง ${nl.expiryDate}`);
+  return ok(d, nl.id, `ต่ออายุเป็น ${nl.no} (หมดอายุ ${nl.expiryDate}) แล้ว`);
+}
+
+// =============================================================
+// P1 — Projects: tasks, visits, milestone invoicing
+// =============================================================
+export function addProjectTask(data: CRMData, id: string, t: { title: string; assigneeId: string; due: string }, ctx: Ctx): ServiceResult<null> {
+  const d = clone(data);
+  const pj = d.projects.find((p) => p.id === id);
+  if (!pj) return fail("ไม่พบโครงการ");
+  if (!t.title.trim() || !t.assigneeId || !t.due) return fail("กรุณาระบุงาน ผู้รับผิดชอบ และกำหนดเสร็จ");
+  (pj.tasks ??= []).push({ id: `T${pj.tasks.length + 1}-${Date.now() % 1000}`, title: t.title.trim(), assigneeId: t.assigneeId, due: t.due, done: false });
+  audit(d, ctx, "PJ", pj.id, pj.no, "เพิ่มงานย่อย", t.title);
+  return ok(d, null, "เพิ่มงานแล้ว");
+}
+
+export function toggleProjectTask(data: CRMData, id: string, taskId: string, ctx: Ctx): ServiceResult<null> {
+  const d = clone(data);
+  const pj = d.projects.find((p) => p.id === id);
+  const t = pj?.tasks?.find((x) => x.id === taskId);
+  if (!pj || !t) return fail("ไม่พบงาน");
+  t.done = !t.done;
+  audit(d, ctx, "PJ", pj.id, pj.no, t.done ? "ปิดงานย่อย" : "เปิดงานย่อยอีกครั้ง", t.title);
+  return ok(d, null, t.done ? "ปิดงานแล้ว" : "เปิดงานอีกครั้ง");
+}
+
+export function scheduleVisit(data: CRMData, id: string, v: { date: string; technicianIds: string[]; note: string }, ctx: Ctx): ServiceResult<null> {
+  const d = clone(data);
+  const pj = d.projects.find((p) => p.id === id);
+  if (!pj) return fail("ไม่พบโครงการ");
+  if (!v.date || !v.technicianIds.length) return fail("กรุณาระบุวันที่และช่าง");
+  (pj.visits ??= []).push({ id: `V${pj.visits.length + 1}-${Date.now() % 1000}`, ...v });
+  pj.visits.sort((a, b) => a.date.localeCompare(b.date));
+  audit(d, ctx, "PJ", pj.id, pj.no, "นัดหมายเข้าหน้างาน", `${v.date} · ${v.technicianIds.length} คน`);
+  return ok(d, null, "บันทึกนัดหมายเข้าหน้างานแล้ว");
+}
+
+/** Invoice everything that is deliverable/invoiceable on the linked SO when a milestone is completed */
+export function invoiceMilestone(data: CRMData, id: string, milestoneId: string, ctx: Ctx): ServiceResult<string> {
+  const pj = data.projects.find((p) => p.id === id);
+  if (!pj) return fail("ไม่พบโครงการ");
+  const m = pj.milestones.find((x) => x.id === milestoneId);
+  if (!m) return fail("ไม่พบ Milestone");
+  if (!m.done) return fail("ต้องทำ Milestone ให้เสร็จก่อนออกใบแจ้งหนี้");
+  if (m.invoiceId) return fail("Milestone นี้ออกใบแจ้งหนี้แล้ว");
+  if (!pj.soId) return fail("โครงการนี้ไม่ได้ผูกกับใบสั่งขาย");
+  const so = data.salesOrders.find((s) => s.id === pj.soId);
+  if (!so) return fail("ไม่พบใบสั่งขาย");
+  const lines = so.lines.map((l) => ({ soLineId: l.id, qty: invoiceableQty(data, so, l.id) })).filter((l) => l.qty > 0);
+  if (!lines.length) return fail("ไม่มีรายการที่ส่งมอบแล้วและยังไม่ได้แจ้งหนี้ในใบสั่งขายนี้");
+  const r = createInvoice(data, so.id, { lines, note: `เรียกเก็บตาม Milestone: ${m.name} (${pj.no})` }, ctx);
+  if (!r.ok) return r;
+  const d = r.data;
+  const pj2 = d.projects.find((p) => p.id === id)!;
+  pj2.milestones.find((x) => x.id === milestoneId)!.invoiceId = r.value;
+  audit(d, ctx, "PJ", pj2.id, pj2.no, "ออกใบแจ้งหนี้ตาม Milestone", `${m.name} → ${d.invoices.find((i) => i.id === r.value)?.no}`);
+  return { ...r, message: `ออกใบแจ้งหนี้ตาม Milestone "${m.name}" แล้ว` };
+}
+
+// =============================================================
+// P1 — Service & warranty
+// =============================================================
+function ticketNote(t: CRMData["tickets"][number], ctx: Ctx, text: string) {
+  t.comments.push({ id: `C${t.comments.length + 1}-${Date.now() % 10000}`, at: now(), by: ctx.userId, text, internal: true });
+}
+
+export function scheduleOnsite(data: CRMData, ticketId: string, i: { at: string; technicianId: string }, ctx: Ctx): ServiceResult<null> {
+  const d = clone(data);
+  const t = d.tickets.find((x) => x.id === ticketId);
+  if (!t) return fail("ไม่พบงานบริการ");
+  if (!i.at || !i.technicianId) return fail("กรุณาระบุวันเวลาและช่าง");
+  t.appointmentAt = new Date(i.at).toISOString();
+  t.technicianId = i.technicianId;
+  if (t.status === "NEW") t.status = "IN_PROGRESS";
+  ticketNote(t, ctx, `นัดหมาย On-site ${i.at.replace("T", " ")} · ช่าง ${d.employees.find((e) => e.id === i.technicianId)?.name ?? i.technicianId}`);
+  return ok(d, null, "บันทึกนัดหมาย On-site แล้ว");
+}
+
+export function useSparePart(data: CRMData, ticketId: string, i: { productId: string; warehouseId: string; qty: number }, ctx: Ctx): ServiceResult<null> {
+  const d = clone(data);
+  const t = d.tickets.find((x) => x.id === ticketId);
+  if (!t) return fail("ไม่พบงานบริการ");
+  const p = product(d, i.productId);
+  if (!p) return fail("ไม่พบสินค้า");
+  if (!(i.qty > 0)) return fail("จำนวนต้องมากกว่า 0");
+  if (p.serialTracked) return fail("อะไหล่ที่ติดตาม Serial ให้ใช้การเปลี่ยนเครื่องผ่าน RMA");
+  const info = stockInfo(d, p.id, i.warehouseId);
+  if (!d.settings.allowNegativeStock && info.available < i.qty) return fail(`สต๊อกพร้อมใช้ไม่พอ (มี ${info.available})`);
+  addStock(d, p.id, i.warehouseId, -i.qty, "ISSUE", ctx, undefined, `เบิกอะไหล่ให้งานบริการ ${t.no}`);
+  (t.partsUsed ??= []).push({ productId: p.id, warehouseId: i.warehouseId, qty: i.qty, at: now() });
+  ticketNote(t, ctx, `เบิกอะไหล่ ${p.sku} x ${i.qty}`);
+  return ok(d, null, `เบิก ${p.sku} x ${i.qty} ให้ ${t.no} แล้ว`);
+}
+
+export function setServiceCharge(data: CRMData, ticketId: string, amount: number, ctx: Ctx): ServiceResult<null> {
+  const d = clone(data);
+  const t = d.tickets.find((x) => x.id === ticketId);
+  if (!t) return fail("ไม่พบงานบริการ");
+  if (amount < 0) return fail("จำนวนเงินไม่ถูกต้อง");
+  t.serviceCharge = round2(amount);
+  ticketNote(t, ctx, `กำหนดค่าบริการ ฿${amount.toLocaleString()}${t.warrantyClaim ? " (ในประกัน)" : ""}`);
+  return ok(d, null, "บันทึกค่าบริการแล้ว");
+}
+
+export function sendRMA(data: CRMData, ticketId: string, i: { note: string }, ctx: Ctx): ServiceResult<string> {
+  const d = clone(data);
+  const t = d.tickets.find((x) => x.id === ticketId);
+  if (!t) return fail("ไม่พบงานบริการ");
+  if (!t.serialSn) return fail("งานบริการนี้ไม่ได้ผูกกับ Serial Number");
+  if (t.rma && t.rma.status === "SENT") return fail("อุปกรณ์อยู่ระหว่างส่งซ่อมแล้ว");
+  const s = d.serials.find((x) => x.sn === t.serialSn);
+  if (!s) return fail("ไม่พบ Serial");
+  const no = `RMA-${ym()}-${pad(seq(d, "RMA"))}`;
+  t.rma = { no, supplierId: s.supplierId, sentAt: now(), status: "SENT", note: i.note || "ส่งซ่อม/เคลมกับผู้ขาย" };
+  t.warrantyClaim = !!s.warrantyEnd && s.warrantyEnd >= todayISO();
+  s.status = "RMA";
+  if (!s.ticketIds.includes(t.id)) s.ticketIds.push(t.id);
+  if (t.status === "NEW") t.status = "IN_PROGRESS";
+  ticketNote(t, ctx, `ส่ง RMA ${no} ไปยัง ${d.suppliers.find((x) => x.id === s.supplierId)?.name ?? "ผู้ขาย"}`);
+  return ok(d, no, `ส่งเคลม ${no} แล้ว`);
+}
+
+export function returnRMA(data: CRMData, ticketId: string, i: { replacementSn?: string }, ctx: Ctx): ServiceResult<null> {
+  const d = clone(data);
+  const t = d.tickets.find((x) => x.id === ticketId);
+  if (!t?.rma || t.rma.status !== "SENT") return fail("ไม่มีรายการ RMA ที่รอรับคืน");
+  const s = d.serials.find((x) => x.sn === t.serialSn);
+  if (!s) return fail("ไม่พบ Serial");
+  const rep = i.replacementSn?.trim();
+  if (rep) {
+    if (d.serials.some((x) => x.sn === rep)) return fail(`Serial ${rep} มีในระบบแล้ว`);
+    d.serials.push({ ...structuredClone(s), sn: rep, status: "DELIVERED", ticketIds: [t.id], receivedAt: now() });
+    s.status = "RMA";
+    t.rma.status = "REPLACED";
+    t.rma.replacementSn = rep;
+  } else {
+    s.status = "DELIVERED";
+    t.rma.status = "RETURNED";
+  }
+  t.rma.returnedAt = now();
+  ticketNote(t, ctx, rep ? `ได้รับเครื่องทดแทน S/N ${rep}` : `รับเครื่องซ่อมคืนและส่งมอบลูกค้า (${t.rma.no})`);
+  return ok(d, null, rep ? `บันทึกเครื่องทดแทน ${rep} แล้ว` : "รับเครื่องคืนจาก RMA แล้ว");
+}
+
+// =============================================================
+// P2 — WINSpeed Integration Center (Demo Mode — file based)
+// =============================================================
+import type { IntegrationEntity, IntegrationLog } from "@/lib/types";
+
+export const IMPORT_FIELDS: Record<"CUSTOMER" | "SUPPLIER" | "PRODUCT" | "OPENING_STOCK", { key: string; label: string; required: boolean }[]> = {
+  CUSTOMER: [
+    { key: "code", label: "รหัสลูกค้า", required: true },
+    { key: "name", label: "ชื่อลูกค้า", required: true },
+    { key: "taxId", label: "เลขประจำตัวผู้เสียภาษี", required: true },
+    { key: "branch", label: "สาขา", required: false },
+    { key: "address", label: "ที่อยู่", required: false },
+    { key: "phone", label: "โทรศัพท์", required: false },
+    { key: "creditLimit", label: "วงเงินเครดิต", required: false },
+    { key: "creditTermDays", label: "เครดิต (วัน)", required: false },
+  ],
+  SUPPLIER: [
+    { key: "code", label: "รหัสผู้ขาย", required: true },
+    { key: "name", label: "ชื่อผู้ขาย", required: true },
+    { key: "taxId", label: "เลขประจำตัวผู้เสียภาษี", required: false },
+    { key: "phone", label: "โทรศัพท์", required: false },
+    { key: "termDays", label: "เครดิต (วัน)", required: false },
+  ],
+  PRODUCT: [
+    { key: "sku", label: "รหัสสินค้า", required: true },
+    { key: "name", label: "ชื่อสินค้า", required: true },
+    { key: "brand", label: "ยี่ห้อ", required: false },
+    { key: "category", label: "หมวด", required: false },
+    { key: "unit", label: "หน่วย", required: false },
+    { key: "cost", label: "ราคาทุน", required: true },
+    { key: "price", label: "ราคาขาย", required: true },
+  ],
+  OPENING_STOCK: [
+    { key: "sku", label: "รหัสสินค้า", required: true },
+    { key: "warehouse", label: "รหัสคลัง", required: true },
+    { key: "qty", label: "จำนวนยกมา", required: true },
+  ],
+};
+
+export type ImportEntity = keyof typeof IMPORT_FIELDS;
+export interface ImportRowCheck {
+  row: number;
+  status: "NEW" | "DUPLICATE" | "ERROR";
+  message: string;
+  values: Record<string, string>;
+}
+
+const numOk = (v: string | undefined) => v !== undefined && v !== "" && !isNaN(Number(String(v).replace(/,/g, "")));
+const toNum = (v: string | undefined) => Number(String(v ?? "0").replace(/,/g, "")) || 0;
+
+/** Validation preview: duplicates (against store and within file) and error rows */
+export function validateImport(d: CRMData, entity: ImportEntity, rows: Record<string, string>[]): ImportRowCheck[] {
+  const seen = new Set<string>();
+  return rows.map((v, idx) => {
+    const row = idx + 2; // header is row 1
+    const miss = IMPORT_FIELDS[entity].filter((f) => f.required && !String(v[f.key] ?? "").trim());
+    if (miss.length) return { row, status: "ERROR", message: `ไม่มีข้อมูล: ${miss.map((m) => m.label).join(", ")}`, values: v };
+    if (entity === "CUSTOMER") {
+      const tax = String(v.taxId).replace(/\D/g, "");
+      if (tax.length !== 13) return { row, status: "ERROR", message: "เลขประจำตัวผู้เสียภาษีต้องมี 13 หลัก", values: v };
+      if (v.creditLimit && !numOk(v.creditLimit)) return { row, status: "ERROR", message: "วงเงินเครดิตต้องเป็นตัวเลข", values: v };
+      const key = v.code.trim().toUpperCase();
+      if (seen.has(key)) return { row, status: "ERROR", message: "รหัสลูกค้าซ้ำภายในไฟล์", values: v };
+      seen.add(key);
+      const dup = d.companies.find((c) => c.code.toUpperCase() === key || c.taxId.replace(/\D/g, "") === tax);
+      return dup ? { row, status: "DUPLICATE", message: `ซ้ำกับลูกค้าในระบบ ${dup.code} · ${dup.name}`, values: v } : { row, status: "NEW", message: "ลูกค้าใหม่", values: v };
+    }
+    if (entity === "SUPPLIER") {
+      const key = v.code.trim().toUpperCase();
+      if (seen.has(key)) return { row, status: "ERROR", message: "รหัสผู้ขายซ้ำภายในไฟล์", values: v };
+      seen.add(key);
+      const dup = d.suppliers.find((s) => s.code.toUpperCase() === key);
+      return dup ? { row, status: "DUPLICATE", message: `ซ้ำกับผู้ขายในระบบ ${dup.name}`, values: v } : { row, status: "NEW", message: "ผู้ขายใหม่", values: v };
+    }
+    if (entity === "PRODUCT") {
+      if (!numOk(v.cost) || !numOk(v.price)) return { row, status: "ERROR", message: "ราคาทุน/ราคาขายต้องเป็นตัวเลข", values: v };
+      if (toNum(v.price) < toNum(v.cost)) return { row, status: "ERROR", message: "ราคาขายต่ำกว่าราคาทุน", values: v };
+      const key = v.sku.trim().toUpperCase();
+      if (seen.has(key)) return { row, status: "ERROR", message: "รหัสสินค้าซ้ำภายในไฟล์", values: v };
+      seen.add(key);
+      const dup = d.products.find((p) => p.sku.toUpperCase() === key);
+      return dup ? { row, status: "DUPLICATE", message: `มีสินค้า ${dup.sku} ในระบบแล้ว`, values: v } : { row, status: "NEW", message: "สินค้าใหม่", values: v };
+    }
+    // OPENING_STOCK
+    const p = d.products.find((x) => x.sku.toUpperCase() === v.sku.trim().toUpperCase());
+    if (!p) return { row, status: "ERROR", message: `ไม่พบรหัสสินค้า ${v.sku}`, values: v };
+    if (p.serialTracked) return { row, status: "ERROR", message: "สินค้าติดตาม Serial ต้องนำเข้าพร้อมรายการ Serial", values: v };
+    const wh = d.warehouses.find((w) => w.code.toUpperCase() === v.warehouse.trim().toUpperCase() || w.id === v.warehouse.trim());
+    if (!wh) return { row, status: "ERROR", message: `ไม่พบคลัง ${v.warehouse}`, values: v };
+    if (!numOk(v.qty) || toNum(v.qty) < 0) return { row, status: "ERROR", message: "จำนวนต้องเป็นตัวเลขไม่ติดลบ", values: v };
+    const cur = d.stock.find((s) => s.productId === p.id && s.warehouseId === wh.id)?.onHand ?? 0;
+    return { row, status: cur ? "DUPLICATE" : "NEW", message: cur ? `มียอดในระบบ ${cur} — จะปรับเป็น ${toNum(v.qty)}` : "ยอดยกมาใหม่", values: v };
+  });
+}
+
+function intLog(d: CRMData, ctx: Ctx, l: Omit<IntegrationLog, "id" | "at" | "by">) {
+  const log: IntegrationLog = { ...l, id: `IL${pad(seq(d, "IL"))}`, at: now(), by: ctx.userId };
+  d.integration.logs.unshift(log);
+  return log;
+}
+
+export function applyImport(data: CRMData, entity: ImportEntity, rows: Record<string, string>[], opts: { fileName: string; duplicates: "skip" | "update" }, ctx: Ctx): ServiceResult<IntegrationLog> {
+  if (!["ADMIN", "ACCOUNTING"].includes(ctx.role)) return fail("การนำเข้าข้อมูลทำได้โดย System Administrator / Accounting");
+  const d = clone(data);
+  const checks = validateImport(d, entity, rows);
+  let inserted = 0;
+  let updated = 0;
+  let skipped = 0;
+  for (const c of checks) {
+    const v = c.values;
+    if (c.status === "ERROR") continue;
+    if (c.status === "DUPLICATE" && opts.duplicates === "skip") {
+      skipped++;
+      continue;
+    }
+    if (entity === "CUSTOMER") {
+      const tax = v.taxId.replace(/\D/g, "");
+      const ex = d.companies.find((x) => x.code.toUpperCase() === v.code.trim().toUpperCase() || x.taxId.replace(/\D/g, "") === tax);
+      const patch = { name: v.name.trim(), taxId: tax, branch: v.branch || "สำนักงานใหญ่", billingAddress: v.address || "", deliveryAddress: v.address || "", phone: v.phone || "", creditLimit: toNum(v.creditLimit) || 300000, creditTermDays: toNum(v.creditTermDays) || 30 };
+      if (ex) {
+        Object.assign(ex, patch);
+        updated++;
+      } else {
+        const n = seq(d, "C");
+        d.companies.push({ id: `C${pad(n)}-I`, code: v.code.trim().toUpperCase(), industry: "นำเข้าจาก WINSpeed", province: "", employees: 0, website: "", ownerId: "E03", tier: "STANDARD", description: "นำเข้าจากไฟล์ WINSpeed (Demo)", createdAt: now(), ...patch });
+        inserted++;
+      }
+    } else if (entity === "SUPPLIER") {
+      const ex = d.suppliers.find((x) => x.code.toUpperCase() === v.code.trim().toUpperCase());
+      const patch = { name: v.name.trim(), taxId: v.taxId || "", phone: v.phone || "", termDays: toNum(v.termDays) || 30 };
+      if (ex) {
+        Object.assign(ex, patch);
+        updated++;
+      } else {
+        d.suppliers.push({ id: `S${pad(seq(d, "SUP"))}-I`, code: v.code.trim().toUpperCase(), contactName: "", email: "", leadTimeDays: 7, brands: [], ...patch });
+        inserted++;
+      }
+    } else if (entity === "PRODUCT") {
+      const ex = d.products.find((x) => x.sku.toUpperCase() === v.sku.trim().toUpperCase());
+      const patch = { name: v.name.trim(), brand: v.brand || "-", category: v.category || "Monitor & Peripheral", unit: v.unit || "ชิ้น", cost: toNum(v.cost), price: toNum(v.price) };
+      if (ex) {
+        Object.assign(ex, patch);
+        updated++;
+      } else {
+        d.products.push({ id: `PD${pad(seq(d, "PD"))}-I`, sku: v.sku.trim().toUpperCase(), model: v.sku.trim(), type: "HARDWARE", minPrice: toNum(v.cost), vat: true, warrantyMonths: 12, reorderPoint: 0, serialTracked: false, licenseTracked: false, active: true, ...patch });
+        inserted++;
+      }
+    } else {
+      const p = d.products.find((x) => x.sku.toUpperCase() === v.sku.trim().toUpperCase())!;
+      const wh = d.warehouses.find((w) => w.code.toUpperCase() === v.warehouse.trim().toUpperCase() || w.id === v.warehouse.trim())!;
+      const cur = d.stock.find((s) => s.productId === p.id && s.warehouseId === wh.id)?.onHand ?? 0;
+      const diff = toNum(v.qty) - cur;
+      if (diff !== 0) addStock(d, p.id, wh.id, diff, "OPENING", ctx, undefined, `ยอดยกมาจาก WINSpeed (${opts.fileName})`);
+      if (cur) updated++;
+      else inserted++;
+    }
+  }
+  const errors = checks.filter((c) => c.status === "ERROR").map((c) => ({ row: c.row, message: c.message }));
+  const log = intLog(d, ctx, { direction: "IMPORT", entity, fileName: opts.fileName, total: rows.length, inserted, updated, skipped, errors, status: errors.length === rows.length ? "FAILED" : errors.length || skipped ? "PARTIAL" : "SUCCESS" });
+  return ok(d, log, `นำเข้า ${entity}: ใหม่ ${inserted} · อัปเดต ${updated} · ข้าม ${skipped} · ผิดพลาด ${errors.length}`);
+}
+
+export function logExport(data: CRMData, entity: IntegrationEntity, fileName: string, count: number, ctx: Ctx): ServiceResult<IntegrationLog> {
+  const d = clone(data);
+  const log = intLog(d, ctx, { direction: "EXPORT", entity, fileName, total: count, inserted: count, updated: 0, skipped: 0, errors: [], status: "SUCCESS" });
+  return ok(d, log, `ส่งออก ${count} รายการเป็น ${fileName} แล้ว`);
+}
+
+export function saveIntegrationConfig(data: CRMData, cfg: CRMData["integration"]["config"], mappings: CRMData["integration"]["mappings"] | undefined, ctx: Ctx): ServiceResult<null> {
+  if (!["ADMIN", "ACCOUNTING"].includes(ctx.role)) return fail("ตั้งค่าการเชื่อมต่อได้โดย System Administrator / Accounting");
+  const d = clone(data);
+  d.integration.config = { ...cfg, mode: cfg.mode === "API" ? "DEMO" : cfg.mode };
+  if (mappings) d.integration.mappings = mappings;
+  return ok(d, null, cfg.mode === "API" ? "บันทึกแล้ว — โหมด API ยังไม่เปิดใช้ใน Demo (ใช้โหมด Demo แทน)" : "บันทึกการตั้งค่าการเชื่อมต่อแล้ว");
 }

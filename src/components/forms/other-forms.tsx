@@ -1,8 +1,8 @@
 "use client";
 import * as React from "react";
-import { Plus, Trash2 } from "lucide-react";
+
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+
 import { Field } from "@/components/ui/label";
 import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -11,9 +11,9 @@ import { useData, useCRM } from "@/store/crm-store";
 import { useAuth } from "@/components/shared/hooks";
 import * as svc from "@/services/crm-service";
 import { CATEGORY, CATEGORY_KEYS, PRIORITY, SLA, TICKET_CATEGORIES, TIER } from "@/lib/constants";
-import type { Company, Contact, CustomerTier, Quotation, ServiceCategory, SlaLevel, TicketPriority } from "@/lib/types";
-import { addDays, fmtTHB } from "@/lib/utils";
-import { isOpenDeal, quoteTotals, todayISO } from "@/services/domain";
+import type { Company, Contact, CustomerTier, ServiceCategory, SlaLevel, TicketPriority } from "@/lib/types";
+import { fmtTHB } from "@/lib/utils";
+import { todayISO } from "@/services/domain";
 import { FormFooter } from "./deal-forms";
 
 // ---------------- Quotation (ERP version) ----------------

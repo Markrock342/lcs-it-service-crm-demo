@@ -28,6 +28,7 @@ export interface PrintDocProps {
   notes?: string;
   signatures?: string[];
   showPrices?: boolean;
+  approval?: string;
 }
 
 /** Configurable document template (company header / colors / signatures come from Settings) */
@@ -35,24 +36,31 @@ export function PrintDoc(p: PrintDocProps) {
   const s = useData().settings;
   const t = s.template;
   const showPrices = p.showPrices ?? true;
+  const showDisc = showPrices && (t.showDiscountCol ?? true);
+  const sigs = t.signatureLabels && t.signatureLabels.length ? t.signatureLabels : p.signatures ?? ["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้มีอำนาจลงนาม"];
   return (
     <div className="relative mx-auto max-w-[210mm] rounded-lg border border-slate-200 bg-white p-8 text-[13px] text-slate-800 shadow-sm print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none" data-testid="print-doc">
       <div className="pointer-events-none absolute right-6 top-6 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 print:right-0 print:top-0">DEMO DOCUMENT</div>
       <div className="flex items-start justify-between gap-6 border-b-2 pb-4" style={{ borderColor: t.accent }}>
         <div>
-          {t.showLogoText && (
-            <div className="mb-1 inline-flex items-center gap-2">
-              <span className="flex size-9 items-center justify-center rounded text-[11px] font-bold text-white" style={{ background: t.accent }}>
-                AIS
-              </span>
-              <span className="text-[11px] text-slate-500">โลโก้ — รอไฟล์จากลูกค้า</span>
-            </div>
+          {t.logoDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={t.logoDataUrl} alt="โลโก้บริษัท" className="mb-1 h-12 w-auto object-contain" data-testid="doc-logo" />
+          ) : (
+            t.showLogoText && (
+              <div className="mb-1 inline-flex items-center gap-2">
+                <span className="flex size-9 items-center justify-center rounded text-[11px] font-bold text-white" style={{ background: t.accent }}>
+                  AIS
+                </span>
+                <span className="text-[11px] text-slate-500">โลโก้ — รอไฟล์จากลูกค้า</span>
+              </div>
+            )
           )}
           <div className="text-base font-semibold text-slate-900">{s.companyNameTh}</div>
           <div className="text-xs text-slate-600">{s.companyNameEn}</div>
           <div className="mt-1 text-xs text-slate-500">{s.address}</div>
           <div className="text-xs text-slate-500">
-            เลขประจำตัวผู้เสียภาษี: {s.taxId} · โทร {s.phone}
+            {(t.showTaxId ?? true) && <>เลขประจำตัวผู้เสียภาษี: {s.taxId} · </>}โทร {s.phone}
           </div>
         </div>
         <div className="text-right">
@@ -98,7 +106,7 @@ export function PrintDoc(p: PrintDocProps) {
             <th className="w-16 px-2 py-1.5 text-right font-medium">จำนวน</th>
             <th className="w-16 px-2 py-1.5 text-left font-medium">หน่วย</th>
             {showPrices && <th className="w-24 px-2 py-1.5 text-right font-medium">ราคา/หน่วย</th>}
-            {showPrices && <th className="w-14 px-2 py-1.5 text-right font-medium">ส่วนลด</th>}
+            {showDisc && <th className="w-14 px-2 py-1.5 text-right font-medium">ส่วนลด</th>}
             {showPrices && <th className="w-28 px-2 py-1.5 text-right font-medium">จำนวนเงิน</th>}
           </tr>
         </thead>
@@ -113,7 +121,7 @@ export function PrintDoc(p: PrintDocProps) {
               <td className="px-2 py-1.5 text-right tabular-nums">{fmt(l.qty)}</td>
               <td className="px-2 py-1.5">{l.unit}</td>
               {showPrices && <td className="px-2 py-1.5 text-right tabular-nums">{fmt(l.unitPrice ?? 0, 2)}</td>}
-              {showPrices && <td className="px-2 py-1.5 text-right tabular-nums">{l.discountPct ? `${l.discountPct}%` : "-"}</td>}
+              {showDisc && <td className="px-2 py-1.5 text-right tabular-nums">{l.discountPct ? `${l.discountPct}%` : "-"}</td>}
               {showPrices && <td className="px-2 py-1.5 text-right tabular-nums">{fmt(l.amount ?? 0, 2)}</td>}
             </tr>
           ))}
@@ -135,11 +143,12 @@ export function PrintDoc(p: PrintDocProps) {
         </div>
       )}
       {p.notes && <div className="mt-4 whitespace-pre-line rounded-md bg-slate-50 p-3 text-xs text-slate-600">{p.notes}</div>}
-      <div className="mt-2 text-xs text-slate-500">ข้อมูลการชำระเงิน: {s.bankInfo}</div>
+      {(t.showBank ?? true) && <div className="mt-2 text-xs text-slate-500">ข้อมูลการชำระเงิน: {s.bankInfo}</div>}
+      {(t.showApproval ?? true) && p.approval && <div className="mt-1 text-xs text-slate-500">การอนุมัติ: {p.approval}</div>}
 
       {t.showSignature && (
-        <div className="mt-10 grid grid-cols-3 gap-6 text-center text-xs text-slate-600">
-          {(p.signatures ?? ["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้มีอำนาจลงนาม"]).map((sg) => (
+        <div className="mt-10 grid gap-6 text-center text-xs text-slate-600" style={{ gridTemplateColumns: `repeat(${Math.min(4, sigs.length)}, minmax(0, 1fr))` }}>
+          {sigs.map((sg) => (
             <div key={sg}>
               <div className="mb-1 h-10 border-b border-dotted border-slate-400" />
               {sg}

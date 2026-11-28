@@ -1,4 +1,4 @@
-import { BadgeCheck, BarChart3, Boxes, Building2, CalendarCheck, ClipboardList, FileSignature, FileText, FolderKanban, Headset, KanbanSquare, KeyRound, LayoutDashboard, Receipt, Settings, ShoppingCart, Truck, Users } from "lucide-react";
+import { ArrowLeftRight, BadgeCheck, BarChart3, Boxes, Building2, CalendarCheck, ClipboardList, FileSignature, FileText, FolderKanban, Headset, KanbanSquare, KeyRound, LayoutDashboard, Receipt, Settings, ShoppingCart, Truck, Users } from "lucide-react";
 import type { ModuleKey } from "@/lib/permissions";
 
 export const NAV: { href: string; label: string; th: string; module: ModuleKey; icon: typeof LayoutDashboard; group: string }[] = [
@@ -17,6 +17,7 @@ export const NAV: { href: string; label: string; th: string; module: ModuleKey; 
   { href: "/activities/", label: "Activities & Tasks", th: "กิจกรรมและงาน", module: "activities", icon: CalendarCheck, group: "โครงการและบริการ" },
   { href: "/finance/", label: "Invoice & Finance", th: "ใบแจ้งหนี้ / ลูกหนี้ / เจ้าหนี้", module: "finance", icon: Receipt, group: "การเงิน" },
   { href: "/reports/", label: "Reports", th: "รายงาน", module: "reports", icon: BarChart3, group: "การเงิน" },
+  { href: "/integration/", label: "WINSpeed Integration", th: "นำเข้า / ส่งออกข้อมูล (Demo)", module: "integration", icon: ArrowLeftRight, group: "ระบบ" },
   { href: "/settings/", label: "Settings & Master Data", th: "ข้อมูลหลัก / เทมเพลต", module: "settings", icon: Settings, group: "ระบบ" },
   { href: "/users/", label: "Users & Roles", th: "ผู้ใช้และสิทธิ์", module: "users", icon: Users, group: "ระบบ" },
 ];

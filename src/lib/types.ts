@@ -215,6 +215,14 @@ export interface Ticket {
   resolvedAt?: string;
   closedAt?: string;
   comments: TicketComment[];
+  // Service & warranty extensions
+  serialSn?: string;
+  warrantyClaim?: boolean;
+  appointmentAt?: string;
+  technicianId?: string;
+  serviceCharge?: number;
+  partsUsed?: { productId: string; warehouseId: string; qty: number; at: string }[];
+  rma?: { no: string; supplierId?: string; sentAt: string; status: "SENT" | "RETURNED" | "REPLACED"; returnedAt?: string; replacementSn?: string; note: string };
 }
 
 export interface CRMData {
@@ -254,6 +262,31 @@ export interface CRMData {
   licenses: License[];
   approvals: Approval[];
   audit: AuditLog[];
+  integration: IntegrationState;
+}
+
+// ============================================================
+// WINSpeed Integration (Demo Mode)
+// ============================================================
+export type IntegrationEntity = "CUSTOMER" | "SUPPLIER" | "PRODUCT" | "OPENING_STOCK" | "SALES" | "PURCHASE" | "FINANCE";
+export interface IntegrationLog {
+  id: string;
+  at: string;
+  by: string;
+  direction: "IMPORT" | "EXPORT";
+  entity: IntegrationEntity;
+  fileName: string;
+  total: number;
+  inserted: number;
+  updated: number;
+  skipped: number;
+  errors: { row: number; message: string }[];
+  status: "SUCCESS" | "PARTIAL" | "FAILED";
+}
+export interface IntegrationState {
+  config: { server: string; database: string; companyCode: string; version: string; mode: "DEMO" | "FILE" | "API"; syncCustomers: boolean; syncProducts: boolean; syncSales: boolean; syncPurchase: boolean };
+  mappings: Record<string, Record<string, string>>; // entity -> erpField -> source column
+  logs: IntegrationLog[];
 }
 
 // ============================================================
@@ -282,7 +315,19 @@ export interface ERPSettings {
   categories: string[];
   brands: string[];
   numbering: Record<string, string>; // doc type -> prefix
-  template: { accent: string; showSignature: boolean; footerNote: string; showLogoText: boolean; customFields: string[] };
+  template: {
+    accent: string;
+    showSignature: boolean;
+    footerNote: string;
+    showLogoText: boolean;
+    customFields: string[];
+    logoDataUrl?: string;
+    showTaxId?: boolean;
+    showBank?: boolean;
+    showDiscountCol?: boolean;
+    showApproval?: boolean;
+    signatureLabels?: string[];
+  };
 }
 
 export interface Supplier {
@@ -591,6 +636,21 @@ export interface Milestone {
   due: string;
   done: boolean;
   doneAt?: string;
+  start?: string;
+  invoiceId?: string;
+}
+export interface ProjectTask {
+  id: string;
+  title: string;
+  assigneeId: string;
+  due: string;
+  done: boolean;
+}
+export interface ProjectVisit {
+  id: string;
+  date: string;
+  technicianIds: string[];
+  note: string;
 }
 export interface ProjectExpense {
   id: string;
@@ -616,6 +676,8 @@ export interface Project {
   acceptedAt?: string;
   acceptedBy?: string;
   createdAt: string;
+  tasks?: ProjectTask[];
+  visits?: ProjectVisit[];
 }
 
 export type LicenseStatus = "PENDING" | "ACTIVE" | "EXPIRED" | "RENEWED";
@@ -637,9 +699,11 @@ export interface License {
   status: LicenseStatus;
   salesId: string;
   createdAt: string;
+  renewalDealId?: string;
+  keyRevealLog?: { at: string; by: string }[];
 }
 
-export type ApprovalType = "QUOTATION" | "PO" | "ADJUSTMENT" | "CREDIT" | "PR";
+export type ApprovalType = "QUOTATION" | "PO" | "ADJUSTMENT" | "CREDIT" | "PR" | "PROJECT_EXPENSE" | "FINANCE";
 export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
 export interface Approval {
   id: string;
@@ -657,6 +721,7 @@ export interface Approval {
   decidedAt?: string;
   comment?: string;
   payload?: Record<string, unknown>;
+  comments?: { id: string; at: string; by: string; text: string }[];
 }
 
 export interface AuditLog {

@@ -2,7 +2,7 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftRight, ClipboardCheck, PackageMinus, Plus } from "lucide-react";
-import { useCRM, useData } from "@/store/crm-store";
+import { useData } from "@/store/crm-store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";

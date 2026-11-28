@@ -11,6 +11,15 @@ export function projectCost(d: CRMData, p: Project) {
   return Math.round(goods + p.expenses.reduce((a, x) => a + x.amount, 0));
 }
 
+export function projectFinancials(d: CRMData, p: Project) {
+  const so = d.salesOrders.find((s) => s.id === p.soId);
+  const goods = so ? so.lines.reduce((a, l) => a + (isStockProduct(d.products.find((x) => x.id === l.productId)) ? l.deliveredQty * l.unitCost : 0), 0) : 0;
+  const k = (kind: string) => p.expenses.filter((x) => x.kind === kind).reduce((a, x) => a + x.amount, 0);
+  const revenue = so ? so.lines.reduce((a, l) => a + lineNet(l), 0) - so.docDiscount : 0;
+  const cost = Math.round(goods + k("LABOR") + k("MATERIAL") + k("OTHER"));
+  return { revenue: Math.round(revenue), goods: Math.round(goods), labor: k("LABOR"), material: k("MATERIAL"), other: k("OTHER"), cost, profit: Math.round(revenue - cost), marginPct: revenue ? ((revenue - cost) / revenue) * 100 : 0 };
+}
+
 function invoiceCost(i: CRMData["invoices"][number]) {
   return i.lines.reduce((a, l) => a + l.qty * l.unitCost, 0);
 }

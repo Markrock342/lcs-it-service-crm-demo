@@ -21,7 +21,7 @@ import { PayDialog, ReasonDialog } from "@/components/erp/dialogs";
 import { BILL_STATUS, PO_STATUS } from "@/lib/constants";
 import { docHref } from "@/services/docflow";
 import type { SupplierPO } from "@/lib/types";
-import { fmt, fmtDate, fmtTHB } from "@/lib/utils";
+import { fmtDate, fmtTHB } from "@/lib/utils";
 import { todayISO } from "@/services/domain";
 
 export default function POPage() {

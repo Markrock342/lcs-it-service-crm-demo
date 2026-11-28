@@ -16,6 +16,7 @@ import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
 import { PRIORITY, SLA, TICKET_STATUS } from "@/lib/constants";
 import type { TicketPriority, TicketStatus } from "@/lib/types";
 import { isOpenTicket, slaRemaining, slaState } from "@/services/domain";
+import { ServicePanel, ServiceReport } from "@/components/erp/service-panel";
 import { cn, fmtDate, fmtDateTime } from "@/lib/utils";
 
 export default function TicketViewPage() {
@@ -47,6 +48,8 @@ function TicketView() {
 
   return (
     <div>
+      <ServiceReport t={t} />
+      <div className="print:hidden">
       <div className="mb-3 flex items-center gap-2 text-xs text-slate-500">
         <Link href="/tickets/" className="flex items-center gap-1 hover:text-slate-800">
           <ArrowLeft className="size-3.5" /> Support Tickets
@@ -150,6 +153,8 @@ function TicketView() {
             )}
           </CardContent>
         </Card>
+        <div className="space-y-4">
+        <ServicePanel t={t} canEdit={canEdit} />
         {canEdit && (
           <Card>
             <CardHeader title="การจัดการ" />
@@ -166,6 +171,8 @@ function TicketView() {
             </CardContent>
           </Card>
         )}
+        </div>
+      </div>
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Ban, FilePlus2, FolderKanban, KeyRound, PackageCheck, Printer, RefreshCcw, ShoppingBag, Truck } from "lucide-react";
+import { Ban, FilePlus2, FolderKanban, KeyRound, Printer, RefreshCcw, ShoppingBag, Truck } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
 import * as erp from "@/services/erp-service";
 import { invoiceableQty, isStockProduct, soLineShortage, soTotals, stockInfo } from "@/services/erp-domain";

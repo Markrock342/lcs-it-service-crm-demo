@@ -63,11 +63,30 @@ export default function SettingsPage() {
                   </div>
                 </div>
                 <Field label="ฟิลด์เพิ่มเติมบนเอกสาร (บรรทัดละ 1)"><Textarea rows={2} value={s.template.customFields.join("\n")} onChange={(e) => setS({ ...s, template: { ...s.template, customFields: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) } })} disabled={!canEdit} /></Field>
+                <Field label="โลโก้บริษัท (PNG/JPG ไม่เกิน 300 KB)" hint="เก็บไว้ในเบราว์เซอร์นี้เท่านั้น — ใช้ไฟล์จริงเมื่อได้รับจากลูกค้า">
+                  <div className="flex items-center gap-2">
+                    <input type="file" accept="image/png,image/jpeg,image/svg+xml" disabled={!canEdit} data-testid="logo-upload" className="text-xs" onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      if (f.size > 300 * 1024) { alert("ไฟล์ใหญ่เกิน 300 KB"); return; }
+                      const r = new FileReader();
+                      r.onload = () => setS((x) => ({ ...x, template: { ...x.template, logoDataUrl: String(r.result) } }));
+                      r.readAsDataURL(f);
+                    }} />
+                    {s.template.logoDataUrl && <Button size="xs" variant="ghost" onClick={() => setS({ ...s, template: { ...s.template, logoDataUrl: undefined } })} disabled={!canEdit}>ลบโลโก้</Button>}
+                  </div>
+                </Field>
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  {([["showTaxId", "แสดงเลขผู้เสียภาษีบริษัท"], ["showBank", "แสดงข้อมูลบัญชีรับชำระ"], ["showDiscountCol", "แสดงคอลัมน์ส่วนลด"], ["showApproval", "แสดงข้อมูลการอนุมัติ"]] as const).map(([k, lbl]) => (
+                    <label key={k} className="flex items-center gap-2"><Checkbox checked={s.template[k] ?? true} onCheckedChange={(v) => setS({ ...s, template: { ...s.template, [k]: v } })} disabled={!canEdit} /> {lbl}</label>
+                  ))}
+                </div>
+                <Field label="ชื่อช่องลายเซ็น (บรรทัดละ 1 — เว้นว่างเพื่อใช้ค่าตามประเภทเอกสาร)"><Textarea rows={2} value={(s.template.signatureLabels ?? []).join("\n")} onChange={(e) => setS({ ...s, template: { ...s.template, signatureLabels: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) } })} disabled={!canEdit} data-testid="signature-labels" /></Field>
                 <Field label="ข้อความท้ายเอกสาร"><Input value={s.template.footerNote} onChange={(e) => setS({ ...s, template: { ...s.template, footerNote: e.target.value } })} disabled={!canEdit} /></Field>
               </CardContent>
             </Card>
             <div>
-              <div className="mb-2 text-xs text-slate-500">ตัวอย่างเทมเพลต (แสดงผลตามค่าที่บันทึกแล้ว)</div>
+              <div className="mb-2 text-xs text-slate-500">ตัวอย่างเทมเพลต (แสดงผลตามค่าที่บันทึกแล้ว) · ใช้กับใบเสนอราคา ใบสั่งซื้อ ใบส่งของ ใบแจ้งหนี้/ใบกำกับภาษี ใบวางบิล ใบเสร็จ และรายงานบริการ</div>
               <PrintDoc titleTh="ใบแจ้งหนี้ / ใบกำกับภาษี" titleEn="Invoice (Template Preview)" docNo="IV0000-0000" date={todayISO()} party={{ label: "ลูกค้า", name: "บริษัท ตัวอย่าง จำกัด", address: "ที่อยู่ลูกค้า", taxId: "0000000000000" }} meta={[["ครบกำหนด", "-"], ["อ้างอิง", "SO / PO"]]} lines={[{ no: 1, code: "SKU-001", description: "ตัวอย่างรายการสินค้า", qty: 1, unit: "ชิ้น", unitPrice: 1000, amount: 1000 }]} totals={[["ยอดก่อนภาษี", 1000], [`VAT ${data.settings.vatPct}%`, data.settings.vatPct * 10], ["รวมทั้งสิ้น", 1000 + data.settings.vatPct * 10, true]]} />
             </div>
           </div>

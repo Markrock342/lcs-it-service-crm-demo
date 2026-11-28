@@ -2,6 +2,8 @@
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useData } from "@/store/crm-store";
+import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AXIS, GRID, SERIES, TOOLTIP_STYLE } from "@/components/charts/theme";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -17,6 +19,20 @@ import { AGING_BUCKETS, agingBucket } from "@/services/erp-domain";
 import { docHref } from "@/services/docflow";
 import { daysBetween, todayISO } from "@/services/domain";
 import { downloadCSV, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
+
+const TH_M = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+function cashFlow(d: ReturnType<typeof useData>) {
+  const now = new Date();
+  const rows: { key: string; label: string; cashIn: number; cashOut: number; net: number }[] = [];
+  for (let i = 11; i >= 0; i--) {
+    const dt = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    rows.push({ key: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`, label: `${TH_M[dt.getMonth()]} ${String(dt.getFullYear() + 543).slice(2)}`, cashIn: 0, cashOut: 0, net: 0 });
+  }
+  for (const r of d.receipts) { const x = rows.find((y) => r.date.startsWith(y.key)); if (x) x.cashIn += r.amount; }
+  for (const p of d.apPayments) { const x = rows.find((y) => p.date.startsWith(y.key)); if (x) x.cashOut += p.amount; }
+  rows.forEach((r) => { r.cashIn = Math.round(r.cashIn); r.cashOut = Math.round(r.cashOut); r.net = r.cashIn - r.cashOut; });
+  return rows;
+}
 
 export default function FinancePage() {
   return (
@@ -99,6 +115,7 @@ function Inner() {
   const apAging = [0, 0, 0, 0, 0];
   openAP.forEach((s) => (apAging[agingBucket(s.dueDate, today)] += s.total - s.paid));
 
+  const cash = cashFlow(data);
   return (
     <div>
       <PageHeader title="Invoice & Finance" description="ใบส่งของ → ใบแจ้งหนี้/ใบกำกับภาษี → รับชำระ (บางส่วนได้) · ลูกหนี้ เจ้าหนี้ และอายุหนี้" />
@@ -118,8 +135,9 @@ function Inner() {
           <TabsTrigger value="aging">อายุลูกหนี้ (AR Aging)</TabsTrigger>
           <TabsTrigger value="ap">เจ้าหนี้ (AP)</TabsTrigger>
           <TabsTrigger value="notes">ใบลดหนี้ / เพิ่มหนี้</TabsTrigger>
+          <TabsTrigger value="cash">กระแสเงินสด</TabsTrigger>
         </TabsList>
-        {tab !== "aging" && (
+        {tab !== "aging" && tab !== "cash" && (
           <Card className="mt-3">
             <Toolbar>
               <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเลขที่ ลูกค้า ผู้ขาย" />
@@ -138,6 +156,29 @@ function Inner() {
             <TabsContent value="notes" className="mt-0"><DataTable columns={noteCols} data={data.adjNotes} emptyTitle="ยังไม่มีใบลดหนี้/เพิ่มหนี้" emptyDescription="สร้างได้จากหน้าใบแจ้งหนี้" /></TabsContent>
           </Card>
         )}
+        <TabsContent value="cash">
+          <Card>
+            <CardHeader title="Cash-flow Overview" description="เงินรับจากลูกค้า (ใบเสร็จ) เทียบเงินจ่ายผู้ขาย (Payment Voucher) รายเดือน — ไม่รวมรายการบัญชีอื่น" />
+            <CardContent className="h-[280px]">
+              {showFin ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <ComposedChart data={cash} margin={{ left: -4, right: 8 }}>
+                    <CartesianGrid vertical={false} stroke={GRID} />
+                    <XAxis dataKey="label" {...AXIS} />
+                    <YAxis {...AXIS} tickFormatter={(v) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)}K` : v)} />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v, n) => [fmtTHB(Number(v)), n === "cashIn" ? "รับเงิน" : n === "cashOut" ? "จ่ายเงิน" : "สุทธิ"]} />
+                    <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11 }} formatter={(v) => (v === "cashIn" ? "รับเงิน" : v === "cashOut" ? "จ่ายเงิน" : "สุทธิ")} />
+                    <Bar dataKey="cashIn" fill={SERIES[0]} radius={[3, 3, 0, 0]} maxBarSize={20} />
+                    <Bar dataKey="cashOut" fill={SERIES[1]} radius={[3, 3, 0, 0]} maxBarSize={20} />
+                    <Line dataKey="net" stroke={SERIES[2]} strokeWidth={2} dot={false} />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center text-xs text-slate-400">ข้อมูลการเงินถูกซ่อนตามสิทธิ์</div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
         <TabsContent value="aging">
           <Card>
             <CardHeader title="อายุลูกหนี้แยกตามลูกค้า (Receivable Aging)" description="นับจากวันครบกำหนดชำระ" />

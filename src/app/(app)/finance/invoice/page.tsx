@@ -36,7 +36,7 @@ function Inner() {
   const L = useLookup();
   const { access } = useAuth();
   const [dlg, setDlg] = React.useState<null | "rc" | "CN" | "DBN">(null);
-  const [doc, setDoc] = React.useState<"INV" | "RC">("INV");
+  const [doc, setDoc] = React.useState<"INV" | "RC" | "BN">("INV");
   const inv = data.invoices.find((x) => x.id === id);
   if (!id) return null;
   if (!inv) return <EmptyState title="ไม่พบใบแจ้งหนี้" />;
@@ -63,13 +63,25 @@ function Inner() {
           {canFin && out > 0.01 && <Button size="sm" variant="success" onClick={() => setDlg("rc")}><Wallet /> รับชำระเงิน</Button>}
           {canFin && <Button size="sm" variant="outline" onClick={() => setDlg("CN")}><FileMinus2 /> ใบลดหนี้</Button>}
           {canFin && <Button size="sm" variant="outline" onClick={() => setDlg("DBN")}><FilePlus2 /> ใบเพิ่มหนี้</Button>}
-          {rcs.length > 0 && <Select size="sm" className="w-44" value={doc} onChange={(v) => setDoc(v as "INV" | "RC")} options={[{ value: "INV", label: "ใบแจ้งหนี้/ใบกำกับภาษี" }, { value: "RC", label: "ใบเสร็จรับเงิน (ล่าสุด)" }]} />}
+          <Select size="sm" className="w-48" value={doc} onChange={(v) => setDoc(v as "INV" | "RC" | "BN")} options={[{ value: "INV", label: "ใบแจ้งหนี้/ใบกำกับภาษี" }, { value: "BN", label: "ใบวางบิล (Billing Note)" }, ...(rcs.length ? [{ value: "RC", label: "ใบเสร็จรับเงิน (ล่าสุด)" }] : [])]} />
           <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ / PDF</Button>
         </div>
       </div>
       <div className="mb-4 print:hidden"><DocumentFlow type="INV" id={inv.id} currentId={inv.id} /></div>
       <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
-        {doc === "INV" || !rcs.length ? (
+        {doc === "BN" ? (
+          <PrintDoc
+            titleTh="ใบวางบิล"
+            titleEn="Billing Note (Demo)"
+            docNo={inv.no.replace(/^[A-Z]+/, "BN")}
+            date={inv.date}
+            party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch }}
+            meta={[["ครบกำหนดชำระ", fmtDate(inv.dueDate)], ["เงื่อนไข", so?.paymentTerm ?? "-"]]}
+            lines={[{ no: 1, code: inv.no, description: `ใบแจ้งหนี้ ${inv.no} ลงวันที่ ${fmtDate(inv.date)}`, qty: 1, unit: "ฉบับ", unitPrice: inv.total, amount: inv.total }]}
+            totals={[["ยอดตามใบแจ้งหนี้", inv.total], ["ชำระแล้ว", inv.paid], ["ยอดวางบิล", out, true]]}
+            signatures={["ผู้วางบิล", "ผู้รับวางบิล", "วันนัดรับเช็ค"]}
+          />
+        ) : doc === "INV" || !rcs.length ? (
           <PrintDoc
             titleTh="ใบแจ้งหนี้ / ใบกำกับภาษี"
             titleEn="Invoice / Tax Invoice (Demo)"
@@ -161,8 +173,8 @@ function NoteDialog({ kind, onClose, onSubmit }: { kind: "CN" | "DBN" | null; on
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title={kind === "CN" ? "ออกใบลดหนี้ (Credit Note)" : "ออกใบเพิ่มหนี้ (Debit Note)"} footer={<><Button variant="outline" onClick={onClose}>ยกเลิก</Button><Button onClick={() => onSubmit(kind, Number(amt) || 0, reason)}>บันทึก</Button></>}>
         <div className="grid gap-3">
-          <Field label="จำนวนเงิน (รวม VAT)"><Input type="number" value={amt} onChange={(e) => setAmt(e.target.value)} /></Field>
-          <Field label="เหตุผล" required><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+          <Field label="จำนวนเงิน (รวม VAT)" hint={kind === "CN" ? "ใบลดหนี้เกิน ฿20,000 จะถูกส่งไปขออนุมัติที่ Approval Center ก่อนออกเอกสาร" : undefined}><Input type="number" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="จำนวนเงินปรับหนี้" /></Field>
+          <Field label="เหตุผล" required><Input value={reason} onChange={(e) => setReason(e.target.value)} aria-label="เหตุผลปรับหนี้" /></Field>
         </div>
       </DialogContent>
     </Dialog>

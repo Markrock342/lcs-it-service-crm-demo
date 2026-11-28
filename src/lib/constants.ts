@@ -206,3 +206,14 @@ export const DOC_LABEL: Record<DocType, { th: string; en: string }> = {
   LIC: { th: "Software License", en: "License" },
   ADJ: { th: "ปรับยอดสต๊อก", en: "Stock Adjustment" },
 };
+
+export const APPROVAL_TYPE_LABEL: Record<import("./types").ApprovalType, string> = {
+  QUOTATION: "ใบเสนอราคา (ส่วนลด / กำไรต่ำ)",
+  CREDIT: "เกินวงเงินเครดิต",
+  PR: "ใบขอซื้อ",
+  PO: "ใบสั่งซื้อถึงผู้ขาย",
+  ADJUSTMENT: "ปรับยอดสต๊อก",
+  PROJECT_EXPENSE: "ค่าใช้จ่ายโครงการ",
+  FINANCE: "เอกสารการเงิน (ใบลดหนี้)",
+};
+

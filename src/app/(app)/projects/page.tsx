@@ -14,7 +14,9 @@ import { MapBadge } from "@/components/erp/tone-badge";
 import { PROJECT_STATUS } from "@/lib/constants";
 import type { Project, ProjectStatus } from "@/lib/types";
 import { docHref } from "@/services/docflow";
-import { projectCost } from "@/services/erp-selectors";
+import { projectCost, projectFinancials } from "@/services/erp-selectors";
+import { Gantt } from "@/components/erp/gantt";
+import { todayISO } from "@/services/domain";
 import { fmtDate, fmtTHB } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 
@@ -50,6 +52,8 @@ export default function ProjectsPage() {
         <TabsList>
           <TabsTrigger value="board">Kanban</TabsTrigger>
           <TabsTrigger value="list">รายการ</TabsTrigger>
+          <TabsTrigger value="timeline">Timeline (Gantt)</TabsTrigger>
+          {cap("VIEW_COST") && <TabsTrigger value="profit">กำไรโครงการ</TabsTrigger>}
         </TabsList>
         <TabsContent value="board">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
@@ -69,6 +73,30 @@ export default function ProjectsPage() {
               </div>
             ))}
           </div>
+        </TabsContent>
+        <TabsContent value="timeline">
+          <Card>
+            <Gantt rows={rows.map((p) => ({ id: p.id, label: p.no, sub: p.name.slice(0, 28), start: p.startDate, end: p.endDate, progress: prog(p), href: docHref.PJ(p.id), tone: p.status === "ACCEPTED" || p.status === "COMPLETED" ? "green" : p.endDate < todayISO() ? "red" : projectCost(data, p) > p.budget ? "amber" : "blue" }))} />
+          </Card>
+        </TabsContent>
+        <TabsContent value="profit">
+          <Card>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-[11px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">โครงการ</th><th className="px-3 py-2 text-right">มูลค่าขาย</th><th className="px-3 py-2 text-right">งบประมาณ</th><th className="px-3 py-2 text-right">ต้นทุนจริง</th><th className="px-3 py-2 text-right">กำไร</th><th className="px-3 py-2 text-right">Margin</th></tr></thead>
+              <tbody>
+                {rows.map((p) => { const f = projectFinancials(data, p); return (
+                  <tr key={p.id} className="border-t border-slate-100">
+                    <td className="px-3 py-1.5"><Link href={docHref.PJ(p.id)} className="text-blue-700 hover:underline">{p.no}</Link> <span className="text-xs text-slate-500">{p.name}</span></td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{fmtTHB(f.revenue)}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{fmtTHB(p.budget)}</td>
+                    <td className={`px-3 py-1.5 text-right tabular-nums ${f.cost > p.budget ? "font-semibold text-red-600" : ""}`}>{fmtTHB(f.cost)}</td>
+                    <td className={`px-3 py-1.5 text-right tabular-nums ${f.profit < 0 ? "text-red-600" : ""}`}>{fmtTHB(f.profit)}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{f.marginPct.toFixed(1)}%</td>
+                  </tr>
+                ); })}
+              </tbody>
+            </table>
+          </Card>
         </TabsContent>
         <TabsContent value="list">
           <Card>

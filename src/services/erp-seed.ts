@@ -54,7 +54,8 @@ export type ERPKeys =
   | "projects"
   | "licenses"
   | "approvals"
-  | "audit";
+  | "audit"
+  | "integration";
 
 export { DATA_VERSION };
 
@@ -99,7 +100,7 @@ export const DEFAULT_SETTINGS: ERPSettings = {
   categories: ["Computer & Notebook", "Monitor & Peripheral", "Printer & Scanner", "Server & Storage", "Network", "Security / Firewall", "CCTV", "Software License", "Cloud Subscription", "Power & Accessory", "Service"],
   brands: ["HP", "Dell", "Lenovo", "Canon", "Cisco", "Microsoft", "Fortinet", "Hikvision", "ASUS", "Synology", "APC", "Logitech", "Kingston"],
   numbering: { QT: "QT", SO: "SO", PR: "PR", PO: "PO", GR: "GR", DN: "DN", INV: "IV", RC: "RC", CN: "CN", DBN: "DB", PJ: "PJ", LIC: "LC", APPAY: "PV" },
-  template: { accent: "#1d4ed8", showSignature: true, footerNote: "เอกสารนี้จัดทำจากระบบ Demo — รูปแบบจริงจะปรับตามตัวอย่างเอกสาร PO / Invoice ของบริษัท", showLogoText: true, customFields: ["โครงการ", "อ้างอิงลูกค้า"] },
+  template: { accent: "#1d4ed8", showSignature: true, footerNote: "เอกสารนี้จัดทำจากระบบ Demo — รูปแบบจริงจะปรับตามตัวอย่างเอกสาร PO / Invoice ของบริษัท", showLogoText: true, customFields: ["โครงการ", "อ้างอิงลูกค้า"], showTaxId: true, showBank: true, showDiscountCol: true, showApproval: true, signatureLabels: [] },
 };
 
 const WAREHOUSES: Warehouse[] = [
@@ -893,7 +894,34 @@ export function createSeedData(base = new Date()): CRMData {
     if (!s) return;
     t.companyId = s.customerId!;
     t.subject = `${t.subject} (S/N ${s.sn})`;
+    t.serialSn = s.sn;
+    t.warrantyClaim = !!s.warrantyEnd && s.warrantyEnd >= day(0);
     s.ticketIds.push(t.id);
+    if (i === 1) {
+      // sample RMA: unit sent back to supplier for repair
+      s.status = "RMA";
+      t.rma = { no: `RMA-${String(t.no).slice(-7)}`, supplierId: s.supplierId, sentAt: at(-4, 10), status: "SENT", note: "ส่งซ่อมศูนย์บริการผู้ผลิต (ตัวอย่าง)" };
+      t.technicianId = "E13";
+    }
+    if (i === 2) {
+      t.appointmentAt = at(1, 10);
+      t.technicianId = "E13";
+      t.serviceCharge = 1500;
+    }
+  });
+
+  // project tasks & site visits (derived from milestones)
+  for (const pj of projects) {
+    pj.tasks = pj.milestones.flatMap((m, k) => [
+      { id: `T${k + 1}a`, title: `เตรียมงาน: ${m.name}`, assigneeId: pj.technicianIds[k % Math.max(1, pj.technicianIds.length)] ?? pj.pmId, due: m.due, done: m.done },
+    ]);
+    pj.visits = pj.milestones.filter((m) => m.done).slice(0, 3).map((m, k) => ({ id: `V${k + 1}`, date: m.due, technicianIds: pj.technicianIds.slice(0, 2), note: `เข้าหน้างาน — ${m.name}` }));
+    pj.milestones.forEach((m, k) => (m.start = m.start ?? pj.milestones[k - 1]?.due ?? pj.startDate));
+  }
+
+  // approval discussion threads (sample)
+  approvals.slice(0, 3).forEach((a, k) => {
+    a.comments = [{ id: "C1", at: a.requestedAt, by: a.requestedBy, text: k === 0 ? "ลูกค้าเป็นลูกค้าประจำ ขอส่วนลดพิเศษเพื่อปิดดีลภายในเดือนนี้" : "ขอให้พิจารณาเร่งด่วน ลูกค้าต้องการของภายในสัปดาห์หน้า" }];
   });
 
   // keep only CRM activities whose quotation still exists
@@ -951,5 +979,13 @@ export function createSeedData(base = new Date()): CRMData {
     licenses,
     approvals,
     audit: audit.sort((a, b) => b.at.localeCompare(a.at)),
+    integration: {
+      config: { server: "", database: "", companyCode: "", version: "", mode: "DEMO", syncCustomers: true, syncProducts: true, syncSales: false, syncPurchase: false },
+      mappings: {},
+      logs: [
+        { id: "IL001", at: at(-6, 9), by: "E08", direction: "IMPORT", entity: "CUSTOMER", fileName: "winspeed_customers_sample.csv", total: 42, inserted: 0, updated: 40, skipped: 2, errors: [{ row: 17, message: "ไม่มีเลขประจำตัวผู้เสียภาษี" }, { row: 33, message: "รหัสลูกค้าซ้ำ" }], status: "PARTIAL" },
+        { id: "IL002", at: at(-3, 16), by: "E08", direction: "EXPORT", entity: "SALES", fileName: "amporn_sales_export.csv", total: 31, inserted: 31, updated: 0, skipped: 0, errors: [], status: "SUCCESS" },
+      ],
+    },
   };
 }

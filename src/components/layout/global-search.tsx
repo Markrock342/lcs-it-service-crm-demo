@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/lib/i18n";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
@@ -8,6 +9,7 @@ import { docHref } from "@/services/docflow";
 type Hit = { label: string; sub: string; href: string; kind: string };
 
 export function GlobalSearch() {
+  const t = useT();
   const data = useData();
   const router = useRouter();
   const [q, setQ] = React.useState("");
@@ -48,7 +50,7 @@ export function GlobalSearch() {
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => e.key === "Enter" && hits[0] && go(hits[0])}
-        placeholder="ค้นหาลูกค้า เอกสาร สินค้า Serial..."
+        placeholder={t("ค้นหาลูกค้า เอกสาร สินค้า Serial...")}
         aria-label="ค้นหาทั้งระบบ"
         className="h-9 w-full rounded-md border border-slate-300 bg-white pl-8 pr-3 text-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
       />

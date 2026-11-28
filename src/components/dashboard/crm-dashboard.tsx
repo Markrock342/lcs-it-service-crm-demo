@@ -7,7 +7,7 @@ import { AlarmClock, CircleDollarSign, Clock, FileSignature, Headset, ShieldAler
 import { useData } from "@/store/crm-store";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { KpiCard, PageHeader } from "@/components/shared/page";
+import { KpiCard } from "@/components/shared/page";
 import { useLookup } from "@/components/shared/hooks";
 import { companyHref, dealHref, quoteHref, ticketHref } from "@/components/shared/status";
 import { actionCenter, dashboardKPIs, monthlyWon, pipelineByStage, revenueByCategory, ticketVolume } from "@/services/selectors";

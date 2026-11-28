@@ -2,7 +2,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, LogOut, Menu, RefreshCcw, ShieldAlert, UserCog, X } from "lucide-react";
+import { ChevronDown, Languages, LogOut, Menu, RefreshCcw, ShieldAlert, Sparkles, UserCog, X } from "lucide-react";
+import { useLang, useT } from "@/lib/i18n";
+import { AIPanel } from "./ai-panel";
 import { useCRM, useSession } from "@/store/crm-store";
 import { canAccess, HOME_BY_ROLE } from "@/lib/permissions";
 import { ROLE_LABEL } from "@/lib/constants";
@@ -26,6 +28,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [resetOpen, setResetOpen] = React.useState(false);
   const [, force] = React.useState(0);
+  const [aiOpen, setAiOpen] = React.useState(false);
+  const { lang, setLang } = useLang();
+  const t = useT();
 
   React.useEffect(() => {
     if (sessHydrated && !session) router.replace("/login");
@@ -63,7 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <nav className="flex-1 overflow-y-auto px-2 py-3">
         {groups.map((g) => (
           <div key={g} className="mb-3">
-            <div className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{g}</div>
+            <div className="px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{t(g)}</div>
             {nav
               .filter((n) => n.group === g)
               .map((n) => {
@@ -74,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Icon className={cn("size-4 shrink-0", active ? "text-white" : "text-slate-400 group-hover:text-white")} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{n.label}</span>
-                      <span className={cn("block truncate text-[10.5px]", active ? "text-blue-100" : "text-slate-500")}>{n.th}</span>
+                      {lang === "th" && <span className={cn("block truncate text-[10.5px]", active ? "text-blue-100" : "text-slate-500")}>{n.th}</span>}
                     </span>
                   </Link>
                 );
@@ -109,10 +114,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
             <div className="hidden min-w-0 items-center gap-2 md:flex">
               <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-800">DEMO</span>
-              <span className="hidden truncate text-xs text-slate-500 2xl:inline">Amporn Inter Systems Co., Ltd. · ข้อมูลสมมติ · Role Simulation</span>
+              <span className="hidden truncate text-xs text-slate-500 2xl:inline">Amporn Inter Systems Co., Ltd. · {t("ข้อมูลสมมติ · Role Simulation")}</span>
             </div>
             <GlobalSearch />
             <div className="ml-auto flex items-center gap-1.5">
+              <Button variant="outline" size="sm" onClick={() => setAiOpen(true)} data-testid="ai-button">
+                <Sparkles className="text-indigo-500" />
+                <span className="hidden sm:inline">{t("AI ผู้ช่วย")}</span>
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setLang(lang === "th" ? "en" : "th")} aria-label={t("ภาษา")} data-testid="lang-toggle">
+                <Languages /> {lang === "th" ? "EN" : "ไทย"}
+              </Button>
               <span className="hidden items-center gap-1.5 text-[11px] text-slate-500 xl:flex" title="ข้อมูลใช้ร่วมกันทุกแผนก (Shared Mock State)">
                 <span className="relative flex size-2">
                   <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
@@ -132,12 +144,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-64">
-                  <DropdownMenuLabel>สลับบทบาท (Demo Role Simulation)</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t("สลับบทบาท (Demo Role Simulation)")}</DropdownMenuLabel>
                   {(Object.keys(ROLE_LABEL) as RoleKey[]).map((r) => (
                     <DropdownMenuItem key={r} onSelect={() => switchRole(r)} className={r === session.role ? "bg-blue-50" : ""}>
                       <UserCog />
                       <span className="flex-1">{ROLE_LABEL[r]}</span>
-                      {r === session.role && <span className="text-[10px] font-semibold text-blue-600">ใช้งานอยู่</span>}
+                      {r === session.role && <span className="text-[10px] font-semibold text-blue-600">{t("ใช้งานอยู่")}</span>}
                     </DropdownMenuItem>
                   ))}
                   <DropdownMenuSeparator />
@@ -153,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     }}
                   >
                     <LogOut />
-                    ออกจากระบบ
+                    {t("ออกจากระบบ")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -165,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : (
               <div className="mx-auto mt-16 max-w-md rounded-lg border border-slate-200 bg-white p-6 text-center">
                 <ShieldAlert className="mx-auto size-8 text-amber-500" />
-                <h2 className="mt-3 text-base font-semibold text-slate-900">ไม่มีสิทธิ์เข้าถึงโมดูลนี้</h2>
+                <h2 className="mt-3 text-base font-semibold text-slate-900">{t("ไม่มีสิทธิ์เข้าถึงโมดูลนี้")}</h2>
                 <p className="mt-1 text-sm text-slate-500">บทบาท {ROLE_LABEL[session.role]} ไม่ได้รับสิทธิ์ให้เข้าถึงหน้านี้ — แสดงให้เห็นว่าแต่ละแผนกเห็นเฉพาะข้อมูลที่จำเป็น</p>
                 <Button className="mt-4" onClick={() => router.push(HOME_BY_ROLE[session.role])}>
                   กลับหน้าหลัก
@@ -184,6 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         confirmText="Reset ข้อมูล"
         onConfirm={() => resetDemo()}
       />
+      <AIPanel open={aiOpen} onOpenChange={setAiOpen} />
     </TooltipProvider>
   );
 }
