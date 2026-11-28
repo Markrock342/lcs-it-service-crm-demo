@@ -1,37 +1,83 @@
 "use client"
 
 import * as React from "react"
-import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
 import { cn } from "@/lib/utils"
+
+// Lightweight avatar primitives.
+//
+// The Base UI Avatar tracks the image loading status with several chained
+// layout-effect state updates (image -> root -> fallback). When an image is
+// already decoded (e.g. the demo's inline SVG data-URI logos once cached), the
+// status resolves synchronously inside those layout effects. With a grid of
+// dozens of avatars mounting at once (companies list after visiting another
+// page) the cascade exceeded React's nested-update limit and threw
+// "Maximum update depth exceeded" (minified React error #185).
+// These primitives only update state from the <img> load/error events, so no
+// state is ever set during commit.
+
+type ImageStatus = "loading" | "loaded" | "error"
+
+const AvatarContext = React.createContext<{
+  status: ImageStatus
+  setStatus: (status: ImageStatus) => void
+}>({ status: "error", setStatus: () => {} })
 
 function Avatar({
   className,
   size = "default",
   ...props
-}: AvatarPrimitive.Root.Props & {
+}: React.ComponentProps<"span"> & {
   size?: "default" | "sm" | "lg"
 }) {
+  const [status, setStatus] = React.useState<ImageStatus>("error")
+  const value = React.useMemo(() => ({ status, setStatus }), [status])
   return (
-    <AvatarPrimitive.Root
-      data-slot="avatar"
-      data-size={size}
-      className={cn(
-        "group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
-        className
-      )}
-      {...props}
-    />
+    <AvatarContext.Provider value={value}>
+      <span
+        data-slot="avatar"
+        data-size={size}
+        className={cn(
+          "group/avatar relative flex size-8 shrink-0 overflow-hidden rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+          className
+        )}
+        {...props}
+      />
+    </AvatarContext.Provider>
   )
 }
 
-function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
+function AvatarImage({
+  className,
+  src,
+  onLoad,
+  onError,
+  ...props
+}: React.ComponentProps<"img">) {
+  const { status, setStatus } = React.useContext(AvatarContext)
+  const [failedSrc, setFailedSrc] = React.useState<string | undefined>()
+  // Reset the root status when the source changes or the image unmounts
+  // (passive effect, never during the layout phase).
+  React.useEffect(() => () => setStatus("error"), [src, setStatus])
+  if (!src || failedSrc === src) return null
   return (
-    <AvatarPrimitive.Image
+    <img
+      key={src}
       data-slot="avatar-image"
+      src={src}
       className={cn(
         "aspect-square size-full rounded-full object-cover",
+        status !== "loaded" && "absolute opacity-0",
         className
       )}
+      onLoad={(event) => {
+        setStatus("loaded")
+        onLoad?.(event)
+      }}
+      onError={(event) => {
+        setFailedSrc(src)
+        setStatus("error")
+        onError?.(event)
+      }}
       {...props}
     />
   )
@@ -85,9 +131,11 @@ function AvatarFallback({
   className,
   children,
   ...props
-}: AvatarPrimitive.Fallback.Props) {
+}: React.ComponentProps<"span">) {
+  const { status } = React.useContext(AvatarContext)
+  if (status === "loaded") return null
   return (
-    <AvatarPrimitive.Fallback
+    <span
       data-slot="avatar-fallback"
       className={cn(
         "flex size-full items-center justify-center rounded-full text-sm group-data-[size=sm]/avatar:text-xs",
@@ -97,7 +145,7 @@ function AvatarFallback({
       {...props}
     >
       {children}
-    </AvatarPrimitive.Fallback>
+    </span>
   )
 }
 

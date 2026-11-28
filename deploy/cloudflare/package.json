@@ -1,0 +1,1 @@
+{ "name": "lcs-serviceflow-crm-cf", "private": true, "dependencies": { "@cloudflare/kv-asset-handler": "^0.3.4" } }
