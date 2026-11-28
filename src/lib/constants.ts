@@ -1,35 +1,38 @@
-import type { ActivityKind, ContractStatus, CustomerTier, DealStage, QuotationStatus, RoleKey, ServiceCategory, SlaLevel, TaskType, TicketPriority, TicketStatus } from "./types";
+import type { ApprovalStatus, BillStatus, DocType, ItemType, LicenseStatus, MoveType, POStatus, PRStatus, ProjectStatus, SOStatus, ActivityKind, ContractStatus, CustomerTier, DealStage, QuotationStatus, RoleKey, ServiceCategory, SlaLevel, TaskType, TicketPriority, TicketStatus } from "./types";
 
 export type Tone = "slate" | "blue" | "amber" | "green" | "red" | "violet" | "cyan" | "orange";
 
-export const STAGE_ORDER: DealStage[] = ["LEAD", "DISCOVERY", "PROPOSAL", "NEGOTIATION", "WON", "LOST"];
-export const OPEN_STAGES: DealStage[] = ["LEAD", "DISCOVERY", "PROPOSAL", "NEGOTIATION"];
+export const STAGE_ORDER: DealStage[] = ["LEAD", "CONTACTED", "DISCOVERY", "PROPOSAL", "NEGOTIATION", "WON", "LOST"];
+export const OPEN_STAGES: DealStage[] = ["LEAD", "CONTACTED", "DISCOVERY", "PROPOSAL", "NEGOTIATION"];
 
 export const STAGE: Record<DealStage, { label: string; short: string; tone: Tone; probability: number }> = {
-  LEAD: { label: "Lead ใหม่", short: "Lead", tone: "slate", probability: 10 },
-  DISCOVERY: { label: "นัดคุย / Discovery", short: "Discovery", tone: "cyan", probability: 25 },
-  PROPOSAL: { label: "ส่งใบเสนอราคา", short: "Proposal", tone: "blue", probability: 50 },
-  NEGOTIATION: { label: "ต่อรอง", short: "Negotiation", tone: "violet", probability: 75 },
-  WON: { label: "ปิดการขายได้", short: "Won", tone: "green", probability: 100 },
-  LOST: { label: "ไม่ได้งาน", short: "Lost", tone: "red", probability: 0 },
+  LEAD: { label: "New Lead", short: "New Lead", tone: "slate", probability: 10 },
+  CONTACTED: { label: "Contacted", short: "Contacted", tone: "cyan", probability: 20 },
+  DISCOVERY: { label: "Requirement Gathering", short: "Requirement", tone: "cyan", probability: 35 },
+  PROPOSAL: { label: "Quotation", short: "Quotation", tone: "blue", probability: 50 },
+  NEGOTIATION: { label: "Negotiation", short: "Negotiation", tone: "violet", probability: 75 },
+  WON: { label: "Won", short: "Won", tone: "green", probability: 100 },
+  LOST: { label: "Lost", short: "Lost", tone: "red", probability: 0 },
 };
 
 export const CATEGORY: Record<ServiceCategory, { label: string; short: string }> = {
-  WEB: { label: "Website / Web App", short: "Web" },
-  MOBILE: { label: "Mobile App", short: "Mobile" },
-  ERP: { label: "ERP / CRM Customization", short: "ERP/CRM" },
-  CLOUD: { label: "Cloud & Hosting", short: "Cloud" },
-  MA: { label: "IT Support / MA", short: "MA" },
-  SECURITY: { label: "Cybersecurity Audit", short: "Security" },
-  NETWORK: { label: "Network Installation", short: "Network" },
+  WEB: { label: "Computer & Notebook", short: "PC/NB" },
+  MOBILE: { label: "Software & License", short: "Software" },
+  ERP: { label: "Server & Storage", short: "Server" },
+  CLOUD: { label: "Cloud & Subscription", short: "Cloud" },
+  MA: { label: "MA / After-sales Service", short: "MA" },
+  SECURITY: { label: "Network Security", short: "Security" },
+  NETWORK: { label: "Network & CCTV", short: "Network/CCTV" },
 };
 export const CATEGORY_KEYS = Object.keys(CATEGORY) as ServiceCategory[];
 
 export const QUOTE_STATUS: Record<QuotationStatus, { label: string; tone: Tone }> = {
   DRAFT: { label: "ร่าง", tone: "slate" },
+  PENDING_APPROVAL: { label: "รออนุมัติ", tone: "amber" },
+  APPROVED: { label: "อนุมัติแล้ว", tone: "cyan" },
   SENT: { label: "ส่งลูกค้าแล้ว", tone: "blue" },
-  ACCEPTED: { label: "ลูกค้าอนุมัติ", tone: "green" },
-  REJECTED: { label: "ไม่อนุมัติ", tone: "red" },
+  ACCEPTED: { label: "ลูกค้าตอบรับ", tone: "green" },
+  REJECTED: { label: "ไม่ได้งาน", tone: "red" },
 };
 
 export const CONTRACT_STATUS: Record<ContractStatus, { label: string; tone: Tone }> = {
@@ -87,20 +90,119 @@ export const TIER: Record<CustomerTier, { label: string; tone: Tone }> = {
 };
 
 export const ROLE_LABEL: Record<RoleKey, string> = {
-  EXECUTIVE: "Executive",
-  SALES: "Sales",
-  ACCOUNT_MANAGER: "Account Manager",
-  SUPPORT: "Support Engineer",
-  ADMIN: "Administrator",
+  CEO: "CEO / Managing Director",
+  SALES_MANAGER: "Sales Manager",
+  SALES: "Sales Executive",
+  PURCHASING: "Purchasing Officer",
+  WAREHOUSE: "Warehouse Officer",
+  PM: "Project Manager",
+  TECHNICIAN: "IT Technician",
+  ACCOUNTING: "Accounting Officer",
+  SERVICE: "Service Officer",
+  ADMIN: "System Administrator",
 };
 
 export const ROLE_DESC: Record<RoleKey, string> = {
-  EXECUTIVE: "ผู้บริหาร ดูภาพรวมยอดขาย งานบริการ และรายงานทั้งหมด",
-  SALES: "ฝ่ายขาย ดูแล Lead ดีล และออกใบเสนอราคา",
-  ACCOUNT_MANAGER: "ดูแลลูกค้าปัจจุบัน สัญญาบริการ และการต่ออายุ",
-  SUPPORT: "ทีมบริการ รับเรื่องและแก้ไขปัญหาตาม SLA",
-  ADMIN: "ผู้ดูแลระบบ เข้าถึงทุกโมดูล",
+  CEO: "ผู้บริหาร ดูภาพรวมยอดขาย กำไร ลูกหนี้ และอนุมัติรายการสำคัญ",
+  SALES_MANAGER: "ดูแลทีมขาย อนุมัติส่วนลดและใบเสนอราคากำไรต่ำ",
+  SALES: "ดูแลลูกค้า โอกาสการขาย ใบเสนอราคา และใบสั่งขาย",
+  PURCHASING: "ใบขอซื้อ ใบสั่งซื้อถึงผู้ขาย และติดตามการส่งของ",
+  WAREHOUSE: "รับสินค้า ตัดจ่าย โอนย้าย Serial Number และส่งของ",
+  PM: "บริหารโครงการติดตั้ง มอบหมายช่าง และส่งมอบงาน",
+  TECHNICIAN: "งานติดตั้งและงานบริการที่ได้รับมอบหมาย",
+  ACCOUNTING: "ใบแจ้งหนี้ รับชำระ เจ้าหนี้ ลูกหนี้ และรายงานการเงิน",
+  SERVICE: "รับเรื่องบริการ ประกัน RMA และสัญญา MA",
+  ADMIN: "ผู้ดูแลระบบ เข้าถึงทุกโมดูลและตั้งค่าข้อมูลหลัก",
 };
 
 export const LOST_REASONS = ["ราคาสูงกว่าคู่แข่ง", "ลูกค้าเลื่อนโครงการ / ไม่มีงบประมาณ", "เลือกผู้ให้บริการรายอื่น", "Scope ไม่ตรงกับความต้องการ", "ติดต่อลูกค้าไม่ได้"];
 export const DEAL_SOURCES = ["เว็บไซต์", "ลูกค้าแนะนำ (Referral)", "งานสัมมนา / Event", "Facebook / LINE OA", "ลูกค้าเดิม (Upsell)", "Cold Call"];
+
+// ===================== ERP =====================
+export const ITEM_TYPE: Record<ItemType, { label: string; stock: boolean }> = {
+  HARDWARE: { label: "Hardware", stock: true },
+  SERIAL_HW: { label: "Hardware (Serial)", stock: true },
+  LICENSE: { label: "Software License", stock: false },
+  SUBSCRIPTION: { label: "Subscription", stock: false },
+  INSTALL: { label: "Installation Service", stock: false },
+  MAINT: { label: "Maintenance Service", stock: false },
+  PROJECT: { label: "IT Project", stock: false },
+  BUNDLE: { label: "Bundle", stock: false },
+};
+export const isStockType = (t: ItemType) => ITEM_TYPE[t].stock;
+
+export const SO_STATUS: Record<SOStatus, { label: string; tone: Tone }> = {
+  OPEN: { label: "รอส่งของ", tone: "blue" },
+  PARTIAL: { label: "ส่งบางส่วน", tone: "amber" },
+  DELIVERED: { label: "ส่งครบแล้ว", tone: "cyan" },
+  INVOICED: { label: "ออกใบแจ้งหนี้ครบ", tone: "violet" },
+  CLOSED: { label: "ปิดงาน", tone: "green" },
+  CANCELLED: { label: "ยกเลิก", tone: "red" },
+};
+export const PR_STATUS: Record<PRStatus, { label: string; tone: Tone }> = {
+  DRAFT: { label: "ร่าง", tone: "slate" },
+  SUBMITTED: { label: "รออนุมัติ", tone: "amber" },
+  APPROVED: { label: "อนุมัติแล้ว", tone: "cyan" },
+  REJECTED: { label: "ไม่อนุมัติ", tone: "red" },
+  CONVERTED: { label: "ออก PO แล้ว", tone: "green" },
+};
+export const PO_STATUS: Record<POStatus, { label: string; tone: Tone }> = {
+  DRAFT: { label: "ร่าง", tone: "slate" },
+  PENDING_APPROVAL: { label: "รออนุมัติ", tone: "amber" },
+  APPROVED: { label: "อนุมัติ / รอรับของ", tone: "blue" },
+  PARTIAL: { label: "รับบางส่วน", tone: "orange" },
+  RECEIVED: { label: "รับครบแล้ว", tone: "green" },
+  CANCELLED: { label: "ยกเลิก", tone: "red" },
+};
+export const BILL_STATUS: Record<BillStatus, { label: string; tone: Tone }> = {
+  OPEN: { label: "ค้างชำระ", tone: "amber" },
+  PARTIAL: { label: "ชำระบางส่วน", tone: "orange" },
+  PAID: { label: "ชำระครบ", tone: "green" },
+  CANCELLED: { label: "ยกเลิก", tone: "red" },
+};
+export const PROJECT_STATUS: Record<ProjectStatus, { label: string; tone: Tone }> = {
+  PLANNED: { label: "วางแผน", tone: "slate" },
+  IN_PROGRESS: { label: "กำลังดำเนินการ", tone: "violet" },
+  COMPLETED: { label: "ติดตั้งเสร็จ", tone: "cyan" },
+  ACCEPTED: { label: "ส่งมอบแล้ว", tone: "green" },
+};
+export const LICENSE_STATUS: Record<LicenseStatus, { label: string; tone: Tone }> = {
+  PENDING: { label: "รอเปิดใช้งาน", tone: "amber" },
+  ACTIVE: { label: "ใช้งานอยู่", tone: "green" },
+  EXPIRED: { label: "หมดอายุ", tone: "red" },
+  RENEWED: { label: "ต่ออายุแล้ว", tone: "slate" },
+};
+export const APPROVAL_STATUS: Record<ApprovalStatus, { label: string; tone: Tone }> = {
+  PENDING: { label: "รออนุมัติ", tone: "amber" },
+  APPROVED: { label: "อนุมัติ", tone: "green" },
+  REJECTED: { label: "ไม่อนุมัติ", tone: "red" },
+};
+export const MOVE_TYPE: Record<MoveType, string> = {
+  GR: "รับสินค้า (GR)",
+  ISSUE: "เบิกใช้",
+  DELIVERY: "ส่งของลูกค้า",
+  TRANSFER_OUT: "โอนออก",
+  TRANSFER_IN: "โอนเข้า",
+  ADJUST: "ปรับยอด",
+  COUNT: "ตรวจนับ",
+  OPENING: "ยอดยกมา",
+};
+export const DOC_LABEL: Record<DocType, { th: string; en: string }> = {
+  OPP: { th: "โอกาสการขาย", en: "Opportunity" },
+  QT: { th: "ใบเสนอราคา", en: "Quotation" },
+  CPO: { th: "PO จากลูกค้า", en: "Customer PO" },
+  SO: { th: "ใบสั่งขาย", en: "Sales Order" },
+  PR: { th: "ใบขอซื้อ", en: "Purchase Requisition" },
+  PO: { th: "ใบสั่งซื้อถึงผู้ขาย", en: "Supplier PO" },
+  GR: { th: "ใบรับสินค้า", en: "Goods Receipt" },
+  SINV: { th: "ใบแจ้งหนี้ผู้ขาย", en: "Supplier Invoice" },
+  APPAY: { th: "จ่ายชำระผู้ขาย", en: "AP Payment" },
+  DN: { th: "ใบส่งของ", en: "Delivery Note" },
+  INV: { th: "ใบแจ้งหนี้ / ใบกำกับภาษี", en: "Invoice" },
+  RC: { th: "ใบเสร็จรับเงิน", en: "Receipt" },
+  CN: { th: "ใบลดหนี้", en: "Credit Note" },
+  DBN: { th: "ใบเพิ่มหนี้", en: "Debit Note" },
+  PJ: { th: "โครงการติดตั้ง", en: "Project" },
+  LIC: { th: "Software License", en: "License" },
+  ADJ: { th: "ปรับยอดสต๊อก", en: "Stock Adjustment" },
+};

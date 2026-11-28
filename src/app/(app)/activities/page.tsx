@@ -25,7 +25,7 @@ export default function ActivitiesPage() {
   const L = useLookup();
   const { user, access } = useAuth();
   const canEdit = access("activities", "edit");
-  const [who, setWho] = React.useState(user && user.role !== "EXECUTIVE" && user.role !== "ADMIN" ? user.id : "");
+  const [who, setWho] = React.useState(user && user.role !== "CEO" && user.role !== "ADMIN" ? user.id : "");
   const [kind, setKind] = React.useState("");
   const [q, setQ] = React.useState("");
   const [dlg, setDlg] = React.useState<null | "task" | "act">(null);

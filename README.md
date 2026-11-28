@@ -44,3 +44,12 @@ Same architecture and design system as the FastenerFlow ERP demo.
 ## History
 v1 of this demo was based on [marmelab/atomic-crm](https://github.com/marmelab/atomic-crm) (MIT License) and is preserved in the git history.
 v2 is a full rebuild by Limit Code Studio and no longer contains atomic-crm code.
+
+## AMPORN ERP & CRM (branch `amporn-erp-crm`)
+
+Customized demo for Amporn Inter Systems Co., Ltd. All data is fictional; brands are a fictional demo catalog, not confirmed partnerships. Company tax ID, address, logo and bank details are placeholders until the client provides real PO / Invoice samples.
+
+- Modules: CRM pipeline, Product Catalog (hardware, serial, license, service, bundle), Quotation with live margin & approval, Customer PO, Sales Order with stock reservation, PR → Supplier PO → Goods Receipt (partial, serials) → AP, multi-warehouse Inventory & serial lifecycle, Delivery Note → Invoice (partial) → Receipt (partial), Projects, Licenses, Approval Center, Document Flow, Settings (tax, approval rules, numbering, document template), 10 demo roles.
+- Static export: `npm run build` → `out/` (detail pages use `?id=` so no host rewrites are needed).
+- End-to-end test of the 21-step scenario: serve `out/` (e.g. `python3 -m http.server 3300 --directory out`), then `node scripts/e2e-amporn.cjs http://localhost:3300`.
+- Not included yet: WINSpeed Integration Center and AI assistant (P2), statutory accounting compliance.

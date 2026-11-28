@@ -99,7 +99,7 @@ export default function DealsPage() {
         <Card className="mt-3">
           <Toolbar>
             <SearchInput value={q} onChange={setQ} placeholder="ค้นหาดีล ลูกค้า ผู้ติดต่อ" />
-            <Select className="w-44" value={owner} onChange={setOwner} allowEmpty emptyLabel="ผู้รับผิดชอบทุกคน" options={data.employees.filter((e) => ["SALES", "ACCOUNT_MANAGER"].includes(e.role)).map((e) => ({ value: e.id, label: e.name + (e.id === user?.id ? " (ฉัน)" : "") }))} />
+            <Select className="w-44" value={owner} onChange={setOwner} allowEmpty emptyLabel="ผู้รับผิดชอบทุกคน" options={data.employees.filter((e) => ["SALES", "SALES_MANAGER"].includes(e.role)).map((e) => ({ value: e.id, label: e.name + (e.id === user?.id ? " (ฉัน)" : "") }))} />
             <Select className="w-48" value={cat} onChange={setCat} allowEmpty emptyLabel="ทุกประเภทบริการ" options={CATEGORY_KEYS.map((k) => ({ value: k, label: CATEGORY[k].label }))} />
             {tab === "list" && <Select className="w-44" value={stage} onChange={setStage} allowEmpty emptyLabel="ทุกสถานะ" options={STAGE_ORDER.map((s) => ({ value: s, label: STAGE[s].label }))} />}
             {tab === "list" && (

@@ -100,7 +100,7 @@ export function ticketVolume(d: CRMData, weeks = 6) {
 
 export function salesByPerson(d: CRMData) {
   return d.employees
-    .filter((e) => e.role === "SALES" || e.role === "ACCOUNT_MANAGER")
+    .filter((e) => e.role === "SALES" || e.role === "SALES_MANAGER")
     .map((e) => {
       const ds = d.deals.filter((x) => x.ownerId === e.id);
       const won = ds.filter((x) => x.stage === "WON");

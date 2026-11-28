@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { toast } from "sonner";
 import type { CRMData, RoleKey, ServiceResult } from "@/lib/types";
-import { createSeedData, DATA_VERSION } from "@/services/mock-seed";
+import { createSeedData, DATA_VERSION } from "@/services/erp-seed";
 import type { Ctx } from "@/services/crm-service";
 
 // ---------------- Shared ERP data (LocalStorage — shared across tabs) ----------------
@@ -45,7 +45,7 @@ export const useCRM = create<ERPState>()(
       },
     }),
     {
-      name: "lcs-serviceflow-crm-data",
+      name: "amporn-erp-crm-data",
       version: DATA_VERSION,
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ data: s.data }),
@@ -76,7 +76,7 @@ export const useSession = create<SessionState>()(
       logout: () => set({ session: null }),
     }),
     {
-      name: "lcs-serviceflow-session",
+      name: "amporn-erp-crm-session",
       storage: createJSONStorage(() => sessionStorage),
       partialize: (s) => ({ session: s.session }),
     },
@@ -100,7 +100,7 @@ if (typeof window !== "undefined") {
 // Live sync between browser tabs (e.g. Production tab updates → Sales tab sees it instantly)
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key === "lcs-serviceflow-crm-data") {
+    if (e.key === "amporn-erp-crm-data") {
       useCRM.persist.rehydrate();
       useCRM.setState({ lastSyncAt: new Date().toISOString() });
     }

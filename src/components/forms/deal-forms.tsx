@@ -38,7 +38,7 @@ export function DealFormDialog({ open, onOpenChange, deal, companyId, onSaved }:
     contactId: "",
     category: "WEB" as ServiceCategory,
     value: "",
-    ownerId: user && ["SALES", "ACCOUNT_MANAGER"].includes(user.role) ? user.id : "E02",
+    ownerId: user && ["SALES", "SALES_MANAGER"].includes(user.role) ? user.id : "E02",
     expectedClose: addDays(todayISO(), 30),
     nextFollowUp: addDays(todayISO(), 3),
     source: DEAL_SOURCES[0],
@@ -81,7 +81,7 @@ export function DealFormDialog({ open, onOpenChange, deal, companyId, onSaved }:
             <Input type="number" min={0} value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} placeholder="0" />
           </Field>
           <Field label="ผู้รับผิดชอบ">
-            <Select value={f.ownerId} onChange={(v) => setF({ ...f, ownerId: v })} options={data.employees.filter((e) => ["SALES", "ACCOUNT_MANAGER", "EXECUTIVE"].includes(e.role)).map((e) => ({ value: e.id, label: `${e.name} · ${e.position}` }))} />
+            <Select value={f.ownerId} onChange={(v) => setF({ ...f, ownerId: v })} options={data.employees.filter((e) => ["SALES", "SALES_MANAGER", "CEO"].includes(e.role)).map((e) => ({ value: e.id, label: `${e.name} · ${e.position}` }))} />
           </Field>
           <Field label="แหล่งที่มา">
             <Select value={f.source} onChange={(v) => setF({ ...f, source: v })} options={DEAL_SOURCES.map((s) => ({ value: s, label: s }))} />
@@ -148,7 +148,7 @@ export function LostDialog({ open, onOpenChange, dealId }: { open: boolean; onOp
 
 export function StageSelectButtons({ deal, onLost }: { deal: Deal; onLost: () => void }) {
   const exec = useCRM((s) => s.exec);
-  const open: Deal["stage"][] = ["LEAD", "DISCOVERY", "PROPOSAL", "NEGOTIATION"];
+  const open: Deal["stage"][] = ["LEAD", "CONTACTED", "DISCOVERY", "PROPOSAL", "NEGOTIATION"];
   const idx = open.indexOf(deal.stage);
   if (idx === -1) return null;
   const nextStage = idx < open.length - 1 ? open[idx + 1] : undefined;

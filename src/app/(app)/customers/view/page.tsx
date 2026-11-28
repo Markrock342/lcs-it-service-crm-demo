@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, Stat } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CustomerErp } from "@/components/erp/customer-erp";
 import { ContractBadge, dealHref, EntityLink, PriorityBadge, QuoteBadge, quoteHref, SlaBadge, StageBadge, TicketBadge, ticketHref, TierBadge } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
 import { ActivityTimeline } from "@/components/shared/timeline";
@@ -104,6 +105,7 @@ function CustomerView() {
         </div>
         {co.description && <div className="border-t border-slate-100 px-4 py-2.5 text-sm text-slate-600">{co.description}</div>}
       </Card>
+      <CustomerErp customerId={co.id} />
 
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
         <Card>

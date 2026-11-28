@@ -30,9 +30,10 @@ export function followUpState(d: Deal, today = todayISO()): FollowUpState {
 }
 
 // ---------- Quotations ----------
-export function quoteTotals(q: Pick<Quotation, "lines" | "discountPct" | "vatPct">) {
+export function quoteTotals(q: Pick<Quotation, "lines" | "discountPct" | "vatPct"> & { docDiscount?: number }) {
   const subtotal = round2(q.lines.reduce((a, l) => a + l.qty * l.unitPrice, 0));
-  const discount = round2((subtotal * (q.discountPct || 0)) / 100);
+  const lineNet = round2(q.lines.reduce((a, l) => a + l.qty * l.unitPrice * (1 - (l.discountPct ?? 0) / 100), 0));
+  const discount = round2(subtotal - lineNet + (q.docDiscount ?? (lineNet * (q.discountPct || 0)) / 100));
   const afterDiscount = round2(subtotal - discount);
   const vat = round2((afterDiscount * (q.vatPct || 0)) / 100);
   return { subtotal, discount, afterDiscount, vat, total: round2(afterDiscount + vat) };

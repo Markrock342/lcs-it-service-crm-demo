@@ -7,8 +7,8 @@ import "./globals.css";
 import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
-  title: "ServiceFlow CRM — Demo | Limit Code Studio",
-  description: "CRM for IT service businesses — Interactive demo by Limit Code Studio",
+  title: "AMPORN ERP & CRM — Demo | Limit Code Studio",
+  description: "AMPORN ERP & CRM — IT distribution, procurement, inventory, projects and service. Interactive demo by Limit Code Studio",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0f1f3f" };

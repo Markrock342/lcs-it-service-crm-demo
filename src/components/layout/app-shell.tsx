@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/components/ui/confirm";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown";
 import { Skeleton, TooltipProvider } from "@/components/ui/misc";
 import { NAV, moduleForPath } from "./nav";
+import { GlobalSearch } from "./global-search";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -55,8 +56,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex h-14 items-center gap-2.5 border-b border-white/10 px-4">
         <div className="flex size-8 items-center justify-center rounded-md bg-blue-600 text-[10px] font-bold tracking-wide text-white">LCS</div>
         <div className="leading-tight">
-          <div className="text-sm font-semibold text-white">ServiceFlow CRM</div>
-          <div className="text-[10.5px] text-slate-400">IT Service Sales & Support</div>
+          <div className="text-sm font-semibold text-white">AMPORN ERP &amp; CRM</div>
+          <div className="text-[10.5px] text-slate-400">IT Business Management · Demo</div>
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto px-2 py-3">
@@ -82,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
       <div className="border-t border-white/10 px-4 py-3 text-[10.5px] leading-relaxed text-slate-500">
-        <div className="font-medium text-slate-400">Developed by Limit Code Studio</div>
+        <div className="font-medium text-slate-400">Powered by Limit Code Studio</div>
         <div>Demo Prototype · Mock Data เท่านั้น</div>
       </div>
     </div>
@@ -108,8 +109,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Button>
             <div className="hidden min-w-0 items-center gap-2 md:flex">
               <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-amber-800">DEMO</span>
-              <span className="truncate text-xs text-slate-500">Role Simulation — ไม่ใช่ระบบยืนยันตัวตนจริง · ข้อมูลทั้งหมดเป็นข้อมูลสมมติ</span>
+              <span className="hidden truncate text-xs text-slate-500 2xl:inline">Amporn Inter Systems Co., Ltd. · ข้อมูลสมมติ · Role Simulation</span>
             </div>
+            <GlobalSearch />
             <div className="ml-auto flex items-center gap-1.5">
               <span className="hidden items-center gap-1.5 text-[11px] text-slate-500 xl:flex" title="ข้อมูลใช้ร่วมกันทุกแผนก (Shared Mock State)">
                 <span className="relative flex size-2">

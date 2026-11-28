@@ -10,3 +10,4 @@ docs/manual/shots/
 deploy/cloudflare/node_modules
 out
 deploy/_worker.js
+docs/manual/shots-amporn/

@@ -37,7 +37,7 @@ function TicketsInner() {
   const [prio, setPrio] = React.useState("");
   const [assignee, setAssignee] = React.useState("");
   const [onlyOpen, setOnlyOpen] = React.useState(true);
-  const [mine, setMine] = React.useState(user?.role === "SUPPORT");
+  const [mine, setMine] = React.useState(user?.role === "SERVICE");
   const [slaOnly, setSlaOnly] = React.useState(sp.get("sla") === "breach");
   const [open, setOpen] = React.useState(false);
   const [, tick] = React.useState(0);
@@ -91,7 +91,7 @@ function TicketsInner() {
           <SearchInput value={q} onChange={setQ} placeholder="ค้นหา Ticket หัวข้อ ลูกค้า" />
           <Select className="w-40" value={status} onChange={setStatus} allowEmpty emptyLabel="ทุกสถานะ" options={(Object.keys(TICKET_STATUS) as TicketStatus[]).map((s) => ({ value: s, label: TICKET_STATUS[s].label }))} />
           <Select className="w-36" value={prio} onChange={setPrio} allowEmpty emptyLabel="ทุกระดับ" options={(Object.keys(PRIORITY) as TicketPriority[]).map((s) => ({ value: s, label: PRIORITY[s].label }))} />
-          <Select className="w-44" value={assignee} onChange={setAssignee} allowEmpty emptyLabel="ผู้รับผิดชอบทุกคน" options={data.employees.filter((e) => e.role === "SUPPORT").map((e) => ({ value: e.id, label: e.name }))} />
+          <Select className="w-44" value={assignee} onChange={setAssignee} allowEmpty emptyLabel="ผู้รับผิดชอบทุกคน" options={data.employees.filter((e) => e.role === "SERVICE").map((e) => ({ value: e.id, label: e.name }))} />
           <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
             <Switch checked={onlyOpen} onCheckedChange={setOnlyOpen} /> เฉพาะที่ยังไม่ปิด
           </label>

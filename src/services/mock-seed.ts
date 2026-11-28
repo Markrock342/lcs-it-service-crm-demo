@@ -3,10 +3,11 @@
 // Dates are generated relative to "today".
 // ============================================================
 import { CATEGORY_KEYS, DEAL_SOURCES, LOST_REASONS, PRIORITY, SLA, STAGE } from "@/lib/constants";
+import type { ERPKeys } from "./erp-seed";
 import type { Activity, ActivityKind, CatalogItem, Company, Contact, Contract, CRMData, Deal, DealStage, Employee, Quotation, ServiceCategory, SlaLevel, Task, TaskType, Ticket, TicketPriority, TicketStatus } from "@/lib/types";
 import { quoteTotals } from "./domain";
 
-export const DATA_VERSION = 2;
+export const DATA_VERSION = 10;
 
 function rng(seed: number) {
   let a = seed;
@@ -21,14 +22,19 @@ function rng(seed: number) {
 const z = (n: number, l = 2) => String(n).padStart(l, "0");
 
 export const EMPLOYEES: Employee[] = [
-  { id: "E01", name: "ธนากร วงศ์ประเสริฐ", nickname: "กร", role: "EXECUTIVE", position: "Managing Director", email: "thanakorn@serviceflow.example" },
-  { id: "E02", name: "ปิยะนุช แสงทอง", nickname: "นุช", role: "SALES", position: "Sales Manager", email: "piyanuch@serviceflow.example" },
-  { id: "E03", name: "กิตติพัฒน์ บุญมา", nickname: "กิต", role: "SALES", position: "Sales Executive", email: "kittipat@serviceflow.example" },
-  { id: "E04", name: "วรรณิษา จันทร์เพ็ญ", nickname: "วรรณ", role: "ACCOUNT_MANAGER", position: "Account Manager", email: "wannisa@serviceflow.example" },
-  { id: "E05", name: "ศุภชัย ทองดี", nickname: "ชัย", role: "SUPPORT", position: "Support Team Lead", email: "supachai@serviceflow.example" },
-  { id: "E06", name: "ณัฐวุฒิ ศรีอ่อน", nickname: "ณัฐ", role: "SUPPORT", position: "Support Engineer", email: "nattawut@serviceflow.example" },
-  { id: "E07", name: "อรอนงค์ มีชัย", nickname: "อร", role: "SUPPORT", position: "Network Engineer", email: "onanong@serviceflow.example" },
-  { id: "E08", name: "ภูริ สายสุวรรณ", nickname: "ภูริ", role: "ADMIN", position: "System Administrator", email: "puri@serviceflow.example" },
+  { id: "E01", name: "สมบัติ ธนากรวงศ์", nickname: "บัติ", role: "CEO", position: "Managing Director", email: "md@amporn-demo.example", department: "บริหาร" },
+  { id: "E02", name: "ปิยะนุช แสงทอง", nickname: "นุช", role: "SALES_MANAGER", position: "Sales Manager", email: "piyanuch@amporn-demo.example", department: "ฝ่ายขาย" },
+  { id: "E03", name: "กิตติพัฒน์ บุญมา", nickname: "กิต", role: "SALES", position: "Sales Executive", email: "kittipat@amporn-demo.example", department: "ฝ่ายขาย" },
+  { id: "E04", name: "วรรณิษา จันทร์เพ็ญ", nickname: "วรรณ", role: "SALES", position: "Key Account Executive", email: "wannisa@amporn-demo.example", department: "ฝ่ายขาย" },
+  { id: "E05", name: "ศุภชัย ทองดี", nickname: "ชัย", role: "SERVICE", position: "Service Officer", email: "supachai@amporn-demo.example", department: "ฝ่ายบริการ" },
+  { id: "E06", name: "ณัฐวุฒิ ศรีอ่อน", nickname: "ณัฐ", role: "TECHNICIAN", position: "IT Technician", email: "nattawut@amporn-demo.example", department: "ฝ่ายบริการ" },
+  { id: "E07", name: "อรอนงค์ มีชัย", nickname: "อร", role: "TECHNICIAN", position: "Network Engineer", email: "onanong@amporn-demo.example", department: "ฝ่ายโครงการ" },
+  { id: "E08", name: "ภูริ สายสุวรรณ", nickname: "ภูริ", role: "ADMIN", position: "System Administrator", email: "admin@amporn-demo.example", department: "IT" },
+  { id: "E09", name: "ชลธิชา พรหมมา", nickname: "ชล", role: "PURCHASING", position: "Purchasing Officer", email: "purchasing@amporn-demo.example", department: "จัดซื้อ" },
+  { id: "E10", name: "สมพงษ์ ใจงาม", nickname: "พงษ์", role: "WAREHOUSE", position: "Warehouse Officer", email: "warehouse@amporn-demo.example", department: "คลังสินค้า" },
+  { id: "E11", name: "ธีรวัฒน์ เกียรติไพบูลย์", nickname: "ธีร์", role: "PM", position: "Project Manager", email: "pm@amporn-demo.example", department: "ฝ่ายโครงการ" },
+  { id: "E12", name: "มณีรัตน์ ศรีวงศ์", nickname: "มณี", role: "ACCOUNTING", position: "Accounting Officer", email: "accounting@amporn-demo.example", department: "บัญชีและการเงิน" },
+  { id: "E13", name: "วีรยุทธ แก้วมณี", nickname: "ยุทธ", role: "TECHNICIAN", position: "CCTV & Security Technician", email: "weerayut@amporn-demo.example", department: "ฝ่ายโครงการ" },
 ];
 
 const INDUSTRY: Record<string, string> = {
@@ -88,6 +94,21 @@ const COMPANIES: [string, string, string, number, string, string][] = [
   ["สถาบันกวดวิชาเก่งจริง อะคาเดมี", "KJ", "education", 15, "นครปฐม", "kengjing-academy"],
   ["บริษัท ภูมิใจ ฟาร์มเฮาส์ จำกัด", "PF", "agriculture", 50, "ราชบุรี", "phumjai-farm"],
   ["บริษัท เมืองทองเฟอร์นิเจอร์ จำกัด", "MF", "retail", 60, "สมุทรปราการ", "muangthong-furniture"],
+  ["บริษัท นวสิริ คอร์ปอเรชั่น จำกัด", "NS", "logistics", 350, "กรุงเทพมหานคร", "nawasiri-corp"],
+  ["บริษัท ศรีนคร แมชชีนเนอรี่ จำกัด", "SM", "manufacturing", 300, "ปทุมธานี", "srinakorn-machinery"],
+  ["บริษัท บางพลี อิเล็กทรอนิกส์ จำกัด", "BE", "manufacturing", 420, "สมุทรปราการ", "bangplee-electronics"],
+  ["โรงเรียนนานาชาติสายรุ้ง", "SR", "education", 180, "กรุงเทพมหานคร", "sairung-school"],
+  ["บริษัท ทรัพย์ทวี การบัญชี จำกัด", "ST", "finance", 40, "นนทบุรี", "sabtawee-account"],
+  ["บริษัท วิวเขา รีสอร์ท แอนด์ สปา จำกัด", "VK", "hospitality", 120, "นครราชสีมา", "viewkhao-resort"],
+  ["โรงพยาบาลสุขใจเวชการ", "SJ", "healthcare", 380, "ชลบุรี", "sukjai-hospital"],
+  ["บริษัท ไทยรุ่งเรือง สตีล จำกัด", "TR", "manufacturing", 520, "ระยอง", "thairungruang-steel"],
+  ["บริษัท ฟ้าใส มาร์เก็ตติ้ง จำกัด", "FS", "retail", 45, "กรุงเทพมหานคร", "fasai-marketing"],
+  ["องค์การบริหารส่วนจังหวัดทุ่งทอง", "TT", "government", 260, "สุพรรณบุรี", "thungthong-pao"],
+  ["บริษัท เอเชีย พาร์ทเนอร์ ลีสซิ่ง จำกัด", "AP", "finance", 150, "กรุงเทพมหานคร", "asiapartner-leasing"],
+  ["บริษัท ภูพาน ฟู้ด โปรดักส์ จำกัด", "PP", "food", 230, "สกลนคร", "phuphan-food"],
+  ["บริษัท เจริญยิ่ง ขนส่ง จำกัด", "CY", "logistics", 140, "นครปฐม", "charoenying-transport"],
+  ["วิทยาลัยการอาชีพบ้านไร่", "BR", "education", 90, "อุทัยธานี", "banrai-college"],
+  ["บริษัท กรีนเอนเนอร์จี โซลูชั่น จำกัด", "GE", "energy", 75, "ชลบุรี", "greenenergy-solution"],
 ];
 
 const MALE = ["สมชาย", "ประเสริฐ", "วีระพงษ์", "อนุชา", "ชัยวัฒน์", "ธีรศักดิ์", "ณัฐพล", "สุรเชษฐ์", "พงศกร", "อภิสิทธิ์", "กฤษดา", "วิทยา", "ภาณุวัฒน์", "ศักดิ์ชัย", "เอกชัย"];
@@ -118,22 +139,22 @@ export const CATALOG: CatalogItem[] = [
 ];
 
 const DEAL_TITLES: Record<ServiceCategory, string[]> = {
-  WEB: ["พัฒนาเว็บไซต์องค์กรใหม่", "ระบบ E-commerce + Payment Gateway", "Web Portal สำหรับตัวแทนจำหน่าย", "ระบบจองออนไลน์ (Booking Web App)"],
-  MOBILE: ["Mobile App สะสมแต้ม (Loyalty)", "แอปคนขับรถส่งสินค้า", "แอปนัดหมายและแจ้งเตือนลูกค้า", "Mobile App ตรวจงานภาคสนาม"],
-  ERP: ["ปรับแต่งระบบ ERP ฝ่ายผลิต", "Implement CRM สำหรับทีมขาย", "เชื่อมต่อ ERP กับระบบบัญชี", "ระบบบริหารคลังสินค้า (WMS)"],
-  CLOUD: ["ย้ายระบบขึ้น Cloud", "Cloud Hosting + Backup รายปี", "Migrate Server ขึ้น Cloud", "ตั้งค่า Kubernetes Cluster"],
-  MA: ["สัญญา MA ระบบ IT รายปี", "IT Outsource Support (Onsite 2 วัน/สัปดาห์)", "MA เว็บไซต์และ Server", "Helpdesk 8x5 รายปี"],
-  SECURITY: ["Penetration Test & Security Audit", "ตรวจสอบความพร้อม PDPA", "Vulnerability Assessment ประจำปี", "ติดตั้ง Firewall + SIEM"],
-  NETWORK: ["ติดตั้ง Network & Wi-Fi สำนักงานใหม่", "เดินสาย LAN + Fiber อาคารโรงงาน", "ระบบ Wi-Fi สำหรับแขก", "ติดตั้ง CCTV + Network Rack"],
+  WEB: ["จัดซื้อคอมพิวเตอร์สำนักงานทดแทนเครื่องเก่า", "Notebook สำหรับทีมขายภาคสนาม", "ชุด PC ห้องเรียนคอมพิวเตอร์", "เครื่องพิมพ์และอุปกรณ์ต่อพ่วงทั้งองค์กร"],
+  MOBILE: ["ต่ออายุ Microsoft 365 ทั้งองค์กร", "License Windows Server + CAL", "Antivirus / Endpoint Protection รายปี", "Adobe Creative Cloud สำหรับทีมกราฟิก"],
+  ERP: ["Server + Storage สำหรับระบบบัญชี", "ระบบ Backup NAS และ Disaster Recovery", "Virtualization Server ทดแทนเครื่องเดิม", "อัปเกรด Storage ห้อง Data Center"],
+  CLOUD: ["ย้ายอีเมลขึ้น Microsoft 365", "Cloud Backup รายปี", "Subscription Firewall รายปี", "Google Workspace สำหรับสาขา"],
+  MA: ["สัญญา MA อุปกรณ์ IT รายปี", "IT Outsource Onsite 2 วัน/สัปดาห์", "MA Server และ Network รายปี", "Helpdesk 8x5 พร้อมอะไหล่"],
+  SECURITY: ["ติดตั้ง Firewall Fortinet สำนักงานใหญ่", "ระบบ Network Security สาขา", "อัปเกรด Firewall + SD-WAN", "Penetration Test ประจำปี"],
+  NETWORK: ["ติดตั้ง Network & Wi-Fi สำนักงานใหม่", "ระบบ CCTV โรงงานพร้อม NVR", "เดินสาย LAN + Fiber อาคารใหม่", "ระบบกล้อง CCTV และ Network สาขา"],
 };
 const DEAL_DESC: Record<ServiceCategory, string> = {
-  WEB: "ออกแบบ UX/UI ใหม่ รองรับภาษาไทยและอังกฤษ พร้อมระบบหลังบ้านและ SEO เบื้องต้น ระยะเวลาพัฒนาประมาณ 3–4 เดือน",
-  MOBILE: "พัฒนาแอปรองรับ iOS และ Android เชื่อมต่อ API กับระบบเดิม พร้อม Push Notification และหน้า Admin",
-  ERP: "วิเคราะห์ขั้นตอนการทำงาน ปรับแต่งโมดูล ย้ายข้อมูลเดิม และอบรมผู้ใช้งาน รับประกัน 6 เดือน",
-  CLOUD: "ประเมินระบบเดิม ออกแบบสถาปัตยกรรม Cloud ตั้งค่า Monitoring และ Backup อัตโนมัติ",
-  MA: "ดูแลระบบ IT รายปี รวม Helpdesk และ Preventive Maintenance รายไตรมาส",
-  SECURITY: "ทดสอบเจาะระบบ Web Application และ Network พร้อมรายงานความเสี่ยงและแนวทางแก้ไขตาม OWASP",
-  NETWORK: "สำรวจหน้างาน ออกแบบ Network Topology จัดหาอุปกรณ์ ติดตั้ง และทดสอบระบบ",
+  WEB: "จัดหาเครื่องคอมพิวเตอร์พร้อมติดตั้งระบบปฏิบัติการ ลงโปรแกรมมาตรฐาน และย้ายข้อมูลผู้ใช้ รับประกันอุปกรณ์ 3 ปี Onsite",
+  MOBILE: "จัดหา License ถูกลิขสิทธิ์ พร้อมติดตั้ง ตั้งค่า และแจ้งเตือนวันต่ออายุล่วงหน้า",
+  ERP: "ออกแบบ Server และ Storage ตามปริมาณข้อมูล ติดตั้ง Virtualization และระบบสำรองข้อมูล",
+  CLOUD: "ย้ายระบบขึ้น Cloud พร้อมตั้งค่าความปลอดภัย และดูแลการต่ออายุ Subscription",
+  MA: "ดูแลอุปกรณ์ IT รายปี รวม Preventive Maintenance รายไตรมาสและอะไหล่สำรอง",
+  SECURITY: "สำรวจระบบเดิม ออกแบบนโยบายความปลอดภัย ติดตั้ง Firewall และตั้งค่า VPN",
+  NETWORK: "สำรวจหน้างาน ออกแบบ Network/CCTV จัดหาอุปกรณ์ ติดตั้ง และทดสอบระบบ",
 };
 const VALUE_RANGE: Record<ServiceCategory, [number, number]> = {
   WEB: [150000, 950000],
@@ -156,6 +177,7 @@ const LINES_FOR: Record<ServiceCategory, string[]> = {
 
 const NOTES: Record<DealStage, string[]> = {
   LEAD: ["ลูกค้ากรอกฟอร์มผ่านเว็บไซต์ ขอข้อมูลเบื้องต้นและตัวอย่างผลงาน", "ได้รับการแนะนำจากลูกค้าเดิม นัดโทรคุยรอบแรกสัปดาห์หน้า"],
+  CONTACTED: ["โทรแนะนำบริษัทและส่งแคตตาล็อกสินค้าให้ลูกค้าแล้ว", "ลูกค้าขอให้ส่งรายละเอียดสเปคและราคาเบื้องต้นทางอีเมล"],
   DISCOVERY: ["ประชุม Discovery รอบแรก ลูกค้าต้องการรวมข้อมูลที่กระจายอยู่หลายระบบ", "เก็บ Requirement เพิ่มเติมกับทีม Operation ต้องรองรับผู้ใช้ประมาณ 120 คน", "ลูกค้าขอให้ทำ PoC ขนาดเล็กก่อนนำเสนอผู้บริหาร"],
   PROPOSAL: ["ส่งใบเสนอราคาพร้อม Timeline 3 Phase ทางอีเมลแล้ว รอ Feedback", "ลูกค้าขอแยก Phase 2 ไปปีหน้า กำลังปรับใบเสนอราคา"],
   NEGOTIATION: ["ลูกค้าขอส่วนลด 10% และแบ่งชำระ 3 งวด อยู่ระหว่างพิจารณา", "ฝ่ายจัดซื้อเปรียบเทียบราคากับอีก 2 ราย เราได้เปรียบด้านประสบการณ์และบริการหลังการขาย"],
@@ -208,7 +230,7 @@ const ACT_TEXT: [ActivityKind, string][] = [
   ["NOTE", "ผู้ติดต่อหลักเป็นผู้ตัดสินใจด้านงบประมาณ IT"],
 ];
 
-export function createSeedData(base = new Date()): CRMData {
+export function createCrmBase(base = new Date()): Omit<CRMData, ERPKeys> {
   const r = rng(20261128);
   const int = (a: number, b: number) => a + Math.floor(r() * (b - a + 1));
   const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
@@ -226,7 +248,7 @@ export function createSeedData(base = new Date()): CRMData {
   };
   const hoursAgo = (h: number) => new Date(base.getTime() - h * 3600000).toISOString();
   const ym = `${String(day0.getFullYear()).slice(2)}${z(day0.getMonth() + 1)}`;
-  const owners = ["E02", "E03", "E04"];
+  const owners = ["E03", "E04", "E02"];
 
   const companies: Company[] = COMPANIES.map((c, i) => ({
     id: `C${z(i + 1, 3)}`,
@@ -269,7 +291,8 @@ export function createSeedData(base = new Date()): CRMData {
 
   // ---------- Deals ----------
   const plan: [DealStage, number][] = [
-    ["LEAD", 7],
+    ["LEAD", 4],
+    ["CONTACTED", 3],
     ["DISCOVERY", 7],
     ["PROPOSAL", 8],
     ["NEGOTIATION", 6],
@@ -360,7 +383,7 @@ export function createSeedData(base = new Date()): CRMData {
       discountPct,
       vatPct: 7,
       status,
-      note: "ราคานี้รวมการติดตั้งและอบรมการใช้งาน ระยะเวลารับประกันผลงาน 6 เดือน ชำระเงินเป็น 3 งวด (30/40/30)",
+      note: "ราคานี้รวมการติดตั้ง รับประกันตามเงื่อนไขผู้ผลิต",
       createdBy: deal.ownerId,
       sentAt: status !== "DRAFT" ? deal.updatedAt : undefined,
       decidedAt: status === "ACCEPTED" || status === "REJECTED" ? deal.closedAt : undefined,

@@ -155,7 +155,7 @@ function TicketView() {
             <CardHeader title="การจัดการ" />
             <CardContent className="space-y-3">
               <Field label="ผู้รับผิดชอบ">
-                <Select value={t.assigneeId ?? ""} onChange={(v) => set({ assigneeId: v })} placeholder="ยังไม่มอบหมาย" options={data.employees.filter((e) => e.role === "SUPPORT" || e.role === "ADMIN").map((e) => ({ value: e.id, label: `${e.name} · ${e.position}` }))} />
+                <Select value={t.assigneeId ?? ""} onChange={(v) => set({ assigneeId: v })} placeholder="ยังไม่มอบหมาย" options={data.employees.filter((e) => e.role === "SERVICE" || e.role === "ADMIN").map((e) => ({ value: e.id, label: `${e.name} · ${e.position}` }))} />
               </Field>
               <Field label="ความเร่งด่วน" hint="การเปลี่ยนความเร่งด่วนจะคำนวณเวลา SLA ใหม่">
                 <Select value={t.priority} onChange={(v) => set({ priority: v as TicketPriority })} options={(Object.keys(PRIORITY) as TicketPriority[]).map((p) => ({ value: p, label: PRIORITY[p].label }))} />

@@ -56,7 +56,7 @@ export default function ReportsPage() {
   } else if (rep === "person") {
     head = ["พนักงาน", "ตำแหน่ง", "ดีลเปิด", "Pipeline", "Won", "ยอดปิดการขาย", "Lost", "อัตราปิด (%)"];
     rows = data.employees
-      .filter((e) => e.role === "SALES" || e.role === "ACCOUNT_MANAGER")
+      .filter((e) => e.role === "SALES" || e.role === "SALES_MANAGER")
       .map((e) => {
         const ds = deals.filter((d) => d.ownerId === e.id);
         const won = ds.filter((d) => d.stage === "WON" && inRange(d.closedAt));

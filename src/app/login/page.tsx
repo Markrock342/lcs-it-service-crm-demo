@@ -1,13 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BarChart3, Building2, FileText, Headset, KanbanSquare, LayoutDashboard, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, BarChart3, Boxes, Building2, FileText, FolderKanban, Headset, KanbanSquare, LayoutDashboard, Receipt, ShieldCheck, Truck, Users, Wrench } from "lucide-react";
 import { useCRM, useSession } from "@/store/crm-store";
 import { HOME_BY_ROLE } from "@/lib/permissions";
 import { ROLE_DESC, ROLE_LABEL } from "@/lib/constants";
 import type { RoleKey } from "@/lib/types";
 
-const ROLE_ICON: Record<RoleKey, typeof Users> = { EXECUTIVE: LayoutDashboard, SALES: KanbanSquare, ACCOUNT_MANAGER: Building2, SUPPORT: Headset, ADMIN: ShieldCheck };
-const ORDER: RoleKey[] = ["EXECUTIVE", "SALES", "ACCOUNT_MANAGER", "SUPPORT", "ADMIN"];
+const ROLE_ICON: Record<RoleKey, typeof Users> = { CEO: LayoutDashboard, SALES_MANAGER: Building2, SALES: KanbanSquare, PURCHASING: Truck, WAREHOUSE: Boxes, PM: FolderKanban, TECHNICIAN: Wrench, ACCOUNTING: Receipt, SERVICE: Headset, ADMIN: ShieldCheck };
+const ORDER: RoleKey[] = ["CEO", "SALES_MANAGER", "SALES", "PURCHASING", "WAREHOUSE", "PM", "TECHNICIAN", "ACCOUNTING", "SERVICE", "ADMIN"];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -26,21 +26,21 @@ export default function LoginPage() {
           <div className="flex items-center gap-3">
             <div className="flex size-10 items-center justify-center rounded-lg bg-blue-600 text-xs font-bold">LCS</div>
             <div>
-              <div className="text-lg font-semibold">ServiceFlow CRM</div>
-              <div className="text-xs text-slate-400">IT Service Sales & Support</div>
+              <div className="text-lg font-semibold">AMPORN ERP &amp; CRM</div>
+              <div className="text-xs text-slate-400">Intelligent IT Business Management Platform</div>
             </div>
           </div>
           <h1 className="mt-10 text-2xl font-semibold leading-snug lg:mt-16 lg:text-3xl">
-            ระบบบริหารงานขายและบริการลูกค้า
-            <br className="hidden sm:block" /> สำหรับธุรกิจบริการ IT
+            ขาย จัดซื้อ คลัง โครงการ
+            <br className="hidden sm:block" /> ใบแจ้งหนี้ และบริการหลังการขาย ในระบบเดียว
           </h1>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300">ติดตามโอกาสการขาย ออกใบเสนอราคา ดูแลสัญญา MA และรับแจ้งปัญหาตาม SLA ได้ในระบบเดียว ทุกทีมเห็นข้อมูลลูกค้าชุดเดียวกัน</p>
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-slate-300">Demo สำหรับ Amporn Inter Systems Co., Ltd. แสดงการไหลของเอกสารตั้งแต่ใบเสนอราคา PO ลูกค้า ใบสั่งขาย สั่งซื้อ รับของ Serial ติดตั้ง ใบแจ้งหนี้ จนถึง License และประกัน โดยไม่ต้องบันทึกข้อมูลซ้ำ (ข้อมูลทั้งหมดเป็นข้อมูลสมมติ)</p>
           <div className="mt-8 hidden grid-cols-2 gap-3 text-sm sm:grid lg:max-w-md">
             {[
-              [KanbanSquare, "Sales Pipeline", "ติดตามดีลทุกขั้นตอน"],
-              [FileText, "ใบเสนอราคา", "คำนวณส่วนลดและ VAT อัตโนมัติ"],
-              [Headset, "Helpdesk + SLA", "แจ้งเตือนก่อนเกินเวลา"],
-              [BarChart3, "Dashboard", "ยอดขายและงานบริการแบบ Real-time"],
+              [FileText, "Quotation + Margin", "เห็นกำไรขณะออกใบเสนอราคา"],
+              [Truck, "Procurement", "PR → Supplier PO → รับของ"],
+              [Boxes, "Inventory + Serial", "ติดตาม Serial ตลอดอายุสินค้า"],
+              [BarChart3, "Executive Dashboard", "ยอดขาย กำไร ลูกหนี้ เจ้าหนี้"],
             ].map(([Icon, t, s]) => {
               const I = Icon as typeof Users;
               return (
@@ -54,7 +54,7 @@ export default function LoginPage() {
           </div>
         </div>
         <div className="mt-8 text-xs text-slate-500">
-          Developed by <span className="font-medium text-slate-300">Limit Code Studio</span> · Interactive Demo Prototype
+          Powered by <span className="font-medium text-slate-300">Limit Code Studio</span> · Interactive Demo Prototype
         </div>
       </div>
       <div className="flex flex-1 items-start justify-center bg-slate-50 px-4 py-8 lg:items-center lg:px-10">

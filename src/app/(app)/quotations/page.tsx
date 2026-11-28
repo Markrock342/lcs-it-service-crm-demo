@@ -15,13 +15,14 @@ import { QuotationDialog } from "@/components/forms/other-forms";
 import { QUOTE_STATUS } from "@/lib/constants";
 import type { Quotation, QuotationStatus } from "@/lib/types";
 import { quoteTotals, todayISO } from "@/services/domain";
+import { quotationTotals } from "@/services/erp-domain";
 import { downloadCSV, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 
 export default function QuotationsPage() {
   const data = useData();
   const L = useLookup();
   const router = useRouter();
-  const { access } = useAuth();
+  const { access, cap } = useAuth();
   const [q, setQ] = React.useState("");
   const [status, setStatus] = React.useState("");
   const [range, setRange] = React.useState({ from: "", to: "" });
@@ -37,6 +38,7 @@ export default function QuotationsPage() {
     { accessorKey: "issueDate", header: "วันที่ออก", cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{fmtDate(getValue() as string)}</span> },
     { accessorKey: "validUntil", header: "ยืนราคาถึง", cell: ({ row }) => <span className={`whitespace-nowrap text-xs ${row.original.status === "SENT" && row.original.validUntil < today ? "font-medium text-red-600" : ""}`}>{fmtDate(row.original.validUntil)}</span> },
     { id: "total", header: "ยอดรวมสุทธิ", meta: { align: "right" }, accessorFn: (x) => quoteTotals(x).total, cell: ({ getValue }) => <span className="whitespace-nowrap">{fmtTHB(getValue() as number)}</span> },
+    ...(cap("VIEW_COST") ? [{ id: "gp", header: "GP%", meta: { align: "right" }, accessorFn: (x: Quotation) => quotationTotals(x).marginPct, cell: ({ getValue }: { getValue: () => unknown }) => <span className={(getValue() as number) < data.settings.marginThresholdPct ? "text-amber-700" : "text-emerald-700"}>{(getValue() as number).toFixed(1)}%</span> } as ColumnDef<Quotation, any>] : []),
     { id: "by", header: "ผู้จัดทำ", accessorFn: (x) => L.empName(x.createdBy), cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{getValue() as string}</span> },
     { accessorKey: "status", header: "สถานะ", cell: ({ row }) => <QuoteBadge s={row.original.status} /> },
   ];
@@ -44,7 +46,7 @@ export default function QuotationsPage() {
     <div>
       <PageHeader
         title="Quotations"
-        description="ใบเสนอราคาที่สร้างจากดีล พร้อมรายการบริการ ส่วนลด และ VAT 7%"
+        description="ใบเสนอราคา Hardware + Software + บริการ พร้อมกำไรขั้นต้น การอนุมัติ และแปลงเป็นใบสั่งขาย"
         actions={
           access("quotations", "edit") && (
             <Button onClick={() => setOpen(true)}>
@@ -53,11 +55,12 @@ export default function QuotationsPage() {
           )
         }
       />
-      <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-5">
         <KpiCard label="ร่าง" value={sum("DRAFT").length} sub={fmtMoneyShort(total(sum("DRAFT")))} onClick={() => setStatus("DRAFT")} />
+        <KpiCard label="รออนุมัติภายใน" value={sum("PENDING_APPROVAL").length} sub={fmtMoneyShort(total(sum("PENDING_APPROVAL")))} tone="amber" onClick={() => setStatus("PENDING_APPROVAL")} />
         <KpiCard label="รอลูกค้าตอบรับ" value={sum("SENT").length} sub={fmtMoneyShort(total(sum("SENT")))} tone="blue" onClick={() => setStatus("SENT")} />
-        <KpiCard label="ลูกค้าอนุมัติ" value={sum("ACCEPTED").length} sub={fmtMoneyShort(total(sum("ACCEPTED")))} tone="green" onClick={() => setStatus("ACCEPTED")} />
-        <KpiCard label="ไม่อนุมัติ" value={sum("REJECTED").length} sub={fmtMoneyShort(total(sum("REJECTED")))} tone="red" onClick={() => setStatus("REJECTED")} />
+        <KpiCard label="ลูกค้าตอบรับ" value={sum("ACCEPTED").length} sub={fmtMoneyShort(total(sum("ACCEPTED")))} tone="green" onClick={() => setStatus("ACCEPTED")} />
+        <KpiCard label="ไม่ได้งาน" value={sum("REJECTED").length} sub={fmtMoneyShort(total(sum("REJECTED")))} tone="red" onClick={() => setStatus("REJECTED")} />
       </div>
       <Card>
         <Toolbar>

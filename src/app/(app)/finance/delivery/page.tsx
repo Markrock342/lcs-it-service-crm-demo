@@ -1,0 +1,52 @@
+"use client";
+import * as React from "react";
+import { Printer } from "lucide-react";
+import { useData } from "@/store/crm-store";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/misc";
+import { useLookup, useQueryId } from "@/components/shared/hooks";
+import { DocumentFlow } from "@/components/erp/document-flow";
+import { PrintDoc } from "@/components/erp/print-doc";
+import { Breadcrumb } from "@/components/erp/tone-badge";
+import { fmtDate } from "@/lib/utils";
+
+export default function DeliveryPage() {
+  return (
+    <React.Suspense>
+      <Inner />
+    </React.Suspense>
+  );
+}
+
+function Inner() {
+  const id = useQueryId();
+  const data = useData();
+  const L = useLookup();
+  const dn = data.deliveries.find((x) => x.id === id);
+  if (!id) return null;
+  if (!dn) return <EmptyState title="ไม่พบใบส่งของ" />;
+  const co = L.company.get(dn.customerId);
+  const so = data.salesOrders.find((s) => s.id === dn.soId);
+  const cpo = data.customerPOs.find((c) => c.id === so?.customerPoId);
+  return (
+    <div>
+      <Breadcrumb items={[{ label: "Finance", href: "/finance/?tab=dn" }, { label: dn.no }]} />
+      <div className="mb-4 flex items-center justify-between print:hidden">
+        <h1 className="text-xl font-semibold text-slate-900">{dn.no}</h1>
+        <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ใบส่งของ</Button>
+      </div>
+      <div className="mb-4 print:hidden"><DocumentFlow type="DN" id={dn.id} currentId={dn.id} /></div>
+      <PrintDoc
+        titleTh="ใบส่งของ"
+        titleEn="Delivery Note"
+        docNo={dn.no}
+        date={dn.date}
+        showPrices={false}
+        party={{ label: "ส่งถึง", name: co?.name ?? "", address: co?.deliveryAddress, branch: co?.branch }}
+        meta={[["อ้างอิงใบสั่งขาย", so?.no ?? "-"], ["PO ลูกค้า", cpo?.poNumber ?? "-"], ["ผู้รับสินค้า", dn.receivedBy || "-"], ["วันที่ส่ง", fmtDate(dn.date)]]}
+        lines={dn.lines.map((l, i) => ({ no: i + 1, code: L.product.get(l.productId)?.sku, description: L.pName(l.productId), sub: l.serials.length ? `S/N: ${l.serials.join(", ")}` : undefined, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "" }))}
+        signatures={["ผู้ส่งสินค้า", "ผู้รับสินค้า", "ผู้ตรวจสอบ"]}
+      />
+    </div>
+  );
+}
