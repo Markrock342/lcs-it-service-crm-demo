@@ -56,7 +56,7 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Projects", href: "/projects/" }, { label: pj.no }]} />
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-semibold text-slate-900">{pj.no}</h1>
@@ -129,7 +129,7 @@ function Inner() {
             <Card>
               <CardHeader title="Bill of Materials (จากใบสั่งขาย)" description="สถานะจอง / ส่ง / แจ้งหนี้ของอุปกรณ์และบริการในโครงการ" />
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">รายการ</th><th className="px-3 py-2 text-right">สั่ง</th><th className="px-3 py-2 text-right">จอง</th><th className="px-3 py-2 text-right">ส่ง</th><th className="px-3 py-2 text-right">แจ้งหนี้</th>{cap("VIEW_COST") && <th className="px-3 py-2 text-right">ต้นทุน</th>}</tr></thead>
+                <thead className="bg-slate-50 text-[11px] text-slate-500"><tr><th className="px-3 py-2 text-left">รายการ</th><th className="px-3 py-2 text-right">สั่ง</th><th className="px-3 py-2 text-right">จอง</th><th className="px-3 py-2 text-right">ส่ง</th><th className="px-3 py-2 text-right">แจ้งหนี้</th>{cap("VIEW_COST") && <th className="px-3 py-2 text-right">ต้นทุน</th>}</tr></thead>
                 <tbody>
                   {so.lines.map((l) => (
                     <tr key={l.id} className="border-t border-slate-100">

@@ -165,7 +165,7 @@ export default function ReportsPage() {
         <Card className="h-fit p-2">
           {REPORTS.map((r, i) => (
             <React.Fragment key={r.key}>
-            {(i === 0 || REPORTS[i - 1].group !== r.group) && <div className="px-3 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">{r.group === "ERP" ? "ERP / การเงิน" : "CRM / บริการ"}</div>}
+            {(i === 0 || REPORTS[i - 1].group !== r.group) && <div className="px-3 pb-1 pt-2 text-[10.5px] font-semibold text-slate-500">{r.group === "ERP" ? "ERP / การเงิน" : "CRM / บริการ"}</div>}
             <button onClick={() => setRep(r.key)} className={cn("mb-1 w-full cursor-pointer rounded-md px-3 py-2 text-left", rep === r.key ? "bg-blue-50 ring-1 ring-blue-200" : "hover:bg-slate-50")}>
               <div className="text-sm font-medium text-slate-800">{r.title}</div>
               <div className="text-[11px] leading-snug text-slate-500">{r.desc}</div>
@@ -210,7 +210,7 @@ export default function ReportsPage() {
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/80">
                   {head.map((h, i) => (
-                    <th key={h} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500", i > 0 && typeof rows[0]?.[i] === "number" && "text-right")}>
+                    <th key={h} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold text-slate-500", i > 0 && typeof rows[0]?.[i] === "number" && "text-right")}>
                       {h}
                     </th>
                   ))}

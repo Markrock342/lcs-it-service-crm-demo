@@ -65,10 +65,10 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Sales Orders", href: "/sales-orders/" }, { label: so.no }]} />
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="num text-[24px] font-semibold tracking-[-0.02em] text-ink">{so.no}</h1>
+            <h1 className="docno text-[22px] font-semibold text-ink">{so.no}</h1>
             <MapBadge map={SO_STATUS} k={so.status} />
           </div>
           <p className="text-sm text-slate-600">
@@ -153,7 +153,7 @@ function Inner() {
           <CardHeader title="รายการสินค้าและสถานะการจอง / ส่ง / แจ้งหนี้" description="ระบบจองสินค้าจากคลังที่มีของพร้อมขายมากที่สุดโดยอัตโนมัติ" />
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px] text-sm" data-testid="so-lines">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] text-slate-500">
                 <tr>
                   <th className="px-3 py-2 text-left">สินค้า / บริการ</th>
                   <th className="px-2 py-2 text-left">คลัง</th>
@@ -339,7 +339,7 @@ function InvoiceDialog({ open, onClose, so }: { open: boolean; onClose: () => vo
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent size="lg" title={`ออกใบแจ้งหนี้ / ใบกำกับภาษี — ${so.no}`} description="สินค้าออกใบแจ้งหนี้ได้ไม่เกินจำนวนที่ส่งแล้ว บริการ/License ออกได้ไม่เกินจำนวนในใบสั่งขาย รองรับการแจ้งหนี้บางส่วน" footer={<><Button variant="outline" onClick={onClose}>ยกเลิก</Button><Button onClick={submit}>ออกใบแจ้งหนี้</Button></>}>
         <table className="w-full text-sm">
-          <thead className="text-[11px] uppercase text-slate-500">
+          <thead className="text-[11px] text-slate-500">
             <tr>
               <th className="py-1 text-left">รายการ</th>
               <th className="py-1 text-right">ออกได้</th>

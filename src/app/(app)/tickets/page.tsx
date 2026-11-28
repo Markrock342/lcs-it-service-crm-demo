@@ -139,7 +139,7 @@ function TicketsInner() {
                 <YAxis {...AXIS} allowDecimals={false} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v, n) => [v, n === "open" ? "งานค้าง" : "ปิดแล้ว"]} />
                 <Bar dataKey="open" stackId="a" fill={SERIES[1]} />
-                <Bar dataKey="closed" stackId="a" fill={SERIES[0]} radius={[3, 3, 0, 0]} />
+                <Bar dataKey="closed" stackId="a" fill={SERIES[0]} radius={0} />
               </BarChart>
             </ResponsiveContainer>
           </div>

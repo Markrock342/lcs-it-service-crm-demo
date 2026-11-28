@@ -57,10 +57,10 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Quotations", href: "/quotations/" }, { label: q.no }]} />
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="num text-[24px] font-semibold tracking-[-0.02em] text-ink">{q.no}</h1>
+            <h1 className="docno text-[22px] font-semibold text-ink">{q.no}</h1>
             <QuoteBadge s={q.status} />
             {(q.revision ?? 0) > 0 && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">Rev.{q.revision}</span>}
           </div>

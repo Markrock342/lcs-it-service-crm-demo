@@ -168,7 +168,7 @@ export default function IntegrationPage() {
                   {missingMap.length > 0 && <div className="px-4 pb-2 text-xs text-red-600">ยังไม่ได้จับคู่ฟิลด์ที่จำเป็น: {missingMap.map((m) => m.label).join(", ")}</div>}
                   <div className="max-h-[380px] overflow-auto">
                     <table className="w-full text-sm" data-testid="import-preview">
-                      <thead className="sticky top-0 bg-slate-50 text-[11px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">แถว</th><th className="px-3 py-2 text-left">ผลตรวจ</th>{erp.IMPORT_FIELDS[entity].slice(0, 4).map((f) => <th key={f.key} className="px-3 py-2 text-left">{f.label}</th>)}</tr></thead>
+                      <thead className="sticky top-0 bg-slate-50 text-[11px] text-slate-500"><tr><th className="px-3 py-2 text-left">แถว</th><th className="px-3 py-2 text-left">ผลตรวจ</th>{erp.IMPORT_FIELDS[entity].slice(0, 4).map((f) => <th key={f.key} className="px-3 py-2 text-left">{f.label}</th>)}</tr></thead>
                       <tbody>
                         {checks.map((c) => (
                           <tr key={c.row} className={`border-t border-slate-100 ${c.status === "ERROR" ? "bg-red-50/50" : c.status === "DUPLICATE" ? "bg-amber-50/50" : ""}`} data-status={c.status}>
@@ -216,7 +216,7 @@ export default function IntegrationPage() {
         <TabsContent value="log">
           <Card>
             <table className="w-full text-sm" data-testid="integration-log">
-              <thead className="bg-slate-50 text-[11px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">เวลา</th><th className="px-3 py-2 text-left">รายการ</th><th className="px-3 py-2 text-left">ไฟล์</th><th className="px-3 py-2 text-right">ทั้งหมด</th><th className="px-3 py-2 text-right">ใหม่/อัปเดต/ข้าม</th><th className="px-3 py-2 text-left">ข้อผิดพลาด</th><th className="px-3 py-2 text-left">สถานะ</th></tr></thead>
+              <thead className="bg-slate-50 text-[11px] text-slate-500"><tr><th className="px-3 py-2 text-left">เวลา</th><th className="px-3 py-2 text-left">รายการ</th><th className="px-3 py-2 text-left">ไฟล์</th><th className="px-3 py-2 text-right">ทั้งหมด</th><th className="px-3 py-2 text-right">ใหม่/อัปเดต/ข้าม</th><th className="px-3 py-2 text-left">ข้อผิดพลาด</th><th className="px-3 py-2 text-left">สถานะ</th></tr></thead>
               <tbody>
                 {ig.logs.map((l) => (
                   <tr key={l.id} className="border-t border-slate-100 align-top">
@@ -261,7 +261,7 @@ export default function IntegrationPage() {
                 {Object.entries(ig.mappings).map(([ent, m]) => (
                   <div key={ent}>
                     <div className="font-medium">{ENTITY_LABEL[ent as IntegrationEntity]}</div>
-                    {Object.entries(m).map(([k, v]) => <div key={k} className="flex justify-between text-xs text-slate-600"><span>{v}</span><span>→ {erp.IMPORT_FIELDS[ent as erp.ImportEntity]?.find((f) => f.key === k)?.label ?? k}</span></div>)}
+                    {Object.entries(m).map(([k, v]) => <div key={k} className="flex justify-between text-xs text-slate-600"><span>{v}</span><span>ไปยัง {erp.IMPORT_FIELDS[ent as erp.ImportEntity]?.find((f) => f.key === k)?.label ?? k}</span></div>)}
                   </div>
                 ))}
                 <div className="rounded-md bg-slate-50 p-3 text-xs text-slate-600">

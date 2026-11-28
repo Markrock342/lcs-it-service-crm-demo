@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, Clock3, X } from "lucide-react";
+import { ArrowUpRight, Clock3, X } from "lucide-react";
 import { useData } from "@/store/crm-store";
 import { useAuth, useLookup } from "@/components/shared/hooks";
 import { Badge } from "@/components/ui/badge";
@@ -147,7 +147,7 @@ export function DocPeek({ type, id, onClose }: { type: PeekType; id: string; onC
             {tk.comments.length === 0 && <div className="text-xs text-slate-400">ยังไม่มีการตอบกลับ</div>}
             <ol className="space-y-2">
               {tk.comments.slice(-3).reverse().map((c) => (
-                <li key={c.id} className="rounded-lg border border-hairline bg-paper/60 px-3 py-2 text-[12.5px]">
+                <li key={c.id} className="rounded-md border border-hairline bg-paper/60 px-3 py-2 text-[12.5px]">
                   <div className="mb-0.5 flex items-center justify-between text-[11px] text-slate-500">
                     <span>{L.empName(c.by)}{c.internal && " · ภายใน"}</span>
                     <span>{fmtDateTime(c.at)}</span>
@@ -164,14 +164,14 @@ export function DocPeek({ type, id, onClose }: { type: PeekType; id: string; onC
 
   if (!m)
     return (
-      <aside className="rounded-xl border border-hairline bg-white p-6 text-sm text-slate-500">
+      <aside className="rounded-md border border-hairline bg-white p-6 text-sm text-slate-500">
         ไม่พบเอกสาร <Button variant="ghost" size="xs" onClick={onClose}>ปิด</Button>
       </aside>
     );
 
   return (
-    <aside className="lcs-slide sticky top-[72px] flex max-h-[calc(100vh-88px)] flex-col overflow-hidden rounded-xl border border-hairline bg-white shadow-[var(--shadow-2)]" data-testid="doc-peek">
-      <div className="flex items-start justify-between gap-3 border-b border-hairline bg-[linear-gradient(180deg,#fbfaf7,#fff)] px-5 py-4">
+    <aside className="lcs-slide sticky top-[72px] flex max-h-[calc(100vh-88px)] flex-col overflow-hidden rounded-md border border-hairline bg-white" data-testid="doc-peek">
+      <div className="flex items-start justify-between gap-3 border-b border-hairline px-5 py-4">
         <div className="min-w-0">
           <div className="eyebrow">{m.partyLabel}</div>
           <div className="truncate text-[13px] font-medium text-slate-700">{m.party}</div>
@@ -199,7 +199,7 @@ export function DocPeek({ type, id, onClose }: { type: PeekType; id: string; onC
         {m.lines && (
           <div>
             <div className="eyebrow mb-1.5">รายการ ({m.lines.length})</div>
-            <ul className="divide-y divide-hairline/70 rounded-lg border border-hairline">
+            <ul className="divide-y divide-hairline/70 rounded-md border border-hairline">
               {m.lines.slice(0, 8).map((l, i) => (
                 <li key={i} className="flex items-start justify-between gap-3 px-3 py-2">
                   <div className="min-w-0">
@@ -217,7 +217,7 @@ export function DocPeek({ type, id, onClose }: { type: PeekType; id: string; onC
           </div>
         )}
         {m.totals && (
-          <div className="rounded-lg bg-paper px-3 py-2.5">
+          <div className="rounded-md bg-paper px-3 py-2.5">
             {m.totals.map(([k, v, strong]) => (
               <div key={k} className={cn("flex items-center justify-between py-0.5 text-[12.5px]", strong ? "font-semibold text-ink" : "text-slate-600", k.startsWith("กำไร") && "mt-1 border-t border-hairline pt-1.5 text-emerald-700")}>
                 <span>{k}</span>
@@ -249,23 +249,25 @@ function MiniFlow({ type, id, currentNo }: { type: DocType; id: string; currentN
   return (
     <div>
       <div className="eyebrow mb-2">Document Flow</div>
-      <ol className="relative ml-2.5 border-l-2 border-hairline">
-        {stages.map((s) => (
-          <li key={s.key} className="relative pb-3 pl-4 last:pb-0">
-            <span className="absolute -left-[9px] top-0.5 flex size-4 items-center justify-center rounded-full bg-blue-500 text-white ring-2 ring-white">
-              <Check className="size-2.5" strokeWidth={3} />
-            </span>
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.02em] text-slate-500">{s.label}</div>
-            <div className="mt-0.5 flex flex-wrap gap-1.5">
-              {s.docs.map((d) => (
-                <Link key={d.type + d.id + d.no} href={d.href} className={cn("num rounded-md border px-1.5 py-0.5 text-[11.5px]", d.no === currentNo ? "border-navy-900 bg-navy-900 text-white" : "border-hairline text-blue-700 hover:border-blue-300 hover:bg-blue-50")}>
-                  {d.no}
-                </Link>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
+      <table className="w-full text-[12.5px]">
+        <tbody>
+          {stages.map((s) => (
+            <tr key={s.key} className="border-b border-hairline last:border-0 align-top">
+              <th scope="row" className="w-28 py-1.5 pr-2 text-left font-normal text-slate-500">{s.label}</th>
+              <td className="py-1.5">
+                {s.docs.map((d, i) => (
+                  <span key={d.type + d.id + d.no}>
+                    {i > 0 && ", "}
+                    <Link href={d.href} className={cn("docno hover:underline", d.no === currentNo ? "font-semibold text-ink underline underline-offset-2" : "text-blue-700")}>
+                      {d.no}
+                    </Link>
+                  </span>
+                ))}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

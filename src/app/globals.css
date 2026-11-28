@@ -39,8 +39,8 @@
 }
 
 :root {
-  --shadow-1: 0 1px 0 rgba(11, 21, 48, 0.04), 0 1px 2px rgba(11, 21, 48, 0.05);
-  --shadow-2: 0 1px 0 rgba(11, 21, 48, 0.04), 0 8px 24px -12px rgba(11, 21, 48, 0.18);
+  --shadow-1: none;
+  --shadow-2: 0 2px 6px rgba(11, 21, 48, 0.08);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -54,14 +54,14 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Numbers, money, document numbers, SKUs, serials: IBM Plex Mono (tabular) */
+/* Money and quantities: the UI sans with tabular figures */
 .tabular-nums,
 .num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
 }
+/* Document numbers, SKUs and serial numbers only: IBM Plex Mono */
 .docno,
+.sku,
 main a[href*="/quotations/view/"],
 main a[href*="/sales-orders/view/"],
 main a[href*="/procurement/pr/"],
@@ -72,14 +72,13 @@ main a[href*="/inventory/serial/"],
 [data-flow-doc] {
   font-family: var(--font-mono);
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
-/* Section label — small caps feel */
+/* Section label */
 .eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   color: #64748b;
 }
 
@@ -96,7 +95,6 @@ tr {
 @keyframes lcs-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
   }
   to {
     opacity: 1;
@@ -170,7 +168,20 @@ button[role="combobox"]:focus-visible {
   background: transparent;
 }
 .recharts-wrapper text {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/* KPI figure grid: KPI cells sit in one bordered block separated by hairlines */
+:where(div):has(> [data-kpi]) {
+  gap: 0 !important;
+  border: 1px solid var(--color-hairline);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+[data-kpi] {
+  box-shadow: 1px 0 0 var(--color-hairline), 0 1px 0 var(--color-hairline);
 }
 .recharts-wrapper *:focus {
   outline: none;

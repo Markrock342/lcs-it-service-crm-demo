@@ -12,7 +12,7 @@ import { cn, fmt, timeAgo } from "@/lib/utils";
 type Note = { id: string; kind: "approval" | "sla" | "license" | "ar"; title: string; sub: string; href: string; at?: string; urgent?: boolean };
 
 const ICON = { approval: BadgeCheck, sla: Clock3, license: KeyRound, ar: Receipt };
-const TONE = { approval: "bg-blue-50 text-blue-700", sla: "bg-red-50 text-red-600", license: "bg-amber-50 text-amber-700", ar: "bg-orange-50 text-orange-700" };
+const TONE = { approval: "text-slate-500", sla: "text-red-600", license: "text-amber-700", ar: "text-orange-700" };
 
 /** Functional notification center — every item links to the record */
 export function Notifications() {
@@ -48,7 +48,7 @@ export function Notifications() {
   return (
     <PopoverPrimitive.Root>
       <PopoverPrimitive.Trigger asChild>
-        <button className="relative flex size-9 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-paper-2 hover:text-ink" aria-label="การแจ้งเตือน" data-testid="notifications">
+        <button className="relative flex size-9 cursor-pointer items-center justify-center rounded-md text-slate-600 hover:bg-paper-2 hover:text-ink" aria-label="การแจ้งเตือน" data-testid="notifications">
           <Bell className="size-[18px]" />
           {notes.length > 0 && (
             <span className={cn("num absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[9.5px] font-semibold text-white ring-2 ring-white", urgent ? "bg-red-500" : "bg-blue-600")}>{notes.length > 99 ? "99+" : notes.length}</span>
@@ -56,7 +56,7 @@ export function Notifications() {
         </button>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Content align="end" sideOffset={8} className="lcs-in z-50 w-[360px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-xl border border-hairline bg-white shadow-[0_24px_64px_-24px_rgba(11,21,48,0.45)]">
+        <PopoverPrimitive.Content align="end" sideOffset={8} className="lcs-in z-50 w-[360px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-md border border-hairline bg-white shadow-[0_24px_64px_-24px_rgba(11,21,48,0.45)]">
           <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
             <div>
               <div className="text-sm font-semibold text-ink">การแจ้งเตือน</div>
@@ -70,7 +70,7 @@ export function Notifications() {
               return (
                 <PopoverPrimitive.Close asChild key={n.id}>
                   <Link href={n.href} className="flex items-start gap-3 border-b border-hairline/60 px-4 py-2.5 last:border-0 hover:bg-paper">
-                    <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg [&_svg]:size-3.5", TONE[n.kind])}>
+                    <span className={cn("mt-0.5 shrink-0 [&_svg]:size-4", TONE[n.kind])}>
                       <I />
                     </span>
                     <span className="min-w-0 flex-1">

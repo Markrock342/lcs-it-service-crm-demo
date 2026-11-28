@@ -33,7 +33,7 @@ export function Gantt({ rows, minWidth = 760 }: { rows: GanttRow[]; minWidth?: n
     <div className="overflow-x-auto" data-testid="gantt">
       <div style={{ minWidth }}>
         <div className="grid grid-cols-[220px_minmax(0,1fr)] border-b border-slate-200 bg-slate-50 text-[10.5px] text-slate-500">
-          <div className="px-3 py-1.5 font-semibold uppercase">รายการ</div>
+          <div className="px-3 py-1.5 font-semibold">รายการ</div>
           <div className="relative h-7">
             {ticks.map((t) => (
               <span key={t} className="absolute top-1.5 -translate-x-1/2 whitespace-nowrap" style={{ left: `${pct(t)}%` }}>{fmtDate(t)}</span>

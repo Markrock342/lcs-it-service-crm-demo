@@ -75,7 +75,7 @@ function Inner() {
               {steps.map(([k, v, d]) => (
                 <li key={k} className="mb-3">
                   <span className="absolute -left-[7px] mt-1.5 size-3 rounded-full border-2 border-white bg-blue-500" />
-                  <div className="text-[11px] font-semibold uppercase text-slate-500">{k}</div>
+                  <div className="text-[11px] font-semibold text-slate-500">{k}</div>
                   <div className="text-sm text-slate-800">{v}</div>
                   {d && <div className="text-[11px] text-slate-400">{d.length > 10 ? fmtDateTime(d) : fmtDate(d)}</div>}
                 </li>

@@ -59,7 +59,6 @@ function CustomerView() {
       </div>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-navy-800 text-sm font-semibold text-white">{co.code.slice(4, 6)}</div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-semibold text-slate-900">{co.name}</h1>

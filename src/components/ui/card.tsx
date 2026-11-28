@@ -2,15 +2,14 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-xl border border-hairline bg-white shadow-[var(--shadow-1)]", className)} {...props} />;
+  return <div className={cn("rounded-md border border-hairline bg-white", className)} {...props} />;
 }
-export function CardHeader({ className, title, description, actions, icon }: { className?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; icon?: React.ReactNode }) {
+export function CardHeader({ className, title, description, actions }: { className?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; icon?: React.ReactNode }) {
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-2 border-b border-hairline/70 px-4 py-3", className)}>
-      <div className="flex min-w-0 items-start gap-2">
-        {icon && <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-paper-2 text-slate-500 [&_svg]:size-3.5">{icon}</div>}
+      <div className="flex min-w-0 items-start">
         <div className="min-w-0">
-          <h3 className="text-[13.5px] font-semibold tracking-tight text-ink">{title}</h3>
+          <h3 className="text-[14px] font-semibold text-ink">{title}</h3>
           {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
         </div>
       </div>

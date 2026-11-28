@@ -91,12 +91,12 @@ const sections = [
   {
     title: "Executive Dashboard",
     body: () => `
-      <p>Dashboard แสดงตัวชี้วัดที่คำนวณจากเอกสารในระบบทั้งหมด เมื่อมีการออกใบแจ้งหนี้ รับสินค้า หรือรับชำระเงิน ตัวเลขจะเปลี่ยนตามทันที ส่วนบนสุดเป็นสรุปประจำวัน (Today) 3 บรรทัด ได้แก่ รายได้เดือนนี้เทียบเดือนก่อน รายการที่ต้องตัดสินใจ และรายการที่ต้องติดตาม คลิกแต่ละบรรทัดเพื่อเปิดหน้าที่เกี่ยวข้อง</p>
+      <p>Dashboard แสดงตัวชี้วัดที่คำนวณจากเอกสารในระบบทั้งหมด เมื่อมีการออกใบแจ้งหนี้ รับสินค้า หรือรับชำระเงิน ตัวเลขจะเปลี่ยนตามทันที ส่วนบนสุดเป็นตารางสรุปประจำวัน 3 แถว ได้แก่ รายได้เดือนนี้เทียบเดือนก่อน รายการที่ต้องตัดสินใจ และรายการที่ต้องติดตาม คลิก ดูรายการ เพื่อเปิดหน้าที่เกี่ยวข้อง</p>
       ${steps([`เลือก ${ui("มุมมอง")} ตามแผนก ได้แก่ ผู้บริหาร ฝ่ายขาย จัดซื้อ คลังสินค้า บัญชี และบริการ ระบบตั้งค่าเริ่มต้นตามบทบาทของผู้ใช้`, `เลือก ${ui("ช่วงเวลา")} 30 วัน 90 วัน ปีนี้ 12 เดือน หรือกำหนดวันเอง ยอดขายในช่วงและกราฟจะคำนวณใหม่`, "คลิกการ์ดตัวชี้วัด แท่งกราฟลูกค้า หมวดสินค้า หรือโครงการ เพื่อเปิดรายการที่เกี่ยวข้อง (Drill-down)"])}
       ${table(["ส่วนของหน้าจอ", "รายละเอียด"], [
         ["ตัวชี้วัด", "ยอดขายวันนี้ เดือนนี้ 12 เดือน กำไรขั้นต้นและ Margin Pipeline ลูกหนี้ เจ้าหนี้ มูลค่าสินค้าคงคลัง PO ค้างรับ ใบสั่งขายค้างส่ง โครงการ License ใกล้หมดอายุ งานบริการค้าง และรายการรออนุมัติ"],
         [k("Action Center"), "ลูกหนี้เกิน 30 วัน ใบสั่งขายที่สินค้าขาด PO รอรับของ และ License ที่หมดใน 30 วัน"],
-        ["กราฟ", "Revenue vs Cost, Hardware/Software/Services, ยอดขายตามหมวดสินค้า, ยอดขายรายเดือนตามพนักงาน, ลูกค้าสูงสุด, สินค้าขายดี, อายุลูกหนี้, อายุสินค้าคงคลัง และกำไรโครงการ"],
+        ["กราฟ", "Revenue vs Cost, ตารางสัดส่วน Hardware/Software/Services, ยอดขายตามหมวดสินค้า, ยอดขายตามพนักงาน, ลูกค้าสูงสุด, สินค้าขายดี, อายุลูกหนี้, อายุสินค้าคงคลัง และกำไรโครงการ"],
       ])}
       ${fig("p2-01-dashboard", "Executive Dashboard พร้อมตัวกรองมุมมองและช่วงเวลา", "tall")}`,
   },
@@ -107,7 +107,7 @@ const sections = [
       <p>หน้าลูกค้าแสดงข้อมูลบริษัท เลขประจำตัวผู้เสียภาษี สาขา ที่อยู่ออกเอกสารและที่อยู่จัดส่ง วงเงินและเงื่อนไขเครดิต ยอดค้างชำระ ประวัติการซื้อ งานบริการ และ License ของลูกค้าในหน้าเดียว</p>
       ${fig("03-customer-360", "ข้อมูลลูกค้าพร้อมข้อมูลการค้าและประวัติเอกสาร")}
       <h3>โอกาสการขาย</h3>
-      ${steps([`คลิกเมนู ${ui("Leads & Opportunities")} เลือกมุมมอง Kanban หรือตาราง`, `ขั้นตอนการขาย: ${k("New Lead")} → ${k("Contacted")} → ${k("Requirement Gathering")} → ${k("Quotation")} → ${k("Negotiation")} → ${k("Won")} / ${k("Lost")}`, "เปิดโอกาสการขายเพื่อดูมูลค่า วันคาดว่าจะปิด พนักงานขาย กิจกรรม และการติดตาม", `คลิก ${ui("สร้างใบเสนอราคา")} ระบบดึงข้อมูลลูกค้าจากโอกาสการขายโดยไม่ต้องกรอกใหม่`])}
+      ${steps([`คลิกเมนู ${ui("Leads & Opportunities")} เลือกมุมมอง Kanban หรือตาราง`, `ขั้นตอนการขาย ได้แก่ ${k("New Lead")}, ${k("Contacted")}, ${k("Requirement Gathering")}, ${k("Quotation")}, ${k("Negotiation")} และ ${k("Won")} หรือ ${k("Lost")}`, "เปิดโอกาสการขายเพื่อดูมูลค่า วันคาดว่าจะปิด พนักงานขาย กิจกรรม และการติดตาม", `คลิก ${ui("สร้างใบเสนอราคา")} ระบบดึงข้อมูลลูกค้าจากโอกาสการขายโดยไม่ต้องกรอกใหม่`])}
       ${fig("x-04-deals-kanban", "Kanban โอกาสการขายตามขั้นตอน")}`,
   },
   {
@@ -134,7 +134,7 @@ const sections = [
   {
     title: "การจัดซื้อ",
     body: () => `
-      <p>ลำดับเอกสาร: ใบขอซื้อ → เปรียบเทียบราคาผู้ขาย → ใบสั่งซื้อถึงผู้ขาย → รับสินค้า → ใบแจ้งหนี้ผู้ขาย → จ่ายเงิน</p>
+      <p>ลำดับเอกสาร: ใบขอซื้อ, เปรียบเทียบราคาผู้ขาย, ใบสั่งซื้อถึงผู้ขาย, รับสินค้า, ใบแจ้งหนี้ผู้ขาย, จ่ายเงิน</p>
       ${steps(["ใบขอซื้อสร้างได้เองหรือสร้างอัตโนมัติจากสินค้าที่ขาดในใบสั่งขาย", "เลือกผู้ขายจากตารางเปรียบเทียบราคาและระยะเวลาส่ง ระบบแยกใบสั่งซื้อตามผู้ขาย", "ใบสั่งซื้อที่มูลค่าเกินเกณฑ์ต้องได้รับอนุมัติจากผู้บริหารก่อนส่ง", "รับสินค้าได้หลายครั้ง ระบบแสดงจำนวนค้างรับของแต่ละรายการ"])}
       ${fig("11-supplier-comparison", "การเปรียบเทียบราคาผู้ขายก่อนออกใบสั่งซื้อ")}
       ${fig("12-supplier-po", "ใบสั่งซื้อถึงผู้ขาย (Supplier PO)")}`,
@@ -282,10 +282,10 @@ body { font-family: Plex, sans-serif; color: #1e293b; font-size: 10.2pt; line-he
 .url { white-space: nowrap; font-weight: 600; color: #1d4ed8; }
 /* cover */
 .cover { width: 210mm; height: 297mm; position: relative; background: #0f1f3f; color: #fff; padding: 26mm 22mm; page-break-after: always; overflow: hidden; }
-.cover .bar { position: absolute; left: 0; top: 0; bottom: 0; width: 7mm; background: #2563eb; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 12.5pt; letter-spacing: .3px; }
-.brand .mark { width: 34px; height: 34px; border-radius: 7px; background: #2563eb; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10pt; }
-.cover .kicker { margin-top: 62mm; font-size: 10pt; color: #93c5fd; letter-spacing: 1.5px; font-weight: 600; }
+.cover .bar { display: none; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 12.5pt; }
+.brand .mark { width: auto; height: auto; padding: 1px 6px; border-radius: 2px; background: #fff; color: #0b1530; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 10pt; }
+.cover .kicker { margin-top: 62mm; font-size: 10.5pt; color: #cbd5e1; font-weight: 500; }
 .cover h1 { font-size: 30pt; line-height: 1.3; margin: 4mm 0 5mm; font-weight: 700; }
 .cover .sub { font-size: 12.5pt; color: #cbd5e1; line-height: 1.6; }
 .cover .meta { position: absolute; left: 22mm; right: 22mm; bottom: 24mm; border-top: 1px solid rgba(255,255,255,.18); padding-top: 6mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; font-size: 9pt; color: #94a3b8; }
@@ -299,17 +299,17 @@ body { font-family: Plex, sans-serif; color: #1e293b; font-size: 10.2pt; line-he
 .toc { list-style: none; padding: 0; margin: 0; counter-reset: none; columns: 2; column-gap: 8mm; }
 .toc li { break-inside: avoid; }
 .toc li { display: flex; align-items: baseline; gap: 3mm; padding: 1.15mm 0; border-bottom: 1px dotted #cbd5e1; font-size: 10.5pt; }
-.toc .tn { width: 9mm; color: #2563eb; font-weight: 600; }
+.toc .tn { width: 9mm; color: #475569; font-weight: 600; }
 /* sections */
 section { page-break-before: always; }
 .sec-h { display: flex; align-items: baseline; gap: 4mm; border-bottom: 2px solid #0f1f3f; padding-bottom: 2.5mm; margin-bottom: 5mm; break-after: avoid; }
-.sec-h .no { font-size: 11pt; font-weight: 700; color: #fff; background: #2563eb; border-radius: 4px; padding: 0 2.6mm; }
+.sec-h .no { font-size: 15.5pt; font-weight: 700; color: #0f1f3f; }
 .sec-h h2 { font-size: 15.5pt; margin: 0; color: #0f1f3f; font-weight: 700; }
 h3 { font-size: 11.5pt; margin: 6mm 0 1.5mm; color: #0f1f3f; font-weight: 600; break-after: avoid; page-break-after: avoid; }
 p { margin: 0 0 3mm; text-align: left; }
 .steps { padding-left: 6.5mm; margin: 0 0 4mm; }
 .steps li { margin-bottom: 1.6mm; padding-left: 1.5mm; }
-.steps li::marker { color: #2563eb; font-weight: 700; }
+.steps li::marker { color: #0f1f3f; font-weight: 600; }
 .bul { padding-left: 6mm; margin: 0 0 4mm; }
 .bul li { margin-bottom: 1.8mm; }
 figure { margin: 2mm 0 4mm; break-inside: avoid; page-break-inside: avoid; }
@@ -319,10 +319,10 @@ figcaption { font-size: 8.8pt; color: #475569; margin-top: 2mm; text-align: cent
 .pair { display: flex; gap: 10mm; justify-content: center; break-inside: avoid; }
 figure.phone { width: 60mm; margin-top: 2mm; }
 figure.phone img { height: 118mm; object-fit: cover; object-position: top; }
-.note { border: 1px solid #bfdbfe; border-left: 4px solid #2563eb; background: #f8fbff; padding: 3mm 4.5mm; margin: 3mm 0 5mm; font-size: 9.6pt; break-inside: avoid; }
-.note .nt { font-weight: 600; color: #1e3a8a; margin-bottom: .8mm; }
-.note.warn { border-color: #fde68a; border-left-color: #d97706; background: #fffbeb; }
-.note.warn .nt { color: #92400e; }
+.note { border: 1px solid #cbd5e1; background: #fff; padding: 3mm 4.5mm; margin: 3mm 0 5mm; font-size: 9.6pt; break-inside: avoid; }
+.note .nt { font-weight: 600; color: #0f1f3f; margin-bottom: .8mm; }
+.note.warn { border-color: #cbd5e1; background: #fff; }
+.note.warn .nt { color: #0f1f3f; }
 .tbl { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; font-size: 9.4pt; break-inside: avoid; }
 .tbl th { background: #0f1f3f; color: #fff; text-align: left; padding: 2.2mm 3mm; font-weight: 600; white-space: nowrap; }
 .tbl td { border-bottom: 1px solid #e2e8f0; padding: 2mm 3mm; vertical-align: top; }
@@ -332,14 +332,14 @@ figure.phone img { height: 118mm; object-fit: cover; object-position: top; }
 .flowtbl td:first-child { text-align: center; width: 12mm; }
 .flowtbl td:nth-child(2), .flowtbl td:nth-child(4) { white-space: nowrap; }
 .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5mm; margin: 1mm 0 5mm; font-size: 9pt; }
-.flow span { white-space: nowrap; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a8a; border-radius: 3px; padding: .6mm 2.4mm; font-weight: 500; }
+.flow span { white-space: nowrap; border: 1px solid #cbd5e1; background: #fff; color: #0f1f3f; border-radius: 2px; padding: .6mm 2.4mm; font-weight: 500; }
 .flow i { color: #94a3b8; font-style: normal; }
 .contact { margin-top: 12mm; border-top: 2px solid #0f1f3f; padding-top: 4mm; font-size: 9.6pt; color: #475569; }
 .contact .cn { font-size: 12pt; font-weight: 700; color: #0f1f3f; }
 </style></head><body>
 <div class="cover"><div class="bar"></div>
   <div class="brand"><span class="mark">LCS</span>Limit Code Studio</div>
-  <div class="kicker">USER MANUAL · DEMO SYSTEM</div>
+  <div class="kicker">คู่มือการใช้งาน ระบบสาธิต</div>
   <h1>คู่มือการใช้งานระบบ<br/>AMPORN ERP &amp; CRM (Demo)</h1>
   <div class="sub">Intelligent IT Business Management Platform<br/>จัดทำสำหรับ บริษัท อัมพรอินเตอร์ซิสเท็มส์ จำกัด</div>
   <div class="meta"><div>เลขที่เอกสาร<b>${DOC_NO}</b></div><div>ฉบับที่<b>${VERSION}</b></div><div>วันที่<b>${thaiDate}</b></div></div>

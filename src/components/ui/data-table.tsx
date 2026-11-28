@@ -72,7 +72,7 @@ export function DataTable<T>({
                   const dir = h.column.getIsSorted();
                   const meta = h.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
                   return (
-                    <th key={h.id} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.03em] text-slate-500", meta?.align === "right" && "text-right", meta?.align === "center" && "text-center", meta?.className)}>
+                    <th key={h.id} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold text-slate-500", meta?.align === "right" && "text-right", meta?.align === "center" && "text-center", meta?.className)}>
                       {h.isPlaceholder ? null : can ? (
                         <button type="button" onClick={h.column.getToggleSortingHandler()} className={cn("inline-flex cursor-pointer items-center gap-1 hover:text-slate-800", meta?.align === "right" && "flex-row-reverse")}>
                           {flexRender(h.column.columnDef.header, h.getContext())}

@@ -51,10 +51,10 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Finance", href: "/finance/" }, { label: inv.no }]} />
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="num text-[24px] font-semibold tracking-[-0.02em] text-ink">{inv.no}</h1>
+            <h1 className="docno text-[22px] font-semibold text-ink">{inv.no}</h1>
             <MapBadge map={BILL_STATUS} k={inv.status} />
           </div>
           <p className="text-sm text-slate-600">{co?.name} · {so && <EntityLink href={docHref.SO(so.id)}>{so.no}</EntityLink>} · คงค้าง <b data-testid="inv-outstanding">{fmtTHB(out)}</b></p>

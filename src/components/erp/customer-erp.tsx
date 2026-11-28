@@ -24,7 +24,7 @@ export function CustomerErp({ customerId }: { customerId: string }) {
   const lics = data.licenses.filter((l) => l.customerId === customerId);
   const assets = data.serials.filter((s) => s.customerId === customerId);
   const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
-    <div><div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{k}</div><div className="text-sm font-semibold text-slate-900">{v}</div></div>
+    <div><div className="text-[11px] font-medium text-slate-500">{k}</div><div className="text-sm font-semibold text-slate-900">{v}</div></div>
   );
   return (
     <Card className="mb-4" data-testid="customer-erp">

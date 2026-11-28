@@ -32,7 +32,7 @@ function Inner() {
     <div>
       <Breadcrumb items={[{ label: "Finance", href: "/finance/?tab=dn" }, { label: dn.no }]} />
       <div className="mb-4 flex items-center justify-between print:hidden">
-        <h1 className="num text-[24px] font-semibold tracking-[-0.02em] text-ink">{dn.no}</h1>
+        <h1 className="docno text-[22px] font-semibold text-ink">{dn.no}</h1>
         <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ใบส่งของ</Button>
       </div>
       <div className="mb-4 print:hidden"><DocumentFlow type="DN" id={dn.id} currentId={dn.id} /></div>

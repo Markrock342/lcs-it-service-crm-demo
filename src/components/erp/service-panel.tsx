@@ -36,7 +36,7 @@ export function ServicePanel({ t, canEdit }: { t: Ticket; canEdit: boolean }) {
       <CardHeader title="งานบริการ / ประกัน / RMA" description="อุปกรณ์ลูกค้า นัดหมาย อะไหล่ และค่าบริการ" />
       <CardContent className="space-y-3 text-sm">
         <div>
-          <div className="text-[11px] font-medium uppercase text-slate-500">อุปกรณ์ (Serial)</div>
+          <div className="text-[11px] font-medium text-slate-500">อุปกรณ์ (Serial)</div>
           {serial ? (
             <div>
               <Link href={`/inventory/serial/?sn=${encodeURIComponent(serial.sn)}`} className="font-mono text-blue-700 hover:underline">{serial.sn}</Link>

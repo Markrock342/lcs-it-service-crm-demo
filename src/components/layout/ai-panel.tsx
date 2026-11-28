@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Bot, Send, Sparkles } from "lucide-react";
+import { Send } from "lucide-react";
 import { Sheet } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useData } from "@/store/crm-store";
@@ -31,19 +31,18 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
       open={open}
       onOpenChange={onOpenChange}
       width="max-w-md"
-      title={<span className="flex items-center gap-2"><Sparkles className="size-4 text-indigo-500" /> AI Business Assistant <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">AI จำลอง</span></span>}
+      title="ผู้ช่วยวิเคราะห์ข้อมูล (AI จำลอง)"
       description="AI จำลอง — ยังไม่ได้เชื่อม AI จริง · คำตอบคำนวณจากข้อมูลในระบบแบบกำหนดเงื่อนไข และไม่สามารถสร้างหรือแก้ไขเอกสารการเงินได้"
     >
       <div className="flex h-full flex-col" data-testid="ai-panel">
         <div className="flex-1 space-y-3 p-4">
           {msgs.length === 0 && (
-            <div className="rounded-lg border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">
-              <Bot className="mx-auto mb-2 size-6 text-slate-400" />
+            <div className="rounded-md border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">
               เลือกคำถามด้านล่าง ระบบจะสรุปจากเอกสารล่าสุดของทุกแผนก ตามสิทธิ์ของบทบาทที่ใช้งาน
             </div>
           )}
           {msgs.map((m, i) => (
-            <div key={i} className={m.role === "user" ? "ml-10 rounded-lg bg-blue-600 px-3 py-2 text-sm text-white" : "mr-4 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800"} data-role={m.role}>
+            <div key={i} className={m.role === "user" ? "ml-10 rounded-md bg-blue-600 px-3 py-2 text-sm text-white" : "mr-4 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-800"} data-role={m.role}>
               <div className="whitespace-pre-line leading-relaxed">{m.text}</div>
               {m.a?.links.length ? (
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -58,7 +57,7 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
         <div className="sticky bottom-0 border-t border-slate-100 bg-white p-3">
           <div className="mb-2 flex flex-wrap gap-1.5">
             {AI_QUESTIONS.map((q) => (
-              <button key={q.key} onClick={() => ask(q.key, q.q)} className="cursor-pointer rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:border-indigo-300 hover:bg-indigo-50">{q.q}</button>
+              <button key={q.key} onClick={() => ask(q.key, q.q)} className="cursor-pointer rounded-[4px] border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 hover:border-slate-400">{q.q}</button>
             ))}
           </div>
           <div className="flex gap-2">

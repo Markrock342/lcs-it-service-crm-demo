@@ -2,8 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, ComposedChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertTriangle, BadgeCheck, Boxes, CalendarClock, CircleDollarSign, FolderKanban, Headset, KeyRound, PiggyBank, Receipt, ShoppingCart, Target, TrendingUp, Truck, Wallet } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useData } from "@/store/crm-store";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -58,14 +57,12 @@ function monthlyRevenue(invoices: { date: string; subtotal: number }[], n = 8) {
 }
 const pct = (cur: number, prev: number) => (prev > 0 ? ((cur - prev) / prev) * 100 : null);
 
-/** Morning-brief header: greeting + three lines computed from live data */
+/** Daily summary: three lines computed from live data */
 function Briefing() {
   const data = useData();
-  const { user, cap } = useAuth();
+  const { cap } = useAuth();
   const fin = cap("VIEW_FINANCE");
   const today = todayISO();
-  const hr = new Date().getHours();
-  const greet = hr < 12 ? "อรุณสวัสดิ์" : hr < 17 ? "สวัสดีตอนบ่าย" : "สวัสดีตอนเย็น";
   const series = monthlyRevenue(data.invoices, 2);
   const d = pct(series[1], series[0]);
   const monthInv = data.invoices.filter((i) => i.date.slice(0, 7) === today.slice(0, 7)).length;
@@ -81,32 +78,26 @@ function Briefing() {
     { tag: "ติดตาม", href: "/finance/?tab=aging", text: <>ลูกหนี้ค้างเกิน 30 วัน <b className="num">{overdue.length}</b> ใบ{fin && <> รวม <b className="num">{fmtTHB(overdueAmt)}</b></>} · License หมดอายุใน 30 วัน <b className="num">{lic30}</b> รายการ</> },
   ];
   return (
-    <div className="lcs-in mb-5 overflow-hidden rounded-2xl bg-navy-900 text-white shadow-[var(--shadow-2)]" data-testid="briefing">
-      <div className="relative grid gap-5 px-6 py-5 lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
-        <div className="pointer-events-none absolute -right-16 -top-24 size-64 rounded-full border border-white/5" />
-        <div className="pointer-events-none absolute -right-4 -top-10 size-40 rounded-full border border-white/5" />
-        <div>
-          <div className="eyebrow !text-teal-300">Today · {fmtDate(today)}</div>
-          <div className="mt-1.5 text-[22px] font-semibold leading-snug tracking-tight">
-            {greet}
-            <br />
-            คุณ{user?.nickname ?? ""}
-          </div>
-          <div className="mt-1 text-[12px] text-slate-400">สรุปจากเอกสารล่าสุดของทุกแผนก</div>
-        </div>
-        <ol className="relative space-y-2">
-          {lines.map((l, i) => (
-            <li key={l.tag}>
-              <Link href={l.href} className="group grid grid-cols-[20px_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 hover:border-teal-400/40 hover:bg-white/[0.07] sm:grid-cols-[20px_96px_minmax(0,1fr)_auto]">
-                <span className="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-teal-400/15 text-[10px] font-semibold text-teal-300">{i + 1}</span>
-                <span className="pt-px text-[11.5px] font-semibold text-teal-200">{l.tag}</span>
-                <span className="col-start-2 min-w-0 text-[13px] leading-relaxed text-slate-200 sm:col-start-auto [&_b]:font-semibold [&_b]:text-white">{l.text}</span>
-                <span className="hidden pt-px text-slate-500 group-hover:text-teal-300 sm:block">→</span>
-              </Link>
-            </li>
-          ))}
-        </ol>
+    <div className="mb-5 rounded-md border border-hairline bg-white" data-testid="briefing">
+      <div className="flex items-baseline justify-between border-b border-hairline px-4 py-2">
+        <span className="text-[13px] font-semibold text-ink">สรุปประจำวัน {fmtDate(today)}</span>
+        <span className="text-[11.5px] text-slate-500">คำนวณจากเอกสารในระบบ</span>
       </div>
+      <table className="w-full text-[13px]">
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.tag} className="border-b border-hairline last:border-0">
+              <th scope="row" className="w-32 whitespace-nowrap px-4 py-2 text-left align-top font-medium text-slate-500">{l.tag}</th>
+              <td className="px-2 py-2 text-slate-700 [&_b]:font-semibold [&_b]:text-ink">{l.text}</td>
+              <td className="w-16 whitespace-nowrap px-4 py-2 text-right align-top">
+                <Link href={l.href} className="text-[12.5px] text-blue-700 hover:underline">
+                  ดูรายการ
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -123,7 +114,7 @@ const VIEW_KPI: Record<View, string[] | "all"> = {
 };
 const VIEW_SECTIONS: Record<View, string[] | "all"> = {
   ALL: "all",
-  SALES: ["rvc", "cat", "grp", "cust", "emp", "monthlyEmp", "prod"],
+  SALES: ["rvc", "cat", "grp", "cust", "emp", "prod"],
   PURCHASING: ["invAging", "prod", "cat"],
   WAREHOUSE: ["invAging", "prod"],
   ACCOUNTING: ["rvc", "aging", "cust", "grp", "proj"],
@@ -153,19 +144,6 @@ function ErpDashboard() {
   const rangeCost = data.invoices.reduce((a, i) => a + i.lines.reduce((b, l) => b + l.qty * l.unitCost, 0), 0);
   const cat = React.useMemo(() => salesByCategory(data).slice(0, 8), [data]);
   const projRows = React.useMemo(() => data0.projects.map((p) => ({ id: p.id, name: p.no, ...projectFinancials(data0, p) })).filter((p) => p.revenue > 0).sort((a, b) => b.revenue - a.revenue).slice(0, 8), [data0]);
-  const monthlyEmp = React.useMemo(() => {
-    const top = salesByEmployee(data).slice(0, 4).map((e) => e.name);
-    const months: Record<string, Record<string, number | string>> = {};
-    for (const i of data.invoices) {
-      const so = data.salesOrders.find((x) => x.id === i.soId);
-      const n = data.employees.find((e) => e.id === so?.salesId)?.name ?? "-";
-      if (!top.includes(n)) continue;
-      const key = i.date.slice(0, 7);
-      months[key] ??= { key };
-      months[key][n] = ((months[key][n] as number) ?? 0) + i.subtotal;
-    }
-    return { top, rows: Object.values(months).sort((a, b) => String(a.key).localeCompare(String(b.key))).slice(-12).map((r) => ({ ...r, label: String(r.key).slice(2).replace("-", "/") })) };
-  }, [data]);
   const rvc = React.useMemo(() => revenueVsCost(data, Number(months)), [data, months]);
   const grp = React.useMemo(() => salesByGroup(data), [data]);
   const tc = React.useMemo(() => topCustomers(data), [data]);
@@ -194,25 +172,25 @@ function ErpDashboard() {
         </div>
       </Card>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-7">
-        {showK("today") && <KpiCard label="ยอดขายวันนี้" value={m(k.todaySales)} icon={<Receipt />} tone="blue" onClick={() => router.push("/finance/")} />}
-        {showK("month") && <KpiCard label="ยอดขายเดือนนี้" value={m(k.monthRevenue)} icon={<TrendingUp />} tone="blue" spark={fin ? series : undefined} delta={fin ? mDelta : undefined} sub={fin ? "เทียบเดือนก่อน" : undefined} />}
-        {showK("year") && <KpiCard label="ยอดขาย 12 เดือน" value={m(k.annualRevenue)} icon={<CircleDollarSign />} tone="blue" spark={fin ? monthlyRevenue(data0.invoices, 12) : undefined} />}
-        {showK("gp") && <KpiCard label="กำไรขั้นต้น 12 เดือน" value={cost ? fmtMoneyShort(k.grossProfit) : "—"} sub={cost ? `Gross Margin ${fmt(k.grossMargin, 1)}%` : "ซ่อนตามสิทธิ์"} icon={<PiggyBank />} tone="green" />}
-        {showK("pipeline") && <KpiCard label="มูลค่า Pipeline" value={fmtMoneyShort(k.pipeline)} icon={<Target />} tone="violet" onClick={() => router.push("/deals/")} />}
-        {showK("ar") && <KpiCard label="ลูกหนี้คงค้าง (AR)" value={m(k.ar)} icon={<Wallet />} tone="amber" onClick={() => router.push("/finance/?tab=aging")} />}
-        {showK("ap") && <KpiCard label="เจ้าหนี้คงค้าง (AP)" value={m(k.ap)} icon={<Wallet />} tone="amber" onClick={() => router.push("/finance/?tab=ap")} />}
-        {showK("stock") && <KpiCard label="มูลค่าสินค้าคงคลัง" value={cost ? fmtMoneyShort(k.stockValue) : "—"} icon={<Boxes />} tone="slate" onClick={() => router.push("/inventory/")} />}
-        {showK("pendingPO") && <KpiCard label="Supplier PO ค้างรับ/รออนุมัติ" value={k.pendingPO} icon={<Truck />} tone="slate" onClick={() => router.push("/procurement/?tab=po")} />}
-        {showK("pendingSO") && <KpiCard label="ใบสั่งขายค้างส่ง/รอแจ้งหนี้" value={k.pendingSO} icon={<ShoppingCart />} tone="slate" onClick={() => router.push("/sales-orders/")} />}
-        {showK("projects") && <KpiCard label="โครงการที่ดำเนินอยู่" value={k.activeProjects} icon={<FolderKanban />} tone="violet" onClick={() => router.push("/projects/")} />}
-        {showK("lic") && <KpiCard label="License หมดใน 90 วัน" value={k.expiringLicenses} icon={<KeyRound />} tone="red" onClick={() => router.push("/licenses/")} />}
-        {showK("tickets") && <KpiCard label="งานบริการค้าง" value={k.openTickets} icon={<Headset />} tone="slate" onClick={() => router.push("/tickets/")} />}
-        {showK("range") && <KpiCard label="ยอดขายช่วงที่เลือก" value={m(rangeRev)} sub={cost ? `GP ${fmtMoneyShort(rangeRev - rangeCost)} (${rangeRev ? (((rangeRev - rangeCost) / rangeRev) * 100).toFixed(1) : 0}%)` : undefined} icon={<TrendingUp />} tone="green" />}
-        {showK("approvals") && <KpiCard label="รออนุมัติ" value={k.pendingApprovals} icon={<BadgeCheck />} tone="amber" onClick={() => router.push("/approvals/")} />}
+        {showK("today") && <KpiCard label="ยอดขายวันนี้" value={m(k.todaySales)} tone="blue" onClick={() => router.push("/finance/")} />}
+        {showK("month") && <KpiCard label="ยอดขายเดือนนี้" value={m(k.monthRevenue)} tone="blue" spark={fin ? series : undefined} delta={fin ? mDelta : undefined} sub={fin ? "เทียบเดือนก่อน" : undefined} />}
+        {showK("year") && <KpiCard label="ยอดขาย 12 เดือน" value={m(k.annualRevenue)} tone="blue" spark={fin ? monthlyRevenue(data0.invoices, 12) : undefined} />}
+        {showK("gp") && <KpiCard label="กำไรขั้นต้น 12 เดือน" value={cost ? fmtMoneyShort(k.grossProfit) : "—"} sub={cost ? `Gross Margin ${fmt(k.grossMargin, 1)}%` : "ซ่อนตามสิทธิ์"} tone="green" />}
+        {showK("pipeline") && <KpiCard label="มูลค่า Pipeline" value={fmtMoneyShort(k.pipeline)} tone="violet" onClick={() => router.push("/deals/")} />}
+        {showK("ar") && <KpiCard label="ลูกหนี้คงค้าง (AR)" value={m(k.ar)} tone="amber" onClick={() => router.push("/finance/?tab=aging")} />}
+        {showK("ap") && <KpiCard label="เจ้าหนี้คงค้าง (AP)" value={m(k.ap)} tone="amber" onClick={() => router.push("/finance/?tab=ap")} />}
+        {showK("stock") && <KpiCard label="มูลค่าสินค้าคงคลัง" value={cost ? fmtMoneyShort(k.stockValue) : "—"} tone="slate" onClick={() => router.push("/inventory/")} />}
+        {showK("pendingPO") && <KpiCard label="Supplier PO ค้างรับ/รออนุมัติ" value={k.pendingPO} tone="slate" onClick={() => router.push("/procurement/?tab=po")} />}
+        {showK("pendingSO") && <KpiCard label="ใบสั่งขายค้างส่ง/รอแจ้งหนี้" value={k.pendingSO} tone="slate" onClick={() => router.push("/sales-orders/")} />}
+        {showK("projects") && <KpiCard label="โครงการที่ดำเนินอยู่" value={k.activeProjects} tone="violet" onClick={() => router.push("/projects/")} />}
+        {showK("lic") && <KpiCard label="License หมดใน 90 วัน" value={k.expiringLicenses} tone="red" onClick={() => router.push("/licenses/")} />}
+        {showK("tickets") && <KpiCard label="งานบริการค้าง" value={k.openTickets} tone="slate" onClick={() => router.push("/tickets/")} />}
+        {showK("range") && <KpiCard label="ยอดขายช่วงที่เลือก" value={m(rangeRev)} sub={cost ? `GP ${fmtMoneyShort(rangeRev - rangeCost)} (${rangeRev ? (((rangeRev - rangeCost) / rangeRev) * 100).toFixed(1) : 0}%)` : undefined} tone="green" />}
+        {showK("approvals") && <KpiCard label="รออนุมัติ" value={k.pendingApprovals} tone="amber" onClick={() => router.push("/approvals/")} />}
       </div>
 
       <Card className="mt-4">
-        <CardHeader title="Action Center" description="สิ่งที่ต้องติดตามวันนี้" icon={<AlertTriangle className="size-4" />} />
+        <CardHeader title="Action Center" description="สิ่งที่ต้องติดตามวันนี้" />
         <div className="grid divide-y divide-slate-100 md:grid-cols-2 md:divide-x md:divide-y-0 xl:grid-cols-4">
           <AC title="ลูกหนี้เกิน 30 วัน" items={overdue.map((i) => ({ href: docHref.INV(i.id), t: i.no, s: L.coName(i.customerId), r: fin ? fmtMoneyShort(i.total - i.paid) : "" }))} />
           <AC title="ใบสั่งขายที่สินค้าขาด" items={shortSO.map((s) => ({ href: docHref.SO(s.id), t: s.no, s: L.coName(s.customerId), r: `${soLineShortage(data, s).length} รายการ` }))} />
@@ -233,9 +211,9 @@ function ErpDashboard() {
                   <YAxis {...AXIS} tickFormatter={short} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v, n) => [fmtTHB(Number(v)), n === "revenue" ? "ยอดขาย" : n === "cost" ? "ต้นทุน" : "กำไรขั้นต้น"]} />
                   <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11 }} formatter={(v) => (v === "revenue" ? "ยอดขาย" : v === "cost" ? "ต้นทุน" : "กำไรขั้นต้น")} />
-                  <Bar dataKey="revenue" fill={SERIES[0]} radius={[3, 3, 0, 0]} maxBarSize={22} />
-                  <Bar dataKey="cost" fill={SERIES[1]} radius={[3, 3, 0, 0]} maxBarSize={22} />
-                  <Line dataKey="gp" stroke={SERIES[2]} strokeWidth={2} dot={false} />
+                  <Bar dataKey="revenue" fill={SERIES[0]} radius={0} maxBarSize={22} />
+                  <Bar dataKey="cost" fill={SERIES[2]} radius={0} maxBarSize={22} />
+                  <Line dataKey="gp" stroke={SERIES[1]} strokeWidth={2} dot={false} />
                 </ComposedChart>
               </ResponsiveContainer>
             ) : (
@@ -245,17 +223,25 @@ function ErpDashboard() {
         </Card>)}
         {showS("grp") && (<Card>
           <CardHeader title="Hardware vs Software vs Services" description="สัดส่วนยอดขาย 12 เดือน" />
-          <CardContent className="h-[270px]">
+          <CardContent>
             {fin ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={grp} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
-                    {grp.map((_, i) => <Cell key={i} fill={SERIES[i]} />)}
-                  </Pie>
-                  <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => fmtTHB(Number(v))} />
-                  <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11 }} />
-                </PieChart>
-              </ResponsiveContainer>
+              <table className="w-full text-[13px]" data-testid="grp-table">
+                <thead className="text-[12px] text-slate-500">
+                  <tr className="border-b border-hairline"><th className="py-1.5 text-left font-medium">กลุ่ม</th><th className="py-1.5 text-right font-medium">ยอดขาย</th><th className="py-1.5 text-right font-medium">สัดส่วน</th></tr>
+                </thead>
+                <tbody>
+                  {grp.map((g) => {
+                    const tot = grp.reduce((a, x) => a + x.value, 0) || 1;
+                    return (
+                      <tr key={g.name} className="border-b border-hairline last:border-0">
+                        <td className="py-2">{g.name}</td>
+                        <td className="num py-2 text-right">{fmtTHB(g.value)}</td>
+                        <td className="num py-2 text-right text-slate-600">{((g.value / tot) * 100).toFixed(1)}%</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             ) : (
               <Hidden />
             )}
@@ -269,7 +255,7 @@ function ErpDashboard() {
             <XAxis type="number" {...AXIS} tickFormatter={short} />
             <YAxis type="category" dataKey="name" width={130} {...AXIS} tickFormatter={(v: string) => v.replace("บริษัท ", "").slice(0, 18)} />
             <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => fmtTHB(Number(v))} />
-            <Bar dataKey="revenue" fill={SERIES[0]} radius={[0, 3, 3, 0]} className="cursor-pointer" onClick={(e: { id?: string }) => e?.id && router.push(`/customers/view/?id=${e.id}`)} />
+            <Bar dataKey="revenue" fill={SERIES[0]} radius={0} className="cursor-pointer" onClick={(e: { id?: string }) => e?.id && router.push(`/customers/view/?id=${e.id}`)} />
           </BarChart>
         </ChartCard>)}
         {showS("aging") && (<ChartCard title="Receivable Aging" description="ลูกหนี้คงค้างตามอายุหนี้">
@@ -278,7 +264,7 @@ function ErpDashboard() {
             <XAxis dataKey="name" {...AXIS} />
             <YAxis {...AXIS} tickFormatter={short} />
             <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => fmtTHB(Number(v))} />
-            <Bar dataKey="value" radius={[3, 3, 0, 0]}>{aging.map((_, i) => <Cell key={i} fill={i >= 2 ? SERIES[7] : SERIES[0]} />)}</Bar>
+            <Bar dataKey="value" radius={0}>{aging.map((_, i) => <Cell key={i} fill={i >= 2 ? SERIES[7] : SERIES[0]} />)}</Bar>
           </BarChart>
         </ChartCard>)}
         {showS("emp") && (<ChartCard title="Sales by Employee" description="ยอดขายตามพนักงานขาย">
@@ -287,7 +273,7 @@ function ErpDashboard() {
             <XAxis dataKey="name" {...AXIS} tickFormatter={(v: string) => v.split(" ")[0]} />
             <YAxis {...AXIS} tickFormatter={short} />
             <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => fmtTHB(Number(v))} />
-            <Bar dataKey="value" fill={SERIES[2]} radius={[3, 3, 0, 0]} />
+            <Bar dataKey="value" fill={SERIES[0]} radius={0} />
           </BarChart>
         </ChartCard>)}
       </div>
@@ -296,7 +282,7 @@ function ErpDashboard() {
         {showS("prod") && (<Card className="xl:col-span-2">
           <CardHeader title="Top-selling Products" description="จัดอันดับตามยอดขาย พร้อมกำไรต่อรายการ" />
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+            <thead className="bg-slate-50 text-[11px] text-slate-500">
               <tr><th className="px-3 py-2 text-left">สินค้า</th><th className="px-3 py-2 text-right">จำนวน</th><th className="px-3 py-2 text-right">ยอดขาย</th>{cost && <th className="px-3 py-2 text-right">GP%</th>}</tr>
             </thead>
             <tbody>
@@ -317,7 +303,7 @@ function ErpDashboard() {
             <XAxis dataKey="name" {...AXIS} />
             <YAxis {...AXIS} tickFormatter={short} />
             <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => (cost ? fmtTHB(Number(v)) : "—")} />
-            <Bar dataKey="value" fill={SERIES[6]} radius={[3, 3, 0, 0]} />
+            <Bar dataKey="value" fill={SERIES[0]} radius={0} />
           </BarChart>
         </ChartCard>)}
       </div>
@@ -329,19 +315,7 @@ function ErpDashboard() {
               <XAxis type="number" {...AXIS} tickFormatter={short} />
               <YAxis type="category" dataKey="name" width={130} {...AXIS} />
               <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => (fin ? fmtTHB(Number(v)) : "—")} />
-              <Bar dataKey="value" fill={SERIES[3]} radius={[0, 3, 3, 0]} className="cursor-pointer" onClick={(e: { name?: string }) => e?.name && router.push(`/inventory/?cat=${encodeURIComponent(e.name)}`)} />
-            </BarChart>
-          </ChartCard>
-        )}
-        {showS("monthlyEmp") && (
-          <ChartCard title="Monthly Sales Performance" description="ยอดขายรายเดือนของพนักงานขาย 4 อันดับแรก">
-            <BarChart data={monthlyEmp.rows} margin={{ left: -4 }}>
-              <CartesianGrid vertical={false} stroke={GRID} />
-              <XAxis dataKey="label" {...AXIS} />
-              <YAxis {...AXIS} tickFormatter={short} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v) => (fin ? fmtTHB(Number(v)) : "—")} />
-              <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11 }} formatter={(v: string) => v.split(" ")[0]} />
-              {monthlyEmp.top.map((n, i) => <Bar key={n} dataKey={n} stackId="e" fill={SERIES[i]} />)}
+              <Bar dataKey="value" fill={SERIES[0]} radius={0} className="cursor-pointer" onClick={(e: { name?: string }) => e?.name && router.push(`/inventory/?cat=${encodeURIComponent(e.name)}`)} />
             </BarChart>
           </ChartCard>
         )}
@@ -353,13 +327,13 @@ function ErpDashboard() {
               <YAxis {...AXIS} tickFormatter={short} />
               <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v, n) => [cost ? fmtTHB(Number(v)) : "—", n === "revenue" ? "มูลค่าโครงการ" : "ต้นทุนจริง"]} />
               <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11 }} formatter={(v) => (v === "revenue" ? "มูลค่าโครงการ" : "ต้นทุนจริง")} />
-              <Bar dataKey="revenue" fill={SERIES[0]} radius={[3, 3, 0, 0]} className="cursor-pointer" onClick={(e: { id?: string }) => e?.id && router.push(`/projects/view/?id=${e.id}`)} />
-              <Bar dataKey="cost" fill={SERIES[1]} radius={[3, 3, 0, 0]} />
+              <Bar dataKey="revenue" fill={SERIES[0]} radius={0} className="cursor-pointer" onClick={(e: { id?: string }) => e?.id && router.push(`/projects/view/?id=${e.id}`)} />
+              <Bar dataKey="cost" fill={SERIES[2]} radius={0} />
             </BarChart>
           </ChartCard>
         )}
       </div>
-      <p className="mt-3 flex items-center gap-1 text-[11px] text-slate-400"><CalendarClock className="size-3" /> ข้อมูลทั้งหมดเป็นข้อมูลสมมติเพื่อการสาธิต ไม่ใช่ข้อมูลธุรกิจจริงของบริษัท</p>
+      <p className="mt-3 text-[11.5px] text-slate-500">ข้อมูลทั้งหมดเป็นข้อมูลสมมติเพื่อการสาธิต ไม่ใช่ข้อมูลธุรกิจจริงของบริษัท</p>
     </div>
   );
 }
@@ -382,7 +356,7 @@ function ChartCard({ title, description, children }: { title: string; descriptio
 function AC({ title, items }: { title: string; items: { href: string; t: string; s: string; r: string }[] }) {
   return (
     <div className="p-3">
-      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700"><span>{title}</span><span className="rounded bg-slate-100 px-1.5">{items.length}</span></div>
+      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700"><span>{title}</span><span className="num font-normal text-slate-500">{items.length}</span></div>
       {items.length === 0 && <div className="py-2 text-xs text-slate-400">ไม่มีรายการ</div>}
       {items.map((i) => (
         <Link key={i.href + i.t} href={i.href} className="flex items-center justify-between gap-2 rounded px-1.5 py-1 hover:bg-slate-50">

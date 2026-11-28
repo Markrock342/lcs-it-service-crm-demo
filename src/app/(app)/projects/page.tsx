@@ -58,7 +58,7 @@ export default function ProjectsPage() {
         <TabsContent value="board">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {(Object.keys(PROJECT_STATUS) as ProjectStatus[]).map((s) => (
-              <div key={s} className="rounded-lg bg-slate-100/70 p-2">
+              <div key={s} className="rounded-md bg-slate-100/70 p-2">
                 <div className="mb-2 flex justify-between px-1 text-xs font-semibold text-slate-700"><span>{PROJECT_STATUS[s].label}</span><span>{by(s).length}</span></div>
                 <div className="space-y-2">
                   {by(s).map((p) => (
@@ -82,7 +82,7 @@ export default function ProjectsPage() {
         <TabsContent value="profit">
           <Card>
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase text-slate-500"><tr><th className="px-3 py-2 text-left">โครงการ</th><th className="px-3 py-2 text-right">มูลค่าขาย</th><th className="px-3 py-2 text-right">งบประมาณ</th><th className="px-3 py-2 text-right">ต้นทุนจริง</th><th className="px-3 py-2 text-right">กำไร</th><th className="px-3 py-2 text-right">Margin</th></tr></thead>
+              <thead className="bg-slate-50 text-[11px] text-slate-500"><tr><th className="px-3 py-2 text-left">โครงการ</th><th className="px-3 py-2 text-right">มูลค่าขาย</th><th className="px-3 py-2 text-right">งบประมาณ</th><th className="px-3 py-2 text-right">ต้นทุนจริง</th><th className="px-3 py-2 text-right">กำไร</th><th className="px-3 py-2 text-right">Margin</th></tr></thead>
               <tbody>
                 {rows.map((p) => { const f = projectFinancials(data, p); return (
                   <tr key={p.id} className="border-t border-slate-100">

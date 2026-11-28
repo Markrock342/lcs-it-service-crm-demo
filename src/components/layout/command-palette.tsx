@@ -2,7 +2,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CornerDownLeft, FilePlus2, Headset, KanbanSquare, Search, Sparkles, Truck } from "lucide-react";
+import { ArrowRight, CornerDownLeft, FilePlus2, Headset, KanbanSquare, Search, MessageSquare, Truck } from "lucide-react";
 import { useData, useSession } from "@/store/crm-store";
 import { canAccess } from "@/lib/permissions";
 import { searchAll } from "@/lib/search";
@@ -37,7 +37,7 @@ export function CommandPalette({ open, onOpenChange, onAI }: { open: boolean; on
       { id: "a-deal", group: "คำสั่งด่วน", label: "สร้างโอกาสการขาย", sub: "Lead / Opportunity ใหม่", href: "/deals/?new=1", icon: <KanbanSquare />, kind: "deals" },
       { id: "a-tk", group: "คำสั่งด่วน", label: "เปิด Service Ticket", sub: "แจ้งปัญหา / เคลมประกัน", href: "/tickets/?new=1", icon: <Headset />, kind: "tickets" },
       { id: "a-pr", group: "คำสั่งด่วน", label: "ดูใบขอซื้อและ Supplier PO", sub: "Procurement", href: "/procurement/", icon: <Truck />, kind: "procurement" },
-      { id: "a-ai", group: "คำสั่งด่วน", label: "ถาม AI ผู้ช่วย (จำลอง)", sub: "สรุปยอดขาย ลูกหนี้ License ใกล้หมด", run: onAI, icon: <Sparkles /> },
+      { id: "a-ai", group: "คำสั่งด่วน", label: "ถาม AI ผู้ช่วย (จำลอง)", sub: "สรุปยอดขาย ลูกหนี้ License ใกล้หมด", run: onAI, icon: <MessageSquare /> },
     ].filter((a) => (!a.kind || canAccess(role, a.kind as never, "view")) && m(a.label, a.sub));
     const nav: Item[] = NAV.filter((n) => canAccess(role, n.module, "view") && m(n.label, n.th, n.group)).map((n) => {
       const Icon = n.icon;
@@ -62,9 +62,9 @@ export function CommandPalette({ open, onOpenChange, onAI }: { open: boolean; on
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-navy-950/50 backdrop-blur-[2px]" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-navy-950/50" />
         <DialogPrimitive.Content
-          className="lcs-in fixed left-1/2 top-[12vh] z-[61] w-[calc(100%-1.5rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/10 bg-white shadow-[0_32px_80px_-24px_rgba(7,14,34,0.6)] focus:outline-none"
+          className="lcs-in fixed left-1/2 top-[12vh] z-[61] w-[calc(100%-1.5rem)] max-w-[640px] -translate-x-1/2 overflow-hidden rounded-md border border-hairline bg-white shadow-[0_32px_80px_-24px_rgba(7,14,34,0.6)] focus:outline-none"
           data-testid="command-palette"
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
@@ -106,16 +106,16 @@ export function CommandPalette({ open, onOpenChange, onAI }: { open: boolean; on
                     data-idx={i}
                     onMouseEnter={() => setIdx(i)}
                     onClick={() => run(it)}
-                    className={cn("flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left", i === idx ? "bg-navy-900 text-white" : "text-ink")}
+                    className={cn("flex w-full cursor-pointer items-center gap-3 rounded-md px-2.5 py-2 text-left", i === idx ? "bg-paper-2 text-ink" : "text-ink")}
                   >
-                    <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-md [&_svg]:size-3.5", i === idx ? "bg-white/10 text-teal-200" : "bg-paper-2 text-slate-500")}>
+                    <span className={cn("flex w-8 shrink-0 justify-center [&_svg]:size-4", i === idx ? "text-slate-600" : "text-slate-400")}>
                       {it.icon ?? <span className="num text-[9px] font-semibold">{(it.kind ?? "").slice(0, 3)}</span>}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={cn("block truncate text-[13.5px] font-medium", it.group === "ผลการค้นหา" && "num")}>{it.label}</span>
-                      {it.sub && <span className={cn("block truncate text-[11.5px]", i === idx ? "text-slate-300" : "text-slate-500")}>{it.kind ? `${it.kind} · ${it.sub}` : it.sub}</span>}
+                      {it.sub && <span className={cn("block truncate text-[11.5px]", "text-slate-500")}>{it.kind ? `${it.kind} · ${it.sub}` : it.sub}</span>}
                     </span>
-                    {i === idx ? <CornerDownLeft className="size-3.5 text-teal-200" /> : <ArrowRight className="size-3.5 text-slate-300" />}
+                    {i === idx ? <CornerDownLeft className="size-3.5 text-slate-500" /> : <ArrowRight className="size-3.5 text-slate-300" />}
                   </button>
                 </React.Fragment>
               );

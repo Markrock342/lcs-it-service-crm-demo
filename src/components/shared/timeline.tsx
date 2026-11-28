@@ -9,7 +9,7 @@ import { cn, fmtDateTime } from "@/lib/utils";
 import { useLookup } from "./hooks";
 
 const ICON: Record<ActivityKind, typeof Phone> = { CALL: Phone, MEETING: Users, EMAIL: Mail, NOTE: MessageSquareText, SYSTEM: Settings2 };
-const COLOR: Record<ActivityKind, string> = { CALL: "bg-blue-50 text-blue-600", MEETING: "bg-indigo-50 text-indigo-600", EMAIL: "bg-cyan-50 text-cyan-700", NOTE: "bg-slate-100 text-slate-600", SYSTEM: "bg-emerald-50 text-emerald-700" };
+const COLOR: Record<ActivityKind, string> = { CALL: "text-slate-500", MEETING: "text-slate-500", EMAIL: "text-slate-500", NOTE: "text-slate-500", SYSTEM: "text-slate-400" };
 
 export function ActivityTimeline({ items, limit, showCompany }: { items: Activity[]; limit?: number; showCompany?: boolean }) {
   const L = useLookup();
@@ -21,7 +21,7 @@ export function ActivityTimeline({ items, limit, showCompany }: { items: Activit
         const I = ICON[a.kind];
         return (
           <li key={a.id} className="flex gap-2.5">
-            <span className={cn("mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full", COLOR[a.kind])}>
+            <span className={cn("mt-0.5 shrink-0", COLOR[a.kind])}>
               <I className="size-3.5" />
             </span>
             <div className="min-w-0 text-sm">

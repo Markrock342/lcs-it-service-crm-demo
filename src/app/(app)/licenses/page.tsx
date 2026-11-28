@@ -72,7 +72,7 @@ function Inner() {
   };
   const keyCell = (l: License) => (revealed[l.id] ? <span className="font-mono text-[11px]">{revealed[l.id]}</span> : <span className="font-mono text-[11px] text-slate-500">•••••-•••••-•••••</span>);
   const cols: ColumnDef<License, any>[] = [
-    { accessorKey: "no", header: "เลขที่", cell: ({ getValue }) => <span className="font-medium text-blue-700">{getValue() as string}</span> },
+    { accessorKey: "no", header: "เลขที่", cell: ({ getValue }) => <span className="docno font-medium text-blue-700">{getValue() as string}</span> },
     { id: "cust", header: "ลูกค้า", accessorFn: (l) => L.coName(l.customerId), cell: ({ row }) => <EntityLink href={companyHref(row.original.customerId)} className="block min-w-[180px] font-normal">{L.coName(row.original.customerId)}</EntityLink> },
     { id: "prod", header: "Software", accessorFn: (l) => L.product.get(l.productId)?.name, cell: ({ row }) => <div className="min-w-[200px] text-xs"><div>{L.product.get(row.original.productId)?.name}</div><div className="text-slate-500">{row.original.licenseType}</div></div> },
     { accessorKey: "seats", header: "Seats", meta: { align: "right" } },
@@ -103,7 +103,7 @@ function Inner() {
               <XAxis dataKey="label" {...AXIS} />
               <YAxis {...AXIS} tickFormatter={(v) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : v)} />
               <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v, _n, p) => [`${fmtTHB(Number(v))} (${(p.payload as { n: number }).n} รายการ)`, "มูลค่าต่ออายุ"]} />
-              <Bar dataKey="value" fill={SERIES[2]} radius={[3, 3, 0, 0]} />
+              <Bar dataKey="value" fill={SERIES[0]} radius={0} />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>
@@ -136,7 +136,7 @@ function Inner() {
               {s.renewalDealId && <Stat label="โอกาสต่ออายุ" value={<EntityLink href={dealHref(s.renewalDealId)}>{s.renewalDealId}</EntityLink>} />}
             </div>
             <div className="rounded-md border border-slate-200 p-3">
-              <div className="text-[11px] font-medium uppercase text-slate-500">License Key</div>
+              <div className="text-[11px] font-medium text-slate-500">License Key</div>
               <div className="mt-1 flex items-center justify-between gap-2">
                 <span data-testid="license-key">{keyCell(s)}</span>
                 {canKey ? (

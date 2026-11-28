@@ -74,7 +74,7 @@ export function CrmDashboard() {
             <XAxis dataKey="name" {...AXIS} />
             <YAxis tickFormatter={short} {...AXIS} />
             <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#f1f5f9" }} formatter={(v, _n, p) => [`${fmtTHB(Number(v))} · ${(p.payload as { count: number }).count} ดีล`, (p.payload as { label: string }).label]} labelFormatter={() => ""} />
-            <Bar dataKey="value" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={48} />
+            <Bar dataKey="value" fill={SERIES[0]} radius={0} maxBarSize={48} />
           </BarChart>
         </ChartCard>
         <ChartCard title="ยอดปิดการขายรายเดือน" description="มูลค่าดีลที่ปิดการขายได้ ย้อนหลัง 6 เดือน (บาท)">
@@ -83,7 +83,7 @@ export function CrmDashboard() {
             <XAxis dataKey="label" {...AXIS} />
             <YAxis tickFormatter={short} {...AXIS} />
             <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#f1f5f9" }} formatter={(v, _n, p) => [`${fmtTHB(Number(v))} · ${(p.payload as { count: number }).count} ดีล`, "ยอดปิดการขาย"]} />
-            <Bar dataKey="value" fill={SERIES[2]} radius={[4, 4, 0, 0]} maxBarSize={40} />
+            <Bar dataKey="value" fill={SERIES[0]} radius={0} maxBarSize={40} />
           </BarChart>
         </ChartCard>
         <ChartCard title="รายได้ตามประเภทบริการ" description="มูลค่าดีลที่ปิดการขายได้ แยกตามบริการ (บาท)">
@@ -106,8 +106,8 @@ export function CrmDashboard() {
             <YAxis allowDecimals={false} {...AXIS} />
             <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "#f1f5f9" }} formatter={(v, n) => [`${v} รายการ`, n === "opened" ? "เปิดใหม่" : "แก้ไขเสร็จ"]} />
             <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11 }} formatter={(v) => (v === "opened" ? "เปิดใหม่" : "แก้ไขเสร็จ")} />
-            <Bar dataKey="opened" fill={SERIES[0]} radius={[4, 4, 0, 0]} maxBarSize={22} />
-            <Bar dataKey="resolved" fill={SERIES[1]} radius={[4, 4, 0, 0]} maxBarSize={22} />
+            <Bar dataKey="opened" fill={SERIES[0]} radius={0} maxBarSize={22} />
+            <Bar dataKey="resolved" fill={SERIES[1]} radius={0} maxBarSize={22} />
           </BarChart>
         </ChartCard>
       </div>
@@ -131,16 +131,14 @@ function ChartCard({ title, description, children, action }: { title: string; de
   );
 }
 
-function ActionList({ title, count, children, empty, tone }: { title: string; count: number; children: React.ReactNode; empty: string; tone: "red" | "amber" | "orange" | "blue" }) {
-  const c = { red: "bg-red-500", amber: "bg-amber-500", orange: "bg-orange-500", blue: "bg-blue-500" }[tone];
+function ActionList({ title, count, children, empty }: { title: string; count: number; children: React.ReactNode; empty: string; tone: "red" | "amber" | "orange" | "blue" }) {
   return (
     <div className="p-3">
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-          <span className={`size-2 shrink-0 rounded-full ${c}`} />
           {title}
         </span>
-        <span className="rounded bg-slate-100 px-1.5 text-xs font-semibold tabular-nums text-slate-700">{count}</span>
+        <span className="text-xs tabular-nums text-slate-500">{count}</span>
       </div>
       {count === 0 ? <div className="py-3 text-xs text-slate-400">{empty}</div> : <div className="space-y-0.5">{children}</div>}
     </div>

@@ -96,7 +96,7 @@ function Inner() {
     <div>
       <PageHeader
         title="Procurement"
-        description="ใบขอซื้อ → เปรียบเทียบผู้ขาย → Supplier PO (ใบสั่งซื้อที่บริษัทออกถึงผู้ขาย) → รับสินค้า → ตั้งเจ้าหนี้ → จ่ายชำระ"
+        description="ใบขอซื้อ การเปรียบเทียบผู้ขาย Supplier PO (ใบสั่งซื้อที่บริษัทออกถึงผู้ขาย) การรับสินค้า การตั้งเจ้าหนี้ และการจ่ายชำระ"
         actions={access("procurement", "edit") && <Button onClick={() => setPrOpen(true)}><Plus /> สร้างใบขอซื้อ</Button>}
       />
       <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-5">

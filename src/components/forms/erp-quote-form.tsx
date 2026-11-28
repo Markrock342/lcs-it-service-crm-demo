@@ -164,7 +164,7 @@ export function QuotationDialog({ open, onOpenChange, dealId, companyId, quotati
 
         <div className="mt-3 overflow-x-auto rounded-md border border-slate-200">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+            <thead className="bg-slate-50 text-[11px] text-slate-500">
               <tr>
                 <th className="px-3 py-2 text-left">รายการ</th>
                 <th className="w-20 px-2 py-2 text-right">จำนวน</th>

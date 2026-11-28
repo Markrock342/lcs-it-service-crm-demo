@@ -64,7 +64,7 @@ function DealView() {
         <span>/</span>
         <span className="text-slate-800">{deal.id}</span>
       </div>
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold text-slate-900">{deal.title}</h1>
@@ -148,7 +148,7 @@ function DealView() {
           <Stat label="มูลค่า" value={fmtTHB(deal.value)} />
           <Stat label="ประเภทบริการ" value={CATEGORY[deal.category].label} />
           <div>
-            <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">โอกาสปิดการขาย</div>
+            <div className="text-[11px] font-medium text-slate-500">โอกาสปิดการขาย</div>
             <Progress value={deal.probability} showLabel className="mt-1.5" />
           </div>
           <Stat label="คาดว่าจะปิด" value={fmtDate(deal.expectedClose)} />

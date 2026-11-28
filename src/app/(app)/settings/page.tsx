@@ -126,7 +126,7 @@ export default function SettingsPage() {
               {list("departments")}
             </CardContent>
           </Card>
-          <p className="mt-2 text-xs text-slate-500">แก้ไข 1 รายการต่อบรรทัด แล้วกดบันทึกการตั้งค่า · สินค้าและผู้ขายจัดการได้ที่ Inventory → Product Master และ Procurement → ผู้ขาย · ลูกค้าที่เมนู Customers</p>
+          <p className="mt-2 text-xs text-slate-500">แก้ไข 1 รายการต่อบรรทัด แล้วกดบันทึกการตั้งค่า · สินค้าและผู้ขายจัดการได้ที่ เมนู Inventory แท็บ Product Master และเมนู Procurement แท็บผู้ขาย · ลูกค้าที่เมนู Customers</p>
         </TabsContent>
         <TabsContent value="org">
           <div className="grid gap-4 lg:grid-cols-2">

@@ -41,7 +41,7 @@ export function Tooltip({ content, children, side = "top" }: { content: React.Re
 export function EmptyState({ title = "ไม่พบข้อมูล", description, icon, action, className }: { title?: string; description?: string; icon?: React.ReactNode; action?: React.ReactNode; className?: string }) {
   return (
     <div className={cn("flex flex-col items-center justify-center px-4 py-10 text-center", className)}>
-      <div className="mb-3 flex size-10 items-center justify-center rounded-full bg-slate-100 text-slate-400">{icon ?? <Inbox className="size-5" />}</div>
+      <div className="mb-2 text-slate-300 [&_svg]:size-5">{icon ?? <Inbox />}</div>
       <p className="text-sm font-medium text-slate-700">{title}</p>
       {description && <p className="mt-1 max-w-sm text-xs text-slate-500">{description}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -56,7 +56,7 @@ export function Skeleton({ className }: { className?: string }) {
 export function Stat({ label, value, sub, className }: { label: string; value: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>
-      <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">{label}</div>
+      <div className="text-[11px] font-medium text-slate-500">{label}</div>
       <div className="mt-0.5 truncate text-sm font-semibold text-slate-900">{value}</div>
       {sub && <div className="text-[11px] text-slate-500">{sub}</div>}
     </div>

@@ -120,7 +120,7 @@ function Inner() {
   const cash = cashFlow(data);
   return (
     <div>
-      <PageHeader title="Invoice & Finance" description="ใบส่งของ → ใบแจ้งหนี้/ใบกำกับภาษี → รับชำระ (บางส่วนได้) · ลูกหนี้ เจ้าหนี้ และอายุหนี้" />
+      <PageHeader title="Invoice & Finance" description="ใบส่งของ ใบแจ้งหนี้/ใบกำกับภาษี การรับชำระ (รับบางส่วนได้) ลูกหนี้ เจ้าหนี้ และอายุหนี้" />
       <DemoNote className="mb-4">โมดูลการเงินเชิงปฏิบัติการสำหรับ Demo — ไม่ใช่ระบบบัญชีตามกฎหมาย รูปแบบใบกำกับภาษี VAT และภาษีหัก ณ ที่จ่าย ต้องยืนยันกับผู้ทำบัญชีและเอกสารจริงของบริษัทก่อนใช้งาน</DemoNote>
       <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-5">
         <KpiCard label="ลูกหนี้คงค้าง (AR)" value={showFin ? fmtMoneyShort(ar) : "—"} sub={`${openInv.length} ใบ`} tone="blue" onClick={() => setTab("aging")} />
@@ -172,9 +172,9 @@ function Inner() {
                     <YAxis {...AXIS} tickFormatter={(v) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)}K` : v)} />
                     <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v, n) => [fmtTHB(Number(v)), n === "cashIn" ? "รับเงิน" : n === "cashOut" ? "จ่ายเงิน" : "สุทธิ"]} />
                     <Legend iconType="square" iconSize={9} wrapperStyle={{ fontSize: 11 }} formatter={(v) => (v === "cashIn" ? "รับเงิน" : v === "cashOut" ? "จ่ายเงิน" : "สุทธิ")} />
-                    <Bar dataKey="cashIn" fill={SERIES[0]} radius={[3, 3, 0, 0]} maxBarSize={20} />
-                    <Bar dataKey="cashOut" fill={SERIES[1]} radius={[3, 3, 0, 0]} maxBarSize={20} />
-                    <Line dataKey="net" stroke={SERIES[2]} strokeWidth={2} dot={false} />
+                    <Bar dataKey="cashIn" fill={SERIES[0]} radius={0} maxBarSize={20} />
+                    <Bar dataKey="cashOut" fill={SERIES[2]} radius={0} maxBarSize={20} />
+                    <Line dataKey="net" stroke={SERIES[1]} strokeWidth={2} dot={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               ) : (
@@ -188,7 +188,7 @@ function Inner() {
             <CardHeader title="อายุลูกหนี้แยกตามลูกค้า (Receivable Aging)" description="นับจากวันครบกำหนดชำระ" />
             <CardContent className="overflow-x-auto p-0">
               <table className="w-full min-w-[760px] text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+                <thead className="bg-slate-50 text-[11px] text-slate-500">
                   <tr>
                     <th className="px-3 py-2 text-left">ลูกค้า</th>
                     {AGING_BUCKETS.map((b) => <th key={b} className="px-3 py-2 text-right">{b}</th>)}

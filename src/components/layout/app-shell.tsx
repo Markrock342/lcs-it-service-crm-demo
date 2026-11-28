@@ -18,7 +18,7 @@ import {
   Search,
   Settings2,
   ShieldAlert,
-  Sparkles,
+  MessageSquare,
   Truck,
   UserCog,
   Wallet,
@@ -137,8 +137,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         key={n.href}
         href={n.href}
         className={cn(
-          "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px]",
-          onDark ? (active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white") : active ? "bg-white text-ink shadow-[var(--shadow-1)] ring-1 ring-hairline" : "text-slate-600 hover:bg-white/70 hover:text-ink",
+          "group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px]",
+          onDark ? (active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white") : active ? "bg-white text-ink ring-1 ring-hairline" : "text-slate-600 hover:bg-white/70 hover:text-ink",
         )}
       >
         {active && <span className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-blue-500" />}
@@ -158,7 +158,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* ---------- Desktop: icon rail + contextual sub-navigation ---------- */}
         <aside className="fixed inset-y-0 left-0 z-30 hidden md:flex print:hidden">
           <div className="flex w-16 flex-col items-center bg-navy-900 py-3">
-            <Link href={HOME_BY_ROLE[session.role]} className="mb-4 flex size-10 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#12998d,#0b7d74)] text-[11px] font-bold tracking-wider text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]" title="AMPORN ERP & CRM">
+            <Link href={HOME_BY_ROLE[session.role]} className="mb-4 flex size-10 items-center justify-center rounded-[4px] bg-white text-[11px] font-bold text-navy-900" title="AMPORN ERP & CRM">
               AIS
             </Link>
             <nav className="flex flex-1 flex-col items-center gap-1">
@@ -171,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     key={g.key}
                     href={first.href}
                     onClick={() => !subnav && setSubnav(true)}
-                    className={cn("relative flex w-14 flex-col items-center gap-0.5 rounded-xl py-2 text-[10px] font-medium", active ? "bg-white/10 text-white" : "text-slate-400 hover:bg-white/5 hover:text-white")}
+                    className={cn("relative flex w-14 flex-col items-center gap-0.5 rounded-md py-2 text-[10px] font-medium", active ? "bg-white/10 text-white" : "text-slate-400 hover:bg-white/5 hover:text-white")}
                     data-rail-group={g.key}
                   >
                     {active && <span className="absolute left-[-4px] top-2 bottom-2 w-[3px] rounded-r bg-teal-400" />}
@@ -184,7 +184,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
             <button
               onClick={() => setSubnav(!subnav)}
-              className="mt-2 flex size-9 cursor-pointer items-center justify-center rounded-lg text-slate-400 hover:bg-white/5 hover:text-white"
+              className="mt-2 flex size-9 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-white/5 hover:text-white"
               aria-label={subnav ? "ซ่อนเมนูย่อย" : "แสดงเมนูย่อย"}
               title={subnav ? "ซ่อนเมนูย่อย" : "แสดงเมนูย่อย"}
             >
@@ -213,18 +213,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className={cn("flex min-w-0 flex-1 flex-col pb-16 md:pb-0 print:pl-0", subnav ? "md:pl-[284px]" : "md:pl-16")}>
           {/* ---------- Top bar ---------- */}
-          <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-hairline bg-paper/85 px-3 backdrop-blur-md sm:px-5 print:hidden">
+          <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-hairline bg-paper px-3 sm:px-5 print:hidden">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-navy-900 text-[10px] font-bold text-white md:hidden">AIS</span>
-              <div className="hidden min-w-0 items-center gap-2 rounded-lg border border-hairline bg-white px-2.5 py-1.5 shadow-[var(--shadow-1)] lg:flex" title="Workspace">
+              <span className="flex size-8 items-center justify-center rounded-md bg-navy-900 text-[10px] font-bold text-white md:hidden">AIS</span>
+              <div className="hidden min-w-0 items-center gap-2 rounded-md border border-hairline bg-white px-2.5 py-1.5 lg:flex" title="Workspace">
                 <Building2 className="size-3.5 text-slate-400" />
                 <span className="truncate text-[12px] font-medium text-ink">Amporn Inter Systems</span>
-                <span className="rounded bg-amber-100 px-1.5 py-px text-[9.5px] font-bold tracking-wide text-amber-800">DEMO</span>
+                <span className="text-[11px] text-slate-500">(Demo)</span>
               </div>
             </div>
             <button
               onClick={() => setCmdOpen(true)}
-              className="group ml-1 flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border border-hairline bg-white px-3 text-left text-[13px] text-slate-400 shadow-[inset_0_1px_1px_rgba(11,21,48,0.04)] hover:border-slate-300 md:max-w-md"
+              className="group ml-1 flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border border-hairline bg-white px-3 text-left text-[13px] text-slate-400 hover:border-slate-300 md:max-w-md"
               data-testid="command-trigger"
             >
               <Search className="size-4 shrink-0" />
@@ -234,14 +234,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
             </button>
             <div className="ml-auto flex items-center gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setAiOpen(true)} data-testid="ai-button" className="text-indigo-700 hover:bg-indigo-50">
-                <Sparkles className="text-indigo-500" />
+              <Button variant="ghost" size="sm" onClick={() => setAiOpen(true)} data-testid="ai-button">
+                <MessageSquare />
                 <span className="hidden lg:inline">{t("AI ผู้ช่วย")}</span>
               </Button>
               <Notifications />
               <button
                 onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}
-                className="hidden size-9 cursor-pointer items-center justify-center rounded-lg text-slate-500 hover:bg-paper-2 hover:text-ink sm:flex"
+                className="hidden size-9 cursor-pointer items-center justify-center rounded-md text-slate-500 hover:bg-paper-2 hover:text-ink sm:flex"
                 aria-label="ความหนาแน่นของตาราง"
                 title={density === "compact" ? "มุมมองตาราง: กระชับ (คลิกเพื่อเปลี่ยนเป็นปกติ)" : "มุมมองตาราง: ปกติ (คลิกเพื่อเปลี่ยนเป็นกระชับ)"}
                 data-testid="density-toggle"
@@ -257,7 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="ml-1 flex cursor-pointer items-center gap-2 rounded-lg py-1 pl-1 pr-1.5 hover:bg-paper-2" data-testid="user-menu">
+                  <button className="ml-1 flex cursor-pointer items-center gap-2 rounded-md py-1 pl-1 pr-1.5 hover:bg-paper-2" data-testid="user-menu">
                     <div className="flex size-8 items-center justify-center rounded-full bg-navy-900 text-[11px] font-semibold text-white ring-2 ring-white">{user?.nickname.slice(0, 2)}</div>
                     <div className="hidden text-left leading-tight xl:block">
                       <div className="max-w-[140px] truncate text-[12px] font-semibold text-ink">{user?.name}</div>
@@ -299,7 +299,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {allowed ? (
               children
             ) : (
-              <div className="mx-auto mt-16 max-w-md rounded-xl border border-hairline bg-white p-6 text-center shadow-[var(--shadow-1)]">
+              <div className="mx-auto mt-16 max-w-md rounded-md border border-hairline bg-white p-6 text-center">
                 <ShieldAlert className="mx-auto size-8 text-amber-500" />
                 <h2 className="mt-3 text-base font-semibold text-ink">{t("ไม่มีสิทธิ์เข้าถึงโมดูลนี้")}</h2>
                 <p className="mt-1 text-sm text-slate-500">บทบาท {ROLE_LABEL[session.role]} ไม่ได้รับสิทธิ์ให้เข้าถึงหน้านี้ แต่ละแผนกเห็นเฉพาะข้อมูลที่จำเป็นต่องาน</p>
@@ -370,10 +370,10 @@ function ShellSkeleton() {
         <Skeleton className="mt-3 h-7 w-72" />
         <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-xl" />
+            <Skeleton key={i} className="h-24 rounded-md" />
           ))}
         </div>
-        <Skeleton className="mt-4 h-72 rounded-xl" />
+        <Skeleton className="mt-4 h-72 rounded-md" />
       </div>
     </div>
   );
