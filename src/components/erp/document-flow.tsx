@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { FileText } from "lucide-react";
 import { useData } from "@/store/crm-store";
 import { buildFlow } from "@/services/docflow";
 import type { DocType } from "@/lib/types";
@@ -15,21 +16,22 @@ export function DocumentFlow({ type, id, currentId, compact }: { type: DocType |
   const stages = buildFlow(data, type, id);
   const withDocs = stages.filter((s) => s.docs.length);
   return (
-    <section className="rounded-[4px] border border-hairline bg-white" data-testid="document-flow">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline px-3 py-1.5">
-        <div className="text-[12.5px] font-medium text-ink">เอกสารที่เกี่ยวข้อง</div>
-        <div className="text-[11.5px] text-slate-500">
-          {withDocs.length} จาก {stages.length} ขั้นตอน{!compact && " · คลิกเลขที่เอกสารเพื่อเปิด"}
-        </div>
+    <section className="print:hidden" data-testid="document-flow">
+      <div className="mb-1 flex flex-wrap items-baseline justify-end gap-2 text-[11.5px] text-slate-500">
+        <span className="mr-auto text-[12.5px] font-medium text-[#374151]">เอกสารที่เกี่ยวข้อง</span>
+        {withDocs.length} จาก {stages.length} ขั้นตอน{!compact && " · คลิกเลขที่เอกสารเพื่อเปิด"}
       </div>
-      <div className="flex flex-wrap">
+      <div className="flex flex-wrap justify-end gap-1.5">
         {withDocs.map((s) => (
-          <div key={s.key} className={cn("min-w-[132px] border-r border-b border-hairline px-3 py-2 last:border-r-0", compact && "min-w-[112px]")} data-smart={s.key}>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-[15px] font-semibold tabular-nums text-ink">{s.docs.length}</span>
-              <span className="text-[12px] text-slate-600">{s.label}</span>
+          <div key={s.key} className={cn("min-w-[150px] rounded-[3px] border border-hairline bg-white px-3 py-1.5 hover:bg-[#f9fafb]", compact && "min-w-[120px]")} data-smart={s.key}>
+            <div className="flex items-center gap-2">
+              <FileText className="size-5 shrink-0 text-[#714b67]" strokeWidth={1.6} />
+              <div className="leading-tight">
+                <div className="text-[14px] font-semibold tabular-nums text-[#017e84]">{s.docs.length}</div>
+                <div className="text-[12px] text-[#374151]">{s.label}</div>
+              </div>
             </div>
-            <div className="mt-0.5 space-y-0.5">
+            <div className="mt-1 space-y-0.5 border-t border-hairline/70 pt-1">
               {s.docs.map((d) => {
                 const cur = d.id === currentId;
                 return (

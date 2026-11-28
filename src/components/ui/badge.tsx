@@ -4,14 +4,15 @@ import type { Tone } from "@/lib/constants";
 
 const TONES: Record<Tone, string> = {
   slate: "bg-slate-100 text-slate-700",
-  blue: "bg-blue-50 text-blue-700",
-  amber: "bg-amber-50 text-amber-800",
-  green: "bg-emerald-50 text-emerald-700",
-  red: "bg-red-50 text-red-700",
+  blue: "bg-[#e0f2f3] text-[#016569]",
+  amber: "bg-[#fdf1d6] text-[#8a5d00]",
+  green: "bg-[#e3f2e6] text-[#1e7e34]",
+  red: "bg-[#f9e2e4] text-[#a8323d]",
   violet: "bg-indigo-50 text-indigo-700",
   cyan: "bg-cyan-50 text-cyan-800",
   orange: "bg-orange-50 text-orange-700",
 };
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const DOTS: Record<Tone, string> = {
   slate: "bg-slate-400",
   blue: "bg-blue-500",
@@ -25,8 +26,8 @@ const DOTS: Record<Tone, string> = {
 
 export function Badge({ tone = "slate", children, className, dot }: { tone?: Tone; children: React.ReactNode; className?: string; dot?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-[3px] px-1.5 py-px text-[11.5px] font-medium", TONES[tone], className)}>
-      {dot && <span className={cn("size-1.5 rounded-full", DOTS[tone])} />}
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-px text-[11.5px] font-medium", TONES[tone], className)}>
+      {dot && null}
       {children}
     </span>
   );

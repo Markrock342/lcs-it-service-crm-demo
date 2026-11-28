@@ -40,6 +40,7 @@ export function DataTable<T>({
   groupBy?: { label: string; get: (row: T) => string };
 }) {
   const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>({});
+  const [sel, setSel] = React.useState<Set<string>>(new Set());
   const [sorting, setSorting] = React.useState<SortingState>(initialSort ?? []);
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize });
   const table = useReactTable({
@@ -57,7 +58,33 @@ export function DataTable<T>({
   const len = data.length;
   React.useEffect(() => {
     setPagination((p) => ({ ...p, pageIndex: 0 }));
+    setSel(new Set());
   }, [len]);
+  const toggleSel = (id: string) => setSel((s0) => {
+    const n = new Set(s0);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    return n;
+  });
+  const pageIds = table.getRowModel().rows.map((r) => r.id);
+  const allOnPage = pageIds.length > 0 && pageIds.every((id) => sel.has(id));
+  const exportSel = () => {
+    const rows = table.getCoreRowModel().rows.filter((r) => sel.has(r.id));
+    const cols = table.getVisibleLeafColumns();
+    const head = cols.map((c) => (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id));
+    const body = rows.map((r) => r.getVisibleCells().map((c) => {
+      const v = c.getValue();
+      return v == null ? "" : typeof v === "object" ? "" : String(v);
+    }));
+    const csv = "\uFEFF" + [head, ...body].map((r) => r.map((x) => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "export.csv";
+    a.click();
+  };
+  const cb = (checked: boolean, onChange: () => void, label: string) => (
+    <input type="checkbox" checked={checked} onChange={onChange} onClick={(e) => e.stopPropagation()} aria-label={label} className="size-[15px] cursor-pointer accent-[#714b67] align-middle" />
+  );
 
   const total = data.length;
   const { pageIndex, pageSize: ps } = table.getState().pagination;
@@ -95,16 +122,24 @@ export function DataTable<T>({
         </div>
       ) : (
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-sm">
+        {sel.size > 0 && (
+          <div className="flex items-center gap-3 border-b border-hairline bg-[#f6f1f5] px-3 py-1.5 text-[13px]" data-testid="selection-bar">
+            <span className="font-semibold text-[#714b67]">เลือก {sel.size} รายการ</span>
+            <button onClick={exportSel} className="cursor-pointer rounded-[3px] bg-[#e7e9ed] px-2 py-0.5 text-[12.5px] text-[#1f2937] hover:bg-[#d8dadd]">Export</button>
+            <button onClick={() => setSel(new Set())} className="cursor-pointer text-[12.5px] text-[#017e84] hover:underline">ยกเลิกการเลือก</button>
+          </div>
+        )}
+        <table className="w-full border-collapse text-[13.5px]">
           <thead>
             {table.getHeaderGroups().map((hg) => (
-              <tr key={hg.id} className="border-b border-hairline bg-paper/70">
+              <tr key={hg.id} className="border-b-2 border-hairline bg-white">
+                <th className="w-8 px-3 py-2">{cb(allOnPage, () => setSel((s0) => { const n = new Set(s0); if (allOnPage) pageIds.forEach((i) => n.delete(i)); else pageIds.forEach((i) => n.add(i)); return n; }), "เลือกทั้งหมด")}</th>
                 {hg.headers.map((h) => {
                   const can = h.column.getCanSort();
                   const dir = h.column.getIsSorted();
                   const meta = h.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
                   return (
-                    <th key={h.id} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold text-slate-500", meta?.align === "right" && "text-right", meta?.align === "center" && "text-center", meta?.className)}>
+                    <th key={h.id} className={cn("whitespace-nowrap px-3 py-2 text-left text-[13px] font-semibold text-[#374151]", meta?.align === "right" && "text-right", meta?.align === "center" && "text-center", meta?.className)}>
                       {h.isPlaceholder ? null : can ? (
                         <button type="button" onClick={h.column.getToggleSortingHandler()} className={cn("inline-flex cursor-pointer items-center gap-1 hover:text-slate-800", meta?.align === "right" && "flex-row-reverse")}>
                           {flexRender(h.column.columnDef.header, h.getContext())}
@@ -133,7 +168,8 @@ export function DataTable<T>({
                   const open = openGroups[k] ?? false;
                   return (
                     <React.Fragment key={"g-" + k}>
-                      <tr className="cursor-pointer border-b border-hairline bg-paper-2/60 hover:bg-paper-2" onClick={() => setOpenGroups((o) => ({ ...o, [k]: !open }))} data-group={k}>
+                      <tr className="cursor-pointer border-b border-hairline bg-[#f1f1f2] hover:bg-[#e7e9ed]" onClick={() => setOpenGroups((o) => ({ ...o, [k]: !open }))} data-group={k}>
+                        <td className="w-8 px-3" />
                         {cols.map((c, ci) => {
                           const meta = c.columnDef.meta as { align?: string; sum?: (r: T) => number; fmt?: (n: number) => string } | undefined;
                           if (ci === 0)
@@ -156,11 +192,12 @@ export function DataTable<T>({
                       </tr>
                       {open &&
                         rows.map((row) => (
-                          <tr key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined} className={cn("border-b border-hairline/60", onRowClick && "cursor-pointer hover:bg-blue-50/50", rowClassName?.(row.original))}>
+                          <tr key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined} className={cn("border-b border-hairline/60", onRowClick && "cursor-pointer hover:bg-[#f1f1f2]", sel.has(row.id) && "bg-[#f6f1f5]", rowClassName?.(row.original))}>
+                            <td className="w-8 px-3">{cb(sel.has(row.id), () => toggleSel(row.id), "เลือกแถว")}</td>
                             {row.getVisibleCells().map((cell) => {
                               const meta = cell.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
                               return (
-                                <td key={cell.id} className={cn("px-3 align-middle text-slate-700", dense ? "py-1.5" : "py-2.5", meta?.align === "right" && "text-right tabular-nums", meta?.align === "center" && "text-center", meta?.className)}>
+                                <td key={cell.id} className={cn("px-3 align-middle text-slate-700", dense ? "py-1" : "py-2", meta?.align === "right" && "text-right tabular-nums", meta?.align === "center" && "text-center", meta?.className)}>
                                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                 </td>
                               );
@@ -175,12 +212,13 @@ export function DataTable<T>({
               <tr
                 key={row.id}
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                className={cn("border-b border-hairline/60 transition-colors last:border-0", onRowClick && "group/row cursor-pointer hover:bg-blue-50/50 [&>td:first-child]:shadow-[inset_2px_0_0_transparent] hover:[&>td:first-child]:shadow-[inset_2px_0_0_var(--color-blue-500)]", rowClassName?.(row.original))}
+                className={cn("border-b border-hairline/60 transition-colors last:border-0", onRowClick && "cursor-pointer hover:bg-[#f1f1f2]", sel.has(row.id) && "bg-[#f6f1f5]", rowClassName?.(row.original))}
               >
+                <td className="w-8 px-3">{cb(sel.has(row.id), () => toggleSel(row.id), "เลือกแถว")}</td>
                 {row.getVisibleCells().map((cell) => {
                   const meta = cell.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
                   return (
-                    <td key={cell.id} className={cn("px-3 align-middle text-slate-700", dense ? "py-1.5" : "py-2.5", meta?.align === "right" && "text-right tabular-nums", meta?.align === "center" && "text-center", meta?.className)}>
+                    <td key={cell.id} className={cn("px-3 align-middle text-slate-700", dense ? "py-1" : "py-2", meta?.align === "right" && "text-right tabular-nums", meta?.align === "center" && "text-center", meta?.className)}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </td>
                   );

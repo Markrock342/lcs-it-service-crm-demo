@@ -109,32 +109,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <TooltipProvider>
       <div className="flex min-h-screen flex-col">
         {/* ---------- Top navigation bar (app switcher + app menus) ---------- */}
-        <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-navy-950 bg-navy-900 px-2 text-slate-200 sm:px-3 print:hidden">
-          <Link href="/apps/" className="flex size-9 shrink-0 items-center justify-center rounded-[4px] hover:bg-white/10" title={L("แอปทั้งหมด", "All apps")} data-testid="apps-button" aria-label={L("แอปทั้งหมด", "All apps")}>
+        <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-hairline bg-white px-2 text-[#374151] sm:px-3 print:hidden">
+          <Link href="/apps/" className="flex size-9 shrink-0 items-center justify-center rounded-[4px] hover:bg-black/[0.05]" title={L("แอปทั้งหมด", "All apps")} data-testid="apps-button" aria-label={L("แอปทั้งหมด", "All apps")}>
             <Grip className="size-[18px]" />
           </Link>
-          <button className="flex size-9 items-center justify-center rounded-[4px] hover:bg-white/10 md:hidden" onClick={() => setMobileGroup(mobileGroup ? null : "menu")} aria-label="เมนู" data-testid="mobile-menu">
+          <button className="flex size-9 items-center justify-center rounded-[4px] hover:bg-black/[0.05] md:hidden" onClick={() => setMobileGroup(mobileGroup ? null : "menu")} aria-label="เมนู" data-testid="mobile-menu">
             <Menu className="size-[18px]" />
           </button>
-          <Link href={sections[0]?.items[0]?.href ?? "/apps/"} className="mr-2 truncate px-1.5 text-[14.5px] font-semibold text-white" data-testid="app-title">
+          <Link href={sections[0]?.items[0]?.href ?? "/apps/"} className="mr-2 truncate px-1.5 text-[15px] font-semibold text-ink" data-testid="app-title">
             {L(app.name, app.en)}
           </Link>
           <nav className="hidden min-w-0 items-center gap-0.5 md:flex" data-testid="app-nav" aria-label={L("เมนูแอป", "App menu")}>
             {sections.map((sec) =>
               sec.items.length === 1 && sections.length > 1 ? (
-                <Link key={sec.label} href={sec.items[0].href} className={cn("rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-white/10", isActive(sec.items[0].href) && "bg-white/15 text-white")}>
+                <Link key={sec.label} href={sec.items[0].href} className={cn("rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", isActive(sec.items[0].href) && "bg-black/[0.07] text-ink")}>
                   {L(sec.items[0].label, sec.items[0].en)}
                 </Link>
               ) : sections.length === 1 ? (
                 sec.items.map((it) => (
-                  <Link key={it.href} href={it.href} className={cn("rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-white/10", isActive(it.href) && "bg-white/15 text-white")}>
+                  <Link key={it.href} href={it.href} className={cn("rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", isActive(it.href) && "bg-black/[0.07] text-ink")}>
                     {L(it.label, it.en)}
                   </Link>
                 ))
               ) : (
                 <DropdownMenu key={sec.label}>
                   <DropdownMenuTrigger asChild>
-                    <button className={cn("flex cursor-pointer items-center gap-1 rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-white/10", sec.items.some((it) => isActive(it.href)) && "bg-white/15 text-white")}>
+                    <button className={cn("flex cursor-pointer items-center gap-1 rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", sec.items.some((it) => isActive(it.href)) && "bg-black/[0.07] text-ink")}>
                       {L(sec.label, sec.en)} <ChevronDown className="size-3.5 opacity-70" />
                     </button>
                   </DropdownMenuTrigger>
@@ -153,26 +153,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="ml-auto flex items-center gap-0.5">
             <button
               onClick={() => setCmdOpen(true)}
-              className="flex h-8 cursor-pointer items-center gap-2 rounded-[4px] px-2 text-[12.5px] text-slate-300 hover:bg-white/10 lg:w-64 lg:border lg:border-white/15 lg:bg-white/5"
+              className="flex h-8 cursor-pointer items-center gap-2 rounded-[4px] px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05] lg:w-64 lg:border lg:border-hairline lg:bg-paper"
               data-testid="command-trigger"
               aria-label={t("ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}
             >
               <Search className="size-4 shrink-0" />
               <span className="hidden truncate lg:inline">{t("ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}</span>
-              <span className="ml-auto hidden items-center gap-0.5 text-[10px] text-slate-400 lg:flex">
+              <span className="ml-auto hidden items-center gap-0.5 text-[10px] text-slate-500 lg:flex">
                 <Command className="size-3" />K
               </span>
             </button>
-            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2 text-[12.5px] text-slate-300 hover:bg-white/10" title={t("AI ผู้ช่วย")}>
+            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05]" title={t("AI ผู้ช่วย")}>
               <MessageSquare className="size-4" />
               <span className="hidden xl:inline">{t("AI ผู้ช่วย")}</span>
             </button>
-            <div className="[&_button]:text-slate-300 [&_button:hover]:bg-white/10">
+            <div className="[&_button]:text-slate-600 [&_button:hover]:bg-white/10">
               <Notifications />
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2 text-[12px] text-slate-300 hover:bg-white/10 sm:flex" data-testid="branch-switcher" title={L("สาขา", "Branch")}>
+                <button className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2 text-[12px] text-slate-600 hover:bg-black/[0.05] sm:flex" data-testid="branch-switcher" title={L("สาขา", "Branch")}>
                   <Building2 className="size-4" />
                   <span className="hidden max-w-[150px] truncate lg:inline">{branch ? branches.find((b) => b.id === branch)?.name : L("ทุกสาขา (รวม)", "All branches")}</span>
                 </button>
@@ -192,22 +192,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </DropdownMenu>
             <button
               onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}
-              className="hidden size-8 cursor-pointer items-center justify-center rounded-[4px] text-slate-300 hover:bg-white/10 sm:flex"
+              className="hidden size-8 cursor-pointer items-center justify-center rounded-[4px] text-slate-600 hover:bg-black/[0.05] sm:flex"
               aria-label="ความหนาแน่นของตาราง"
               title={density === "compact" ? "มุมมองตาราง: กระชับ (คลิกเพื่อเปลี่ยนเป็นปกติ)" : "มุมมองตาราง: ปกติ (คลิกเพื่อเปลี่ยนเป็นกระชับ)"}
               data-testid="density-toggle"
             >
               {density === "compact" ? <Rows4 className="size-4" /> : <Rows3 className="size-4" />}
             </button>
-            <button onClick={() => setLang(lang === "th" ? "en" : "th")} aria-label={t("ภาษา")} data-testid="lang-toggle" className="flex h-8 cursor-pointer items-center gap-1 rounded-[4px] px-2 text-slate-300 hover:bg-white/10">
+            <button onClick={() => setLang(lang === "th" ? "en" : "th")} aria-label={t("ภาษา")} data-testid="lang-toggle" className="flex h-8 cursor-pointer items-center gap-1 rounded-[4px] px-2 text-slate-600 hover:bg-black/[0.05]">
               <Languages className="size-4" /> <span className="num text-[11px]">{lang === "th" ? "EN" : "TH"}</span>
             </button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="ml-1 flex cursor-pointer items-center gap-2 rounded-[4px] py-1 pl-1 pr-1.5 hover:bg-white/10" data-testid="user-menu">
-                  <div className="flex size-7 items-center justify-center rounded-full bg-white text-[11px] font-semibold text-navy-900">{user?.nickname.slice(0, 2)}</div>
+                <button className="ml-1 flex cursor-pointer items-center gap-2 rounded-[4px] py-1 pl-1 pr-1.5 hover:bg-black/[0.05]" data-testid="user-menu">
+                  <div className="flex size-7 items-center justify-center rounded-[4px] bg-blue-600 text-[11px] font-semibold text-white">{user?.nickname.slice(0, 2)}</div>
                   <div className="hidden text-left leading-tight xl:block">
-                    <div className="max-w-[140px] truncate text-[12px] font-medium text-white">{user?.name}</div>
+                    <div className="max-w-[140px] truncate text-[12px] font-medium text-ink">{user?.name}</div>
                     <div className="text-[10.5px] text-slate-400">{ROLE_LABEL[session.role]}</div>
                   </div>
                 </button>
@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* ---------- Mobile: app menu sheet ---------- */}
         {mobileGroup && (
           <div className="fixed inset-0 z-40 md:hidden">
-            <div className="absolute inset-0 bg-navy-950/50" onClick={() => setMobileGroup(null)} />
+            <div className="absolute inset-0 bg-black/40" onClick={() => setMobileGroup(null)} />
             <div className="lcs-in absolute inset-x-0 top-12 max-h-[80vh] overflow-y-auto border-b border-hairline bg-white p-3 shadow-lg" data-testid="mobile-app-menu">
               <div className="mb-2 flex items-center justify-between px-1">
                 <div className="text-[13px] font-semibold text-ink">{L(app.name, app.en)}</div>
@@ -310,7 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function ShellSkeleton() {
   return (
     <div className="flex min-h-screen flex-col bg-paper">
-      <div className="h-12 bg-navy-900" />
+      <div className="h-12 border-b border-hairline bg-white" />
       <div className="flex-1 p-8">
         <Skeleton className="h-3 w-32" />
         <Skeleton className="mt-3 h-7 w-72" />

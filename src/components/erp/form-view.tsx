@@ -54,32 +54,32 @@ export function FormStatus({ type, id }: { type: FT; id: string }) {
           {idx + 1} / {list.length}
         </span>
         {prev ? (
-          <Link href={HREF[type](prev.id)} className="flex size-7 items-center justify-center rounded-[4px] border border-hairline bg-white hover:bg-paper-2" aria-label="ก่อนหน้า">
+          <Link href={HREF[type](prev.id)} className="flex size-7 items-center justify-center rounded-[3px] border border-transparent bg-[#e7e9ed] hover:bg-[#d8dadd]" aria-label="ก่อนหน้า">
             <ChevronLeft className="size-4" />
           </Link>
         ) : (
-          <span className="flex size-7 items-center justify-center rounded-[4px] border border-hairline bg-white opacity-40">
+          <span className="flex size-7 items-center justify-center rounded-[3px] bg-[#e7e9ed] opacity-40">
             <ChevronLeft className="size-4" />
           </span>
         )}
         {next ? (
-          <Link href={HREF[type](next.id)} className="flex size-7 items-center justify-center rounded-[4px] border border-hairline bg-white hover:bg-paper-2" aria-label="ถัดไป">
+          <Link href={HREF[type](next.id)} className="flex size-7 items-center justify-center rounded-[3px] border border-transparent bg-[#e7e9ed] hover:bg-[#d8dadd]" aria-label="ถัดไป">
             <ChevronRight className="size-4" />
           </Link>
         ) : (
-          <span className="flex size-7 items-center justify-center rounded-[4px] border border-hairline bg-white opacity-40">
+          <span className="flex size-7 items-center justify-center rounded-[3px] bg-[#e7e9ed] opacity-40">
             <ChevronRight className="size-4" />
           </span>
         )}
       </div>
-      <ol className="flex overflow-hidden rounded-[4px] border border-hairline bg-white text-[12.5px]" data-testid="statusbar">
+      <ol className="o-statusbar flex text-[12.5px]" data-testid="statusbar">
         {keys.map((k, i) => (
           // Stages are informational (status moves with the document actions), so they are
           // list items rather than buttons — keeps action buttons unambiguous for keyboard/AT users.
           <li
             key={k}
             onClick={() => i !== cur && toast.message(`สถานะ "${cfg.labels[k]?.label ?? k}" เปลี่ยนอัตโนมัติจากการทำรายการในเอกสาร`)}
-            className={cn("relative flex h-8 cursor-default items-center whitespace-nowrap border-l border-hairline px-3 first:border-l-0", i === cur ? "bg-navy-900 font-medium text-white" : i < cur ? "text-slate-700" : "text-slate-400")}
+            className={cn("relative flex h-8 cursor-default items-center whitespace-nowrap px-3 uppercase-none", i === cur ? "bg-[#714b67] font-semibold text-white" : i < cur ? "bg-[#e7e9ed] text-[#374151]" : "bg-[#f1f1f2] text-slate-500")}
             aria-current={i === cur ? "step" : undefined}
             data-stage={k}
           >

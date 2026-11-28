@@ -343,7 +343,7 @@ const NON_STOCK = new Set(["LICENSE", "SUBSCRIPTION", "INSTALL", "MAINT", "PROJE
   d = await store();
   const total = d.quotations.length;
   assert(num((await page.locator('[data-testid="pager"]').innerText()).split("/")[1]) === total, `รายการใบเสนอราคา 1-10 / ${total}`);
-  await page.locator('[data-testid="cp-filters"]').click();
+  await page.locator('[data-testid="cp-toggle"]').click();
   await page.locator('[data-filter="APPROVED"]').click();
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
@@ -351,7 +351,7 @@ const NON_STOCK = new Set(["LICENSE", "SUBSCRIPTION", "INSTALL", "MAINT", "PROJE
   assert((await page.locator('[data-testid="pager"]').count()) === 0 ? approved === 0 : num((await page.locator('[data-testid="pager"]').innerText()).split("/")[1]) === approved, `ตัวกรอง “อนุมัติแล้ว” เหลือ ${approved} รายการ และแสดง facet`);
   assert((await page.locator('[data-facet]').count()) >= 1, "Facet chip ของตัวกรองแสดงในช่องค้นหา");
   await page.locator('[data-facet] button').first().click();
-  await page.locator('[data-testid="cp-groupby"]').click();
+  if (!(await page.locator('[data-testid="cp-panel"]').count())) await page.locator('[data-testid="cp-toggle"]').click();
   await page.locator('[data-groupby="status"]').click();
   await page.waitForTimeout(300);
   const groups = await page.locator("[data-group]").count();

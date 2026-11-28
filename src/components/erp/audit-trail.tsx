@@ -3,7 +3,7 @@
 // message history (system log + notes), and notebook tabs for the automatic
 // journal entries ("บันทึกบัญชี") and attachments.
 import * as React from "react";
-import { Paperclip } from "lucide-react";
+import { Paperclip, Users } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
 import { useAuth, useLookup } from "@/components/shared/hooks";
 import * as acct from "@/services/acct-service";
@@ -19,6 +19,7 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
   const { cap } = useAuth();
   const [tab, setTab] = React.useState<"chatter" | "journal" | "files">("chatter");
   const [mode, setMode] = React.useState<"NOTE" | "ACTIVITY">("NOTE");
+  const [msg, setMsg] = React.useState(false);
   const [text, setText] = React.useState("");
   const [due, setDue] = React.useState("");
   const docId = docIds[0];
@@ -31,7 +32,7 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
   const fileRef = React.useRef<HTMLInputElement>(null);
 
   const post = () => {
-    const r = exec((d, c) => acct.addDocNote(d, docId, { kind: mode, text, dueDate: mode === "ACTIVITY" ? due || undefined : undefined }, c));
+    const r = exec((d, c) => acct.addDocNote(d, docId, { kind: mode, text: msg && mode === "NOTE" ? "ข้อความถึงผู้ติดตาม: " + text : text, dueDate: mode === "ACTIVITY" ? due || undefined : undefined }, c));
     if (r.ok) { setText(""); setDue(""); }
   };
 
@@ -45,7 +46,7 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
             ["files", `เอกสารแนบ (${files.length})`],
           ] as const
         ).map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)} className={cn("cursor-pointer border-b-2 px-2.5 py-2", tab === k ? "border-ink font-medium text-ink" : "border-transparent text-slate-500 hover:text-ink")} data-tab={k}>
+          <button key={k} onClick={() => setTab(k)} className={cn("cursor-pointer border-b-2 px-2.5 py-2", tab === k ? "border-[#714b67] font-medium text-ink" : "border-transparent text-slate-500 hover:text-ink")} data-tab={k}>
             {label}
           </button>
         ))}
@@ -53,16 +54,24 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
 
       {tab === "chatter" && (
         <div className="p-3">
-          <div className="mb-2 flex gap-1">
-            <Button size="xs" variant={mode === "NOTE" ? "default" : "outline"} onClick={() => setMode("NOTE")} data-testid="chatter-note">
+          <div className="mb-2 flex flex-wrap items-center gap-1">
+            <Button size="xs" variant={mode === "NOTE" && msg ? "default" : "outline"} onClick={() => (setMode("NOTE"), setMsg(true))} data-testid="chatter-message">
+              ส่งข้อความ
+            </Button>
+            <Button size="xs" variant={mode === "NOTE" && !msg ? "default" : "outline"} onClick={() => (setMode("NOTE"), setMsg(false))} data-testid="chatter-note">
               บันทึกโน้ต
             </Button>
             <Button size="xs" variant={mode === "ACTIVITY" ? "default" : "outline"} onClick={() => setMode("ACTIVITY")} data-testid="chatter-activity">
-              นัดหมายกิจกรรม
+              กิจกรรม
             </Button>
-            <Button size="xs" variant="outline" onClick={() => fileRef.current?.click()}>
-              <Paperclip /> แนบไฟล์
-            </Button>
+            <span className="ml-auto flex items-center gap-3 text-[12.5px] text-slate-600">
+              <button className="flex cursor-pointer items-center gap-1 hover:text-ink" onClick={() => fileRef.current?.click()} title="แนบไฟล์" aria-label="แนบไฟล์">
+                <Paperclip className="size-4" /> {files.length}
+              </button>
+              <span className="flex items-center gap-1" title="ผู้ติดตาม">
+                <Users className="size-4" /> {new Set(logs.map((a) => a.by)).size || 1}
+              </span>
+            </span>
             <input
               ref={fileRef}
               type="file"
@@ -74,11 +83,11 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
               }}
             />
           </div>
-          <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={mode === "NOTE" ? "บันทึกภายใน (ไม่แสดงต่อลูกค้า)..." : "รายละเอียดกิจกรรม เช่น โทรติดตามการชำระเงิน"} data-testid="chatter-input" />
+          <Textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={mode === "NOTE" ? (msg ? "ส่งข้อความถึงผู้ติดตาม..." : "บันทึกภายใน (ไม่แสดงต่อลูกค้า)...") : "รายละเอียดกิจกรรม เช่น โทรติดตามการชำระเงิน"} data-testid="chatter-input" />
           <div className="mt-2 flex items-center gap-2">
             {mode === "ACTIVITY" && <Input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="w-40" aria-label="วันครบกำหนด" />}
             <Button size="sm" onClick={post} disabled={!text.trim()} data-testid="chatter-post">
-              {mode === "NOTE" ? "บันทึก" : "นัดหมาย"}
+              {mode === "NOTE" ? (msg ? "ส่ง" : "บันทึก") : "นัดหมาย"}
             </Button>
           </div>
           {activities.length > 0 && (

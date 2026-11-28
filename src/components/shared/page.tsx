@@ -5,29 +5,28 @@ import { NAV } from "@/components/layout/nav";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Page title block — eyebrow (module group) + large confident title */
+/** Odoo-style control panel header: primary actions on the left, breadcrumb title beside them */
 export function PageHeader({ title, description, actions, badge }: { title: string; description?: React.ReactNode; actions?: React.ReactNode; badge?: React.ReactNode }) {
   const path = usePathname() ?? "";
   const t = useT();
   const p = path.endsWith("/") ? path : path + "/";
   const nav = NAV.find((n) => p.startsWith(n.href));
   return (
-    <div className="lcs-in mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        {nav && (
-          <div className="eyebrow mb-1 flex items-center gap-1.5">
-            {t(nav.group)}
-            <span className="text-slate-300">/</span>
-            <span className="text-slate-500">{nav.th}</span>
-          </div>
-        )}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-[24px] font-semibold leading-tight text-ink">{title}</h1>
-          {badge}
+    <div className="-mx-3 -mt-4 mb-4 border-b border-hairline bg-white px-3 py-2.5 sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6" data-testid="page-header">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {actions && <div className="flex flex-wrap items-center gap-1.5 [&>button:first-child]:order-first">{actions}</div>}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[18px] leading-tight">
+          {nav && (
+            <>
+              <span className="text-[#017e84]">{t(nav.group)}</span>
+              <span className="text-slate-400">/</span>
+            </>
+          )}
+          <h1 className="text-[18px] font-normal text-ink">{title}</h1>
+          {badge && <span className="ml-1">{badge}</span>}
         </div>
-        {description && <p className="mt-1 max-w-3xl text-[13.5px] leading-relaxed text-slate-500">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {description && <p className="mt-1 max-w-4xl text-[12.5px] leading-relaxed text-slate-500">{description}</p>}
     </div>
   );
 }

@@ -4,7 +4,6 @@
 import * as React from "react";
 import { BarChart3, ChevronDown, Filter, Kanban, Layers, List, Search, Star, Table2, X } from "lucide-react";
 import { cn, fmtTHB } from "@/lib/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./dropdown";
 
 export interface CPFilter<T> {
   key: string;
@@ -90,93 +89,33 @@ export function useControlPanel<T>(o: {
   const facets = [...filters.filter((f) => active.includes(f.key)).map((f) => ({ k: "f:" + f.key, label: f.label, kind: "filter" as const })), ...(groupBy ? [{ k: "g", label: groupBy.label, kind: "group" as const }] : [])];
 
   const panel = (
-    <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-3 py-2.5" data-testid="control-panel">
-      <div className="flex min-h-9 min-w-[240px] flex-1 flex-wrap items-center gap-1 rounded-[4px] border border-hairline bg-white px-2 focus-within:border-blue-500 sm:max-w-xl">
-        <Search className="size-4 shrink-0 text-slate-400" />
-        {facets.map((f) => (
-          <span key={f.k} className="inline-flex items-center gap-1 rounded-[3px] border border-hairline bg-paper-2 px-1.5 py-0.5 text-[12px] text-ink" data-facet={f.label}>
-            {f.kind === "filter" ? <Filter className="size-3 text-slate-500" /> : <Layers className="size-3 text-slate-500" />}
-            {f.label}
-            <button className="cursor-pointer text-slate-500 hover:text-ink" aria-label={"ลบ " + f.label} onClick={() => (f.kind === "group" ? setGb("") : toggle(f.k.slice(2)))}>
-              <X className="size-3" />
-            </button>
-          </span>
-        ))}
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={o.searchPlaceholder ?? "ค้นหา..."} className="h-8 min-w-[120px] flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400" />
-        {q && (
-          <button onClick={() => setQ("")} className="cursor-pointer text-slate-400 hover:text-ink" aria-label="ล้างคำค้นหา">
-            <X className="size-3.5" />
-          </button>
-        )}
-      </div>
-      {filters.length > 0 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className={cn("flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 text-[13px] hover:bg-paper-2", active.length ? "text-blue-700" : "text-slate-600")} data-testid="cp-filters">
-              <Filter className="size-4" /> ตัวกรอง <ChevronDown className="size-3.5 opacity-60" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-60">
-            {[...new Set(filters.map((f) => f.group ?? f.key))].map((g, gi) => (
-              <React.Fragment key={g}>
-                {gi > 0 && <DropdownMenuSeparator />}
-                {filters
-                  .filter((f) => (f.group ?? f.key) === g)
-                  .map((f) => (
-                    <DropdownMenuItem key={f.key} onSelect={(e) => (e.preventDefault(), toggle(f.key))} data-filter={f.key}>
-                      <span className={cn("w-3 text-blue-700", !active.includes(f.key) && "invisible")}>✓</span>
-                      {f.label}
-                    </DropdownMenuItem>
-                  ))}
-              </React.Fragment>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-      {groupBys.length > 0 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className={cn("flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 text-[13px] hover:bg-paper-2", gb ? "text-blue-700" : "text-slate-600")} data-testid="cp-groupby">
-              <Layers className="size-4" /> จัดกลุ่มตาม <ChevronDown className="size-3.5 opacity-60" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-56">
-            {groupBys.map((g) => (
-              <DropdownMenuItem key={g.key} onSelect={() => setGb(gb === g.key ? "" : g.key)} data-groupby={g.key}>
-                <span className={cn("w-3 text-blue-700", gb !== g.key && "invisible")}>✓</span>
-                {g.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className="flex h-9 cursor-pointer items-center gap-1.5 rounded-[4px] px-2.5 text-[13px] text-slate-600 hover:bg-paper-2" data-testid="cp-favorites">
-            <Star className="size-4" /> รายการโปรด <ChevronDown className="size-3.5 opacity-60" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-60">
-          {favs.length > 0 && <DropdownMenuLabel>มุมมองที่บันทึกไว้</DropdownMenuLabel>}
-          {favs.map((f) => (
-            <DropdownMenuItem key={f.name} onSelect={() => (setActive(f.filters), setGb(f.groupBy), setQ(f.q))}>
-              {f.name}
-            </DropdownMenuItem>
-          ))}
-          {favs.length > 0 && <DropdownMenuSeparator />}
-          <DropdownMenuItem onSelect={saveFav}>บันทึกมุมมองปัจจุบัน</DropdownMenuItem>
-          {(active.length > 0 || gb || q) && <DropdownMenuItem onSelect={() => (setActive([]), setGb(""), setQ(""))}>ล้างตัวกรองทั้งหมด</DropdownMenuItem>}
-        </DropdownMenuContent>
-      </DropdownMenu>
+    <div className="flex flex-wrap items-center gap-2 border-b border-hairline bg-white px-3 py-2" data-testid="control-panel">
+      <SearchPanel
+        facets={facets}
+        onRemove={(f) => (f.kind === "group" ? setGb("") : toggle(f.k.slice(2)))}
+        q={q}
+        setQ={setQ}
+        placeholder={o.searchPlaceholder ?? "ค้นหา..."}
+        filters={filters}
+        active={active}
+        toggle={toggle}
+        groupBys={groupBys}
+        gb={gb}
+        setGb={setGb}
+        favs={favs}
+        applyFav={(f) => (setActive(f.filters), setGb(f.groupBy), setQ(f.q))}
+        saveFav={saveFav}
+        clearAll={active.length > 0 || !!gb || !!q ? () => (setActive([]), setGb(""), setQ("")) : undefined}
+      />
       <div className="ml-auto flex items-center gap-2">
         {o.actions}
         {views.length > 1 && (
-          <div className="flex overflow-hidden rounded-[4px] border border-hairline" role="group" aria-label="มุมมอง">
+          <div className="flex items-center gap-0.5" role="group" aria-label="มุมมอง">
             {views.map((v) => {
               const Icon = v === "list" ? List : v === "kanban" ? Kanban : v === "graph" ? BarChart3 : Table2;
               const label = v === "list" ? "รายการ" : v === "kanban" ? "Kanban" : v === "graph" ? "กราฟ" : "Pivot";
               return (
-                <button key={v} onClick={() => setView(v)} className={cn("flex h-8 w-9 cursor-pointer items-center justify-center border-l border-hairline first:border-l-0", view === v ? "bg-paper-2 text-ink" : "bg-white text-slate-500 hover:text-ink")} title={label} aria-label={label} data-view={v}>
+                <button key={v} onClick={() => setView(v)} className={cn("flex h-8 w-8 cursor-pointer items-center justify-center rounded-[3px]", view === v ? "bg-[#e7e9ed] text-[#714b67]" : "text-slate-500 hover:bg-[#f1f1f2] hover:text-ink")} title={label} aria-label={label} data-view={v}>
                   <Icon className="size-4" />
                 </button>
               );
@@ -273,6 +212,125 @@ export function GraphPivot<T>({ rows, groupBys, measures, view, groupBy }: { row
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+type Facet = { k: string; label: string; kind: "filter" | "group" };
+
+/** Odoo 17-style search: facets inside the search box + caret that opens one panel with
+ *  three columns — Filters / Group By / Favorites. */
+function SearchPanel<T>(p: {
+  facets: Facet[];
+  onRemove: (f: Facet) => void;
+  q: string;
+  setQ: (v: string) => void;
+  placeholder: string;
+  filters: CPFilter<T>[];
+  active: string[];
+  toggle: (k: string) => void;
+  groupBys: CPGroupBy<T>[];
+  gb: string;
+  setGb: (v: string) => void;
+  favs: Fav[];
+  applyFav: (f: Fav) => void;
+  saveFav: () => void;
+  clearAll?: () => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", h);
+    return () => document.removeEventListener("mousedown", h);
+  }, [open]);
+  const groups = [...new Set(p.filters.map((f) => f.group ?? f.key))];
+  return (
+    <div ref={ref} className="relative min-w-[240px] flex-1 sm:max-w-2xl">
+      <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-[3px] border border-hairline bg-white pl-2 focus-within:border-[#714b67]">
+        <Search className="size-4 shrink-0 text-slate-400" />
+        {p.facets.map((f) => (
+          <span key={f.k} className="inline-flex items-center overflow-hidden rounded-[3px] bg-[#e7e9ed] text-[12px] text-[#1f2937]" data-facet={f.label}>
+            <span className="flex h-6 items-center bg-[#714b67] px-1.5 text-white">{f.kind === "filter" ? <Filter className="size-3" /> : <Layers className="size-3" />}</span>
+            <span className="px-1.5">{f.label}</span>
+            <button className="cursor-pointer px-1 text-slate-500 hover:text-ink" aria-label={"ลบ " + f.label} onClick={() => p.onRemove(f)}>
+              <X className="size-3" />
+            </button>
+          </span>
+        ))}
+        <input value={p.q} onChange={(e) => p.setQ(e.target.value)} placeholder={p.placeholder} className="h-8 min-w-[120px] flex-1 bg-transparent text-[13px] outline-none placeholder:text-slate-400" />
+        {p.q && (
+          <button onClick={() => p.setQ("")} className="cursor-pointer text-slate-400 hover:text-ink" aria-label="ล้างคำค้นหา">
+            <X className="size-3.5" />
+          </button>
+        )}
+        <button
+          onClick={() => setOpen((o) => !o)}
+          className={cn("flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border-l border-hairline hover:bg-[#f1f1f2]", open && "bg-[#f1f1f2]")}
+          aria-label="ตัวกรอง จัดกลุ่ม และรายการโปรด"
+          aria-expanded={open}
+          data-testid="cp-toggle"
+        >
+          <ChevronDown className="size-4 text-slate-600" />
+        </button>
+      </div>
+      {open && (
+        <div className="lcs-in absolute left-0 right-0 top-[calc(100%+4px)] z-40 grid min-w-[560px] grid-cols-3 gap-0 rounded-[3px] border border-hairline bg-white py-2 shadow-[0_6px_16px_rgba(0,0,0,0.12)] max-sm:min-w-0 max-sm:grid-cols-1" data-testid="cp-panel">
+          <div className="border-r border-hairline px-1 max-sm:border-r-0" data-testid="cp-filters">
+            <div className="flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[13px] font-semibold text-[#714b67]">
+              <Filter className="size-4" /> ตัวกรอง
+            </div>
+            {groups.map((g, gi) => (
+              <React.Fragment key={g}>
+                {gi > 0 && <div className="mx-3 my-1 h-px bg-hairline" />}
+                {p.filters
+                  .filter((f) => (f.group ?? f.key) === g)
+                  .map((f) => (
+                    <button key={f.key} onClick={() => p.toggle(f.key)} className="flex w-full cursor-pointer items-center gap-2 px-3 py-1 text-left text-[13px] text-[#374151] hover:bg-[#f1f1f2]" data-filter={f.key}>
+                      <span className={cn("w-3 text-[#714b67]", !p.active.includes(f.key) && "invisible")}>✓</span>
+                      {f.label}
+                    </button>
+                  ))}
+              </React.Fragment>
+            ))}
+            {p.filters.length === 0 && <div className="px-3 py-1 text-[12px] text-slate-400">ไม่มีตัวกรอง</div>}
+          </div>
+          <div className="border-r border-hairline px-1 max-sm:border-r-0" data-testid="cp-groupby">
+            <div className="flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[13px] font-semibold text-[#017e84]">
+              <Layers className="size-4" /> จัดกลุ่มตาม
+            </div>
+            {p.groupBys.map((g) => (
+              <button key={g.key} onClick={() => p.setGb(p.gb === g.key ? "" : g.key)} className="flex w-full cursor-pointer items-center gap-2 px-3 py-1 text-left text-[13px] text-[#374151] hover:bg-[#f1f1f2]" data-groupby={g.key}>
+                <span className={cn("w-3 text-[#017e84]", p.gb !== g.key && "invisible")}>✓</span>
+                {g.label}
+              </button>
+            ))}
+            {p.groupBys.length === 0 && <div className="px-3 py-1 text-[12px] text-slate-400">ไม่มีการจัดกลุ่ม</div>}
+          </div>
+          <div className="px-1" data-testid="cp-favorites">
+            <div className="flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[13px] font-semibold text-[#d4a12a]">
+              <Star className="size-4" /> รายการโปรด
+            </div>
+            {p.favs.map((f) => (
+              <button key={f.name} onClick={() => p.applyFav(f)} className="flex w-full cursor-pointer items-center px-3 py-1 text-left text-[13px] text-[#374151] hover:bg-[#f1f1f2]">
+                {f.name}
+              </button>
+            ))}
+            {p.favs.length > 0 && <div className="mx-3 my-1 h-px bg-hairline" />}
+            <button onClick={p.saveFav} className="flex w-full cursor-pointer items-center px-3 py-1 text-left text-[13px] text-[#374151] hover:bg-[#f1f1f2]">
+              บันทึกมุมมองปัจจุบัน
+            </button>
+            {p.clearAll && (
+              <button onClick={p.clearAll} className="flex w-full cursor-pointer items-center px-3 py-1 text-left text-[13px] text-[#374151] hover:bg-[#f1f1f2]">
+                ล้างตัวกรองทั้งหมด
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

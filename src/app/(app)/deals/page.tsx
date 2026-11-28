@@ -142,7 +142,7 @@ export default function DealsPage() {
                       if (d && canEdit) move(d, s);
                       setDragId(null);
                     }}
-                    className={cn("w-[272px] shrink-0 rounded-md border border-hairline bg-paper-2/50 p-2", dragId && "border-dashed border-blue-300 bg-blue-50/40")}
+                    className={cn("w-[272px] shrink-0 rounded-[3px] bg-transparent p-1", dragId && "border-dashed border-blue-300 bg-blue-50/40")}
                   >
                     <div className="mb-2 px-1.5 pt-1">
                       <div className="flex items-center justify-between gap-2">
@@ -154,7 +154,19 @@ export default function DealsPage() {
                           <span className="num text-[12px] text-slate-500">{items.length} ดีล</span>
                         </span>
                       </div>
-                      <div className="num mt-0.5 text-[12px] font-medium text-slate-600">{fmtTHB(items.reduce((a, d) => a + d.value, 0))}</div>
+                      {(() => {
+                        const n = Math.max(1, items.length);
+                        const od = items.filter((d) => followUpState(d, today) === "OVERDUE").length;
+                        const td = items.filter((d) => followUpState(d, today) === "TODAY").length;
+                        return (
+                          <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-[#e7e9ed]" title={`เลยกำหนด ${od} · วันนี้ ${td} · ตามแผน ${items.length - od - td}`} data-testid="kanban-progress">
+                            <span className="bg-[#d44c59]" style={{ width: `${(od / n) * 100}%` }} />
+                            <span className="bg-[#e99d00]" style={{ width: `${(td / n) * 100}%` }} />
+                            <span className="bg-[#28a745]" style={{ width: `${((items.length - od - td) / n) * 100}%` }} />
+                          </div>
+                        );
+                      })()}
+                      <div className="num mt-1 text-[12px] font-medium text-slate-600">{fmtTHB(items.reduce((a, d) => a + d.value, 0))}</div>
                     </div>
                     <div className="space-y-2">
                       {shown.map((d) => {

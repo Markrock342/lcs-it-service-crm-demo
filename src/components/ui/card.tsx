@@ -2,14 +2,14 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-md border border-hairline bg-white", className)} {...props} />;
+  return <div className={cn("rounded-[3px] border border-hairline bg-white", className)} {...props} />;
 }
 export function CardHeader({ className, title, description, actions }: { className?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; icon?: React.ReactNode }) {
   return (
     <div className={cn("flex flex-wrap items-start justify-between gap-2 border-b border-hairline/70 px-4 py-3", className)}>
       <div className="flex min-w-0 items-start">
         <div className="min-w-0">
-          <h3 className="text-[14px] font-semibold text-ink">{title}</h3>
+          <h3 className="text-[15px] font-semibold text-ink">{title}</h3>
           {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
         </div>
       </div>
