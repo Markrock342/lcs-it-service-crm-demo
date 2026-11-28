@@ -1,0 +1,154 @@
+"use client";
+import * as React from "react";
+import {
+  type ColumnDef,
+  flexRender,
+  getCoreRowModel,
+  getPaginationRowModel,
+  getSortedRowModel,
+  type SortingState,
+  useReactTable,
+} from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { EmptyState } from "./misc";
+
+export type { ColumnDef };
+
+export function DataTable<T>({
+  columns,
+  data,
+  pageSize = 10,
+  onRowClick,
+  emptyTitle,
+  emptyDescription,
+  initialSort,
+  rowClassName,
+  dense,
+}: {
+  columns: ColumnDef<T, any>[];
+  data: T[];
+  pageSize?: number;
+  onRowClick?: (row: T) => void;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  initialSort?: SortingState;
+  rowClassName?: (row: T) => string | undefined;
+  dense?: boolean;
+}) {
+  const [sorting, setSorting] = React.useState<SortingState>(initialSort ?? []);
+  const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize });
+  const table = useReactTable({
+    data,
+    columns,
+    state: { sorting, pagination },
+    onSortingChange: setSorting,
+    onPaginationChange: setPagination,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+    autoResetPageIndex: false,
+  });
+  // reset page when data length changes (filters)
+  const len = data.length;
+  React.useEffect(() => {
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  }, [len]);
+
+  const total = data.length;
+  const { pageIndex, pageSize: ps } = table.getState().pagination;
+  const from = total === 0 ? 0 : pageIndex * ps + 1;
+  const to = Math.min(total, (pageIndex + 1) * ps);
+
+  return (
+    <div className="min-w-0">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            {table.getHeaderGroups().map((hg) => (
+              <tr key={hg.id} className="border-b border-slate-200 bg-slate-50/80">
+                {hg.headers.map((h) => {
+                  const can = h.column.getCanSort();
+                  const dir = h.column.getIsSorted();
+                  const meta = h.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
+                  return (
+                    <th key={h.id} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500", meta?.align === "right" && "text-right", meta?.align === "center" && "text-center", meta?.className)}>
+                      {h.isPlaceholder ? null : can ? (
+                        <button type="button" onClick={h.column.getToggleSortingHandler()} className={cn("inline-flex cursor-pointer items-center gap-1 hover:text-slate-800", meta?.align === "right" && "flex-row-reverse")}>
+                          {flexRender(h.column.columnDef.header, h.getContext())}
+                          {dir === "asc" ? <ArrowUp className="size-3" /> : dir === "desc" ? <ArrowDown className="size-3" /> : <ArrowUpDown className="size-3 opacity-40" />}
+                        </button>
+                      ) : (
+                        flexRender(h.column.columnDef.header, h.getContext())
+                      )}
+                    </th>
+                  );
+                })}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {table.getRowModel().rows.map((row) => (
+              <tr
+                key={row.id}
+                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
+                className={cn("border-b border-slate-100 transition-colors last:border-0", onRowClick && "cursor-pointer hover:bg-blue-50/40", rowClassName?.(row.original))}
+              >
+                {row.getVisibleCells().map((cell) => {
+                  const meta = cell.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
+                  return (
+                    <td key={cell.id} className={cn("px-3 align-middle text-slate-700", dense ? "py-1.5" : "py-2.5", meta?.align === "right" && "text-right tabular-nums", meta?.align === "center" && "text-center", meta?.className)}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {total === 0 && <EmptyState title={emptyTitle ?? "ไม่พบข้อมูลตามเงื่อนไข"} description={emptyDescription ?? "ลองเปลี่ยนคำค้นหาหรือตัวกรอง"} />}
+      </div>
+      {total > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-3 py-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2">
+            <span>
+              แสดง {from}–{to} จาก {total.toLocaleString()} รายการ
+            </span>
+            <select value={ps} onChange={(e) => table.setPageSize(Number(e.target.value))} className="h-7 cursor-pointer rounded border border-slate-200 bg-white px-1 text-xs" aria-label="จำนวนต่อหน้า">
+              {[10, 20, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  {n} / หน้า
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-center gap-1">
+            <PgBtn onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()} label="หน้าแรก">
+              <ChevronsLeft className="size-3.5" />
+            </PgBtn>
+            <PgBtn onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} label="ก่อนหน้า">
+              <ChevronLeft className="size-3.5" />
+            </PgBtn>
+            <span className="px-2 tabular-nums">
+              หน้า {pageIndex + 1} / {Math.max(1, table.getPageCount())}
+            </span>
+            <PgBtn onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} label="ถัดไป">
+              <ChevronRight className="size-3.5" />
+            </PgBtn>
+            <PgBtn onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()} label="หน้าสุดท้าย">
+              <ChevronsRight className="size-3.5" />
+            </PgBtn>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PgBtn({ children, onClick, disabled, label }: { children: React.ReactNode; onClick: () => void; disabled: boolean; label: string }) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick} disabled={disabled} className="flex size-7 cursor-pointer items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+      {children}
+    </button>
+  );
+}

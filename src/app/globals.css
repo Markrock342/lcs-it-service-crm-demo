@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Thai", ui-sans-serif, system-ui, sans-serif;
+  --color-navy-950: #0b1630;
+  --color-navy-900: #0f1f3f;
+  --color-navy-800: #172b52;
+  --color-navy-700: #213a6b;
+}
+
+html,
+body {
+  background: #f4f6fa;
+  color: #0f172a;
+}
+body {
+  font-feature-settings: "tnum" 0;
+  -webkit-font-smoothing: antialiased;
+}
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+.recharts-wrapper text {
+  font-family: var(--font-sans);
+}
+.recharts-wrapper *:focus {
+  outline: none;
+}
+@media print {
+  html, body { background: #fff; }
+  @page { size: A4; margin: 14mm; }
+}

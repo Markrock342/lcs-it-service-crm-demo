@@ -1,42 +1,46 @@
-# ServiceFlow CRM — by Limit Code Studio (Demo)
+# ServiceFlow CRM — Interactive Demo
 
-Client demo of a CRM for an IT-services business (website / web app, mobile app,
-ERP/CRM customization, cloud & hosting, IT support / MA, cybersecurity audit,
-network installation). Thai is the primary UI language.
+CRM for IT service businesses: leads and deals, quotations, service contracts (MA),
+support tickets with SLA tracking, activities, and reports.
+Developed by **Limit Code Studio**. Every record in this demo is fictional (mock data).
 
-> **DEMO — all data is fictional.** Company names, people, phone numbers and
-> amounts are generated mock data (e-mail domains use the reserved `.example` TLD).
+Live demo: https://serviceflowcrm.pages.dev
 
-## Demo login
-
-- Email: `demo@serviceflow.example`
-- Password: `demo`
-
-(The fields are pre-filled on the login page.)
-
-## Build & run (static, no backend)
+## Run locally
 
 ```bash
-npm ci
-npm run build:demo        # outputs the static site to dist/
-npx serve dist            # or: python3 -m http.server -d dist 4173
+npm install
+npm run dev          # http://localhost:3000
+npm run typecheck && npm run lint && npm run build   # static export in out/
 ```
 
-- Data lives in browser memory (FakeRest) and resets on reload.
-- Routing is hash-based (`#/deals`, `#/contacts/1/show`), so no SPA rewrite rule
-  is needed on a static host; `base: "./"` makes it work from any sub-path.
+## Stack
+Next.js 15 (App Router, static export) · TypeScript · Tailwind CSS v4 · shadcn-style components (Radix UI) · Lucide · Recharts · TanStack Table · Zustand (+ LocalStorage persistence)
 
-## What was adapted
+Same architecture and design system as the FastenerFlow ERP demo.
 
-- Branding (LCS logo, navy/blue theme, Thai web font IBM Plex Sans Thai bundled via `@fontsource`)
-- Thai i18n catalog: `src/components/atomic-crm/providers/commons/thaiCrmMessages.ts`
-- IT-services domain config (stages, service categories, sectors, task types, THB):
-  `src/components/atomic-crm/root/defaultConfiguration.ts`
-- Mock data generator: `src/components/atomic-crm/providers/fakerest/dataGenerator/thaiItServices.ts`
-- Dashboard KPIs (pipeline value, win rate, deals by stage): `src/components/atomic-crm/dashboard/PipelineSummary.tsx`
+## Architecture
+| Layer | Path | Notes |
+|---|---|---|
+| Domain types | `src/lib/types.ts` | Mirrors a future PostgreSQL schema / API DTOs |
+| Domain rules | `src/services/domain.ts` | Quotation totals, contract status, SLA state, follow-up state |
+| Mock service layer | `src/services/crm-service.ts` | `(data, input, ctx) => ServiceResult` — swap for REST/API calls later |
+| Mock data | `src/services/mock-seed.ts` | 25 companies, 61 contacts, 41 deals, 15 quotations, 19 contracts, 35 tickets, 50 tasks, 8 employees |
+| KPIs / analytics | `src/services/selectors.ts` | Dashboard and report numbers computed from the store |
+| Store | `src/store/crm-store.ts` | Shared data in LocalStorage (synced across tabs) + per-tab session |
+| UI | `src/app/(app)/*` | Detail pages use query params (`/deals/view/?id=D001`), so any static host works without rewrites |
 
-## Attribution
+## Scripts
+- `node scripts/e2e-demo.cjs [baseUrl]` — runs the full scenario with Playwright against a served `out/` (default `http://localhost:3200`): create deal → quotation → sent → accepted (deal won) → service contract → support ticket → resolved → dashboard updated. It also captures the manual screenshots.
+- `node scripts/build-manual.cjs [demoUrl]` — builds `docs/LCS_ServiceFlow_CRM_Demo_User_Manual.pdf` from those screenshots.
+- `node deploy/build-pages-worker.cjs` — bundles `out/` into a single Cloudflare Pages `_worker.js`.
 
-Based on [Atomic CRM](https://github.com/marmelab/atomic-crm) by Marmelab,
-released under the MIT License (see `LICENSE.md`). The original README is kept in
-`docs/UPSTREAM_README.md`.
+## Prototype limitations
+- There is no backend or database. Data lives in the browser's LocalStorage, so it is per browser and per device. Use the **Reset Demo Data** menu item to restore the seed data.
+- Login is a demo role simulation with no real authentication.
+- Service catalog prices, SLA hours and contract terms are sample values.
+- No e-mail/LINE notifications, customer self-service portal, invoicing or accounting integration yet.
+
+## History
+v1 of this demo was based on [marmelab/atomic-crm](https://github.com/marmelab/atomic-crm) (MIT License) and is preserved in the git history.
+v2 is a full rebuild by Limit Code Studio and no longer contains atomic-crm code.

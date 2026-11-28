@@ -1,8 +1,9 @@
-// Bundles dist/ into a single Pages _worker.js (static files embedded) — used because
-// direct asset upload is unavailable from the build environment.
+// Bundles the static export (out/) into a single Cloudflare Pages _worker.js
+// with all files embedded. Used because direct asset upload is unavailable
+// from the build environment. Deploy: upload deploy/_worker.js as the only file.
 const fs = require("fs"), path = require("path");
-const root = path.join(__dirname, "..", "dist");
-const types = { html: "text/html; charset=utf-8", js: "application/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", ico: "image/x-icon", woff2: "font/woff2", woff: "font/woff", txt: "text/plain", webmanifest: "application/manifest+json" };
+const root = path.join(__dirname, "..", "out");
+const types = { html: "text/html; charset=utf-8", js: "application/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", ico: "image/x-icon", woff2: "font/woff2", woff: "font/woff", txt: "text/plain; charset=utf-8", webmanifest: "application/manifest+json" };
 const text = new Set(["html", "js", "css", "json", "svg", "txt", "webmanifest"]);
 const files = {};
 (function walk(d) {
@@ -10,7 +11,6 @@ const files = {};
     const full = path.join(d, f);
     if (fs.statSync(full).isDirectory()) { walk(full); continue; }
     const rel = "/" + path.relative(root, full).split(path.sep).join("/");
-    if (rel === "/stats.html") continue;
     const ext = path.extname(f).slice(1).toLowerCase();
     const isText = text.has(ext);
     files[rel] = [types[ext] || "application/octet-stream", isText ? 0 : 1, isText ? fs.readFileSync(full, "utf8") : fs.readFileSync(full).toString("base64")];
@@ -20,11 +20,15 @@ const out = `const F = ${JSON.stringify(files)};
 const dec = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 export default {
   async fetch(request) {
-    let p = decodeURIComponent(new URL(request.url).pathname);
+    const url = new URL(request.url);
+    let p = decodeURIComponent(url.pathname);
+    if (!p.endsWith("/") && !F[p] && F[p + "/index.html"]) return Response.redirect(url.origin + p + "/" + url.search, 308);
     if (p.endsWith("/")) p += "index.html";
-    const f = F[p] || F["/index.html"];
-    const immutable = p.startsWith("/assets/");
-    return new Response(f[1] ? dec(f[2]) : f[2], { headers: { "content-type": f[0], "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", "x-robots-tag": "noindex" } });
+    const f = F[p];
+    const nf = !f;
+    const file = f || F["/404.html"] || F["/index.html"];
+    const immutable = p.startsWith("/_next/static/");
+    return new Response(file[1] ? dec(file[2]) : file[2], { status: nf ? 404 : 200, headers: { "content-type": file[0], "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", "x-robots-tag": "noindex", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" } });
   },
 };`;
 const dest = path.join(__dirname, "_worker.js");

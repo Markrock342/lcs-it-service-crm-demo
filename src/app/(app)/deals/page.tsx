@@ -1,0 +1,216 @@
+"use client";
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronLeft, ChevronRight, Columns3, List, Plus } from "lucide-react";
+import { useCRM, useData } from "@/store/crm-store";
+import * as svc from "@/services/crm-service";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DataTable, type ColumnDef } from "@/components/ui/data-table";
+import { matches, SearchInput, Toolbar } from "@/components/ui/toolbar";
+import { Select } from "@/components/ui/select";
+import { KpiCard, PageHeader } from "@/components/shared/page";
+import { dealHref, EntityLink, StageBadge } from "@/components/shared/status";
+import { useAuth, useLookup } from "@/components/shared/hooks";
+import { DealFormDialog, LostDialog } from "@/components/forms/deal-forms";
+import { CATEGORY, CATEGORY_KEYS, OPEN_STAGES, STAGE, STAGE_ORDER } from "@/lib/constants";
+import type { Deal, DealStage } from "@/lib/types";
+import { followUpState, isOpenDeal, todayISO } from "@/services/domain";
+import { cn, downloadCSV, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
+
+export default function DealsPage() {
+  const data = useData();
+  const L = useLookup();
+  const router = useRouter();
+  const exec = useCRM((s) => s.exec);
+  const { access, user } = useAuth();
+  const canEdit = access("deals", "edit");
+  const [tab, setTab] = React.useState("kanban");
+  const [q, setQ] = React.useState("");
+  const [owner, setOwner] = React.useState("");
+  const [cat, setCat] = React.useState("");
+  const [stage, setStage] = React.useState("");
+  const [createOpen, setCreateOpen] = React.useState(false);
+  const [lostId, setLostId] = React.useState<string | null>(null);
+  const [dragId, setDragId] = React.useState<string | null>(null);
+  const today = todayISO();
+
+  const rows = React.useMemo(
+    () =>
+      data.deals.filter((d) => {
+        if (owner && d.ownerId !== owner) return false;
+        if (cat && d.category !== cat) return false;
+        if (stage && d.stage !== stage) return false;
+        return matches(q, d.id, d.title, L.coName(d.companyId), L.ctName(d.contactId), CATEGORY[d.category].label);
+      }),
+    [data, q, owner, cat, stage, L],
+  );
+  const open = data.deals.filter(isOpenDeal);
+
+  const move = (d: Deal, to: DealStage) => {
+    if (to === d.stage) return;
+    if (to === "LOST") return setLostId(d.id);
+    exec((dd, c) => svc.moveDealStage(dd, d.id, to, c));
+  };
+
+  const cols: ColumnDef<Deal, any>[] = [
+    { accessorKey: "id", header: "รหัส", cell: ({ row }) => <EntityLink href={dealHref(row.original.id)}>{row.original.id}</EntityLink> },
+    { accessorKey: "title", header: "ดีล", cell: ({ row }) => <div className="min-w-[200px]"><div className="font-medium text-slate-800">{row.original.title}</div><div className="text-[11px] text-slate-500">{L.coName(row.original.companyId)}</div></div> },
+    { id: "cat", header: "บริการ", accessorFn: (d) => CATEGORY[d.category].short, cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{getValue() as string}</span> },
+    { accessorKey: "value", header: "มูลค่า", meta: { align: "right" }, cell: ({ getValue }) => <span className="whitespace-nowrap">{fmtTHB(getValue() as number)}</span> },
+    { accessorKey: "probability", header: "โอกาส", meta: { align: "right" }, cell: ({ getValue }) => `${getValue()}%` },
+    { accessorKey: "expectedClose", header: "คาดว่าปิด", cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{fmtDate(getValue() as string)}</span> },
+    { id: "fu", header: "ติดตามครั้งถัดไป", accessorFn: (d) => d.nextFollowUp ?? "", cell: ({ row }) => <FollowUp d={row.original} today={today} /> },
+    { id: "owner", header: "ผู้รับผิดชอบ", accessorFn: (d) => L.empName(d.ownerId), cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{getValue() as string}</span> },
+    { accessorKey: "stage", header: "สถานะ", cell: ({ row }) => <StageBadge s={row.original.stage} /> },
+  ];
+
+  return (
+    <div>
+      <PageHeader
+        title="Leads & Deals"
+        description="ติดตามโอกาสการขายทุกขั้นตอน ตั้งแต่ Lead ใหม่จนปิดการขาย"
+        actions={
+          canEdit && (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus /> สร้างดีล
+            </Button>
+          )
+        }
+      />
+      <div className="mb-4 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        <KpiCard label="ดีลที่เปิดอยู่" value={open.length} sub={fmtMoneyShort(open.reduce((a, d) => a + d.value, 0))} />
+        <KpiCard label="มูลค่าถ่วงน้ำหนัก" value={fmtMoneyShort(open.reduce((a, d) => a + (d.value * d.probability) / 100, 0))} sub="มูลค่า × โอกาสปิดการขาย" tone="blue" />
+        <KpiCard label="ต้องติดตามวันนี้" value={open.filter((d) => followUpState(d, today) === "TODAY").length} tone="amber" />
+        <KpiCard label="เลยกำหนดติดตาม" value={open.filter((d) => followUpState(d, today) === "OVERDUE").length} tone="red" />
+      </div>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="kanban">
+            <Columns3 /> Kanban
+          </TabsTrigger>
+          <TabsTrigger value="list">
+            <List /> รายการ
+          </TabsTrigger>
+        </TabsList>
+        <Card className="mt-3">
+          <Toolbar>
+            <SearchInput value={q} onChange={setQ} placeholder="ค้นหาดีล ลูกค้า ผู้ติดต่อ" />
+            <Select className="w-44" value={owner} onChange={setOwner} allowEmpty emptyLabel="ผู้รับผิดชอบทุกคน" options={data.employees.filter((e) => ["SALES", "ACCOUNT_MANAGER"].includes(e.role)).map((e) => ({ value: e.id, label: e.name + (e.id === user?.id ? " (ฉัน)" : "") }))} />
+            <Select className="w-48" value={cat} onChange={setCat} allowEmpty emptyLabel="ทุกประเภทบริการ" options={CATEGORY_KEYS.map((k) => ({ value: k, label: CATEGORY[k].label }))} />
+            {tab === "list" && <Select className="w-44" value={stage} onChange={setStage} allowEmpty emptyLabel="ทุกสถานะ" options={STAGE_ORDER.map((s) => ({ value: s, label: STAGE[s].label }))} />}
+            {tab === "list" && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="ml-auto"
+                onClick={() =>
+                  downloadCSV(`deals-${today}.csv`, [
+                    ["ID", "Deal", "Customer", "Service", "Value", "Probability", "Stage", "Expected close", "Owner"],
+                    ...rows.map((d) => [d.id, d.title, L.coName(d.companyId), CATEGORY[d.category].label, d.value, d.probability, STAGE[d.stage].label, d.expectedClose, L.empName(d.ownerId)]),
+                  ])
+                }
+              >
+                Export CSV
+              </Button>
+            )}
+          </Toolbar>
+          <TabsContent value="kanban" className="mt-0 p-3">
+            <div className="flex gap-3 overflow-x-auto pb-2">
+              {STAGE_ORDER.map((s) => {
+                const items = rows.filter((d) => d.stage === s).sort((a, b) => (s === "WON" || s === "LOST" ? (b.closedAt ?? "").localeCompare(a.closedAt ?? "") : (a.nextFollowUp ?? "9").localeCompare(b.nextFollowUp ?? "9")));
+                const shown = s === "WON" || s === "LOST" ? items.slice(0, 6) : items;
+                return (
+                  <div
+                    key={s}
+                    data-stage={s}
+                    onDragOver={(e) => canEdit && e.preventDefault()}
+                    onDrop={() => {
+                      const d = data.deals.find((x) => x.id === dragId);
+                      if (d && canEdit) move(d, s);
+                      setDragId(null);
+                    }}
+                    className={cn("w-64 shrink-0 rounded-lg bg-slate-50 p-2", dragId && "ring-1 ring-dashed ring-slate-300")}
+                  >
+                    <div className="mb-2 px-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-700">{STAGE[s].label}</span>
+                        <span className="rounded bg-white px-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200">{items.length}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">{fmtTHB(items.reduce((a, d) => a + d.value, 0))}</div>
+                    </div>
+                    <div className="space-y-2">
+                      {shown.map((d) => {
+                        const fu = followUpState(d, today);
+                        const idx = OPEN_STAGES.indexOf(d.stage);
+                        return (
+                          <div
+                            key={d.id}
+                            draggable={canEdit}
+                            onDragStart={() => setDragId(d.id)}
+                            data-deal={d.id}
+                            className={cn("rounded-md border border-slate-200 bg-white p-2.5 shadow-xs", fu === "OVERDUE" && "border-l-4 border-l-red-500", fu === "TODAY" && "border-l-4 border-l-amber-500", canEdit && "cursor-grab")}
+                          >
+                            <Link href={dealHref(d.id)} className="block">
+                              <div className="text-[13px] font-medium leading-snug text-slate-800 hover:text-blue-700">{d.title}</div>
+                              <div className="mt-0.5 truncate text-[11px] text-slate-500">{L.coName(d.companyId)}</div>
+                            </Link>
+                            <div className="mt-1.5 flex items-center justify-between gap-1">
+                              <span className="text-[13px] font-semibold tabular-nums text-slate-900">{fmtTHB(d.value)}</span>
+                              <Badge>{CATEGORY[d.category].short}</Badge>
+                            </div>
+                            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                              <span>{L.employee.get(d.ownerId)?.nickname}</span>
+                              <FollowUp d={d} today={today} />
+                            </div>
+                            {canEdit && idx !== -1 && (
+                              <div className="mt-2 flex items-center justify-between border-t border-slate-100 pt-1.5">
+                                <Button variant="ghost" size="xs" disabled={idx === 0} onClick={() => move(d, OPEN_STAGES[idx - 1])} aria-label="ย้อนสถานะ">
+                                  <ChevronLeft />
+                                </Button>
+                                <div className="flex gap-1">
+                                  <Button variant="ghost" size="xs" className="text-emerald-700" onClick={() => move(d, "WON")}>
+                                    Won
+                                  </Button>
+                                  <Button variant="ghost" size="xs" className="text-red-600" onClick={() => move(d, "LOST")}>
+                                    Lost
+                                  </Button>
+                                </div>
+                                <Button variant="ghost" size="xs" disabled={idx === OPEN_STAGES.length - 1} onClick={() => move(d, OPEN_STAGES[idx + 1])} aria-label="สถานะถัดไป">
+                                  <ChevronRight />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {items.length === 0 && <div className="rounded border border-dashed border-slate-200 py-6 text-center text-[11px] text-slate-400">ไม่มีดีล</div>}
+                      {shown.length < items.length && <div className="text-center text-[11px] text-slate-400">และอีก {items.length - shown.length} ดีล (ดูในแท็บรายการ)</div>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {canEdit && <p className="px-1 text-[11px] text-slate-500">ลากการ์ดไปวางที่คอลัมน์อื่น หรือใช้ปุ่มลูกศรด้านล่างการ์ดเพื่อเปลี่ยนสถานะ</p>}
+          </TabsContent>
+          <TabsContent value="list" className="mt-0">
+            <DataTable columns={cols} data={rows} onRowClick={(d) => router.push(dealHref(d.id))} initialSort={[{ id: "id", desc: true }]} />
+          </TabsContent>
+        </Card>
+      </Tabs>
+      <DealFormDialog open={createOpen} onOpenChange={setCreateOpen} onSaved={(id) => router.push(dealHref(id))} />
+      <LostDialog open={!!lostId} onOpenChange={(o) => !o && setLostId(null)} dealId={lostId ?? ""} />
+    </div>
+  );
+}
+
+function FollowUp({ d, today }: { d: Deal; today: string }) {
+  const s = followUpState(d, today);
+  if (s === "NONE") return <span className="text-[11px] text-slate-400">-</span>;
+  if (s === "OVERDUE") return <span className="whitespace-nowrap text-[11px] font-medium text-red-600">เลยกำหนด {fmtDate(d.nextFollowUp)}</span>;
+  if (s === "TODAY") return <span className="whitespace-nowrap text-[11px] font-medium text-amber-700">ติดตามวันนี้</span>;
+  return <span className="whitespace-nowrap text-[11px]">{fmtDate(d.nextFollowUp)}</span>;
+}
