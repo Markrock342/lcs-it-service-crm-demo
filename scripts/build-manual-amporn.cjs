@@ -297,9 +297,9 @@ p { margin: 0 0 3mm; text-align: left; }
 .steps li::marker { color: #2563eb; font-weight: 700; }
 .bul { padding-left: 6mm; margin: 0 0 4mm; }
 .bul li { margin-bottom: 1.8mm; }
-figure { margin: 3mm 0 6mm; break-inside: avoid; page-break-inside: avoid; }
-figure img { width: 90%; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 3px; display: block; }
-figure.tall img { max-height: 205mm; width: auto; max-width: 100%; margin: 0 auto; }
+figure { margin: 2mm 0 4mm; break-inside: avoid; page-break-inside: avoid; }
+figure img { width: auto; max-width: 90%; max-height: 92mm; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 3px; display: block; }
+figure.tall img { max-height: 120mm; width: auto; max-width: 100%; margin: 0 auto; }
 figcaption { font-size: 8.8pt; color: #475569; margin-top: 2mm; text-align: center; }
 .pair { display: flex; gap: 10mm; justify-content: center; break-inside: avoid; }
 figure.phone { width: 60mm; margin-top: 2mm; }
