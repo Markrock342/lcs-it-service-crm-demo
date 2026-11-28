@@ -1,4 +1,6 @@
 "use client";
+import { Thumb } from "@/components/ui/thumb";
+import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeftRight, ClipboardCheck, PackageMinus, Plus } from "lucide-react";
@@ -62,6 +64,7 @@ function Inner() {
   const lowCount = allStock.filter((r) => r.available <= r.p.reorderPoint).length;
 
   const stockCols: ColumnDef<Row, any>[] = [
+    { id: "img", header: "", enableSorting: false, cell: ({ row }) => <Thumb src={productImage(row.original.p)} size={40} /> },
     { id: "sku", header: "SKU", accessorFn: (r) => r.p.sku, cell: ({ row }) => <EntityLink href={`/inventory/product/?id=${row.original.p.id}`} className="whitespace-nowrap">{row.original.p.sku}</EntityLink> },
     { id: "name", header: "สินค้า", accessorFn: (r) => r.p.name, cell: ({ row }) => <div className="min-w-[240px]"><div className="text-slate-800">{row.original.p.name}</div><div className="text-[11px] text-slate-500">{row.original.p.brand} · {row.original.p.category}{row.original.p.serialTracked ? " · Serial" : ""}</div></div> },
     { id: "onHand", header: "คงคลัง", meta: { align: "right" }, accessorFn: (r) => r.onHand },
@@ -85,13 +88,14 @@ function Inner() {
   const serialRows = data.serials.filter((s) => (!wh || s.warehouseId === wh) && matches(q, s.sn, L.product.get(s.productId)?.sku, L.product.get(s.productId)?.name, L.coName(s.customerId), data.salesOrders.find((x) => x.id === s.soId)?.no));
   const serialCols: ColumnDef<SerialItem, any>[] = [
     { accessorKey: "sn", header: "Serial Number", cell: ({ row }) => <EntityLink href={`/inventory/serial/?sn=${encodeURIComponent(row.original.sn)}`} className="font-mono text-xs">{row.original.sn}</EntityLink> },
-    { id: "p", header: "สินค้า", accessorFn: (s) => L.product.get(s.productId)?.sku },
+    { id: "p", header: "สินค้า", accessorFn: (s) => L.product.get(s.productId)?.sku, cell: ({ row }) => { const p = L.product.get(row.original.productId); return <span className="flex items-center gap-2 whitespace-nowrap text-xs"><Thumb src={productImage(p)} size={32} />{p?.sku}</span>; } },
     { accessorKey: "status", header: "สถานะ", cell: ({ row }) => <Badge tone={row.original.status === "IN_STOCK" ? "blue" : row.original.status === "DELIVERED" ? "green" : "amber"}>{row.original.status === "IN_STOCK" ? "อยู่ในคลัง" : row.original.status === "DELIVERED" ? "ส่งลูกค้าแล้ว" : "RMA"}</Badge> },
     { id: "loc", header: "คลัง / ลูกค้า", accessorFn: (s) => (s.customerId ? L.coName(s.customerId) : L.warehouse.get(s.warehouseId)?.code), cell: ({ getValue }) => <span className="block max-w-[220px] truncate text-xs">{getValue() as string}</span> },
     { id: "so", header: "ใบสั่งขาย", accessorFn: (s) => s.soId ?? "", cell: ({ row }) => (row.original.soId ? <EntityLink href={docHref.SO(row.original.soId)} className="text-xs">{data.salesOrders.find((x) => x.id === row.original.soId)?.no}</EntityLink> : "-") },
     { accessorKey: "warrantyEnd", header: "ประกันถึง", cell: ({ getValue }) => <span className="text-xs">{fmtDate(getValue() as string)}</span> },
   ];
   const prodCols: ColumnDef<Product, any>[] = [
+    { id: "img", header: "", enableSorting: false, cell: ({ row }) => <Thumb src={productImage(row.original)} size={40} /> },
     { accessorKey: "sku", header: "SKU", cell: ({ row }) => <EntityLink href={`/inventory/product/?id=${row.original.id}`}>{row.original.sku}</EntityLink> },
     { accessorKey: "name", header: "ชื่อ", cell: ({ getValue }) => <span className="block min-w-[240px]">{getValue() as string}</span> },
     { accessorKey: "brand", header: "แบรนด์" },

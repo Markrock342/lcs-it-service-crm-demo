@@ -6,6 +6,7 @@ import { fmt, fmtDate } from "@/lib/utils";
 export interface PrintLine {
   no: number;
   code?: string;
+  image?: string;
   description: string;
   sub?: string;
   qty: number;
@@ -37,10 +38,11 @@ export function PrintDoc(p: PrintDocProps) {
   const t = s.template;
   const showPrices = p.showPrices ?? true;
   const showDisc = showPrices && (t.showDiscountCol ?? true);
+  const showImg = !!t.showProductImages && p.lines.some((l) => l.image);
   const sigs = t.signatureLabels && t.signatureLabels.length ? t.signatureLabels : p.signatures ?? ["ผู้จัดทำ", "ผู้ตรวจสอบ", "ผู้มีอำนาจลงนาม"];
   return (
     <div className="relative mx-auto max-w-[210mm] rounded-lg border border-slate-200 bg-white p-8 text-[13px] text-slate-800 shadow-sm print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none" data-testid="print-doc">
-      <div className="pointer-events-none absolute right-6 top-6 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 print:right-0 print:top-0">DEMO DOCUMENT</div>
+      <div className="pointer-events-none absolute -top-2.5 right-6 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 print:right-0 print:top-0">DEMO DOCUMENT</div>
       <div className="flex items-start justify-between gap-6 border-b-2 pb-4" style={{ borderColor: t.accent }}>
         <div>
           {t.logoDataUrl ? (
@@ -102,6 +104,7 @@ export function PrintDoc(p: PrintDocProps) {
         <thead>
           <tr className="text-white" style={{ background: t.accent }}>
             <th className="w-10 px-2 py-1.5 text-center font-medium">#</th>
+            {showImg && <th className="w-12 px-1 py-1.5" />}
             <th className="px-2 py-1.5 text-left font-medium">รายการ</th>
             <th className="w-16 px-2 py-1.5 text-right font-medium">จำนวน</th>
             <th className="w-16 px-2 py-1.5 text-left font-medium">หน่วย</th>
@@ -114,6 +117,12 @@ export function PrintDoc(p: PrintDocProps) {
           {p.lines.map((l) => (
             <tr key={l.no} className="border-b border-slate-100 align-top">
               <td className="px-2 py-1.5 text-center text-slate-500">{l.no}</td>
+              {showImg && (
+                <td className="px-1 py-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {l.image && <img src={l.image} alt="" className="size-9 rounded-[3px] border border-slate-200 object-cover" />}
+                </td>
+              )}
               <td className="px-2 py-1.5">
                 <div>{l.description}</div>
                 {(l.code || l.sub) && <div className="text-[11px] text-slate-500">{[l.code, l.sub].filter(Boolean).join(" · ")}</div>}

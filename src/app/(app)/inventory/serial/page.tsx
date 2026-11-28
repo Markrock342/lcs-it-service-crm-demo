@@ -1,4 +1,6 @@
 "use client";
+import { Thumb } from "@/components/ui/thumb";
+import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { Wrench } from "lucide-react";
@@ -57,6 +59,8 @@ function Inner() {
     <div>
       <Breadcrumb items={[{ label: "Inventory", href: "/inventory/?tab=serials" }, { label: s.sn }]} />
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-3">
+        <Thumb src={productImage(p)} size={56} alt={p?.name} />
         <div>
           <h1 className="font-mono text-xl font-semibold text-slate-900">{s.sn}</h1>
           <p className="text-sm text-slate-600">{p?.name} · {p?.sku}</p>
@@ -64,6 +68,7 @@ function Inner() {
             <Badge tone={s.status === "IN_STOCK" ? "blue" : "green"} dot>{s.status === "IN_STOCK" ? "อยู่ในคลัง" : s.status === "DELIVERED" ? "ส่งลูกค้าแล้ว" : "RMA"}</Badge>
             {s.warrantyEnd && <Badge tone={inWarranty ? "green" : "red"}>{inWarranty ? "อยู่ในประกัน" : "หมดประกัน"}</Badge>}
           </div>
+        </div>
         </div>
         {s.customerId && access("tickets", "edit") && <Button size="sm" onClick={() => setOpen(true)}><Wrench /> เปิดงานบริการ / เคลมประกัน</Button>}
       </div>

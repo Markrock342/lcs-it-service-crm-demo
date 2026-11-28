@@ -1,4 +1,6 @@
 "use client";
+import { Thumb } from "@/components/ui/thumb";
+import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { useCRM, useData } from "@/store/crm-store";
 import * as erp from "@/services/erp-service";
@@ -84,6 +86,22 @@ export function StockActionDialog({ value, onClose }: { value: { kind: StockActi
   );
 }
 
+/** Downscale an uploaded photo (max 480px) so it fits comfortably in LocalStorage */
+async function toThumbDataUrl(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const scale = Math.min(1, 480 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function ProductDialog({ value, onClose }: { value: Partial<Product> | null; onClose: () => void }) {
   const data = useData();
   const exec = useCRM((s) => s.exec);
@@ -112,6 +130,20 @@ export function ProductDialog({ value, onClose }: { value: Partial<Product> | nu
             <label className="flex items-center gap-2"><Checkbox checked={!!f.serialTracked} onCheckedChange={(v) => setF({ ...f, serialTracked: v })} /> ติดตาม Serial</label>
             <label className="flex items-center gap-2"><Checkbox checked={!!f.licenseTracked} onCheckedChange={(v) => setF({ ...f, licenseTracked: v })} /> ติดตาม License</label>
             <label className="flex items-center gap-2"><Checkbox checked={f.vat ?? true} onCheckedChange={(v) => setF({ ...f, vat: v })} /> คิด VAT</label>
+          </div>
+        </div>
+        <div className="mt-4 flex items-center gap-3 border-t border-hairline pt-3">
+          <Thumb src={productImage({ category: f.category ?? "", name: f.name ?? "", model: f.model ?? "", image: f.image })} size={64} />
+          <div className="text-xs text-slate-600">
+            <div className="font-medium text-slate-800">ภาพสินค้า</div>
+            <div>{f.image ? "ใช้ภาพที่อัปโหลด" : "ใช้ภาพตัวอย่างตามหมวดหมู่ (Unsplash)"}</div>
+            <div className="mt-1.5 flex gap-2">
+              <label className="cursor-pointer rounded border border-hairline bg-white px-2 py-1 text-slate-700 hover:bg-slate-50">
+                อัปโหลดภาพ
+                <input type="file" accept="image/*" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (file) setF({ ...f, image: await toThumbDataUrl(file) }); }} />
+              </label>
+              {f.image && <button type="button" className="cursor-pointer rounded border border-hairline px-2 py-1 text-slate-700 hover:bg-slate-50" onClick={() => setF({ ...f, image: undefined })}>ใช้ภาพตามหมวดหมู่</button>}
+            </div>
           </div>
         </div>
       </DialogContent>

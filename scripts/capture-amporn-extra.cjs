@@ -25,6 +25,10 @@ const OUT = process.argv[3] || path.join(__dirname, "..", "docs", "manual", "sho
   await shot("/procurement/", "x-02-procurement");
   await shot("/inventory/", "x-03-inventory");
   await shot("/deals/", "x-04-deals-kanban");
+  await shot("/inventory/", "x-15-product-detail", async () => {
+    await p.locator('a[href*="/inventory/product/?id="]').first().click();
+    await p.waitForTimeout(900);
+  });
   await shot("/sales-orders/", "x-05-sales-orders");
   await shot("/finance/", "x-06-finance");
   await shot("/users/", "x-07-users");

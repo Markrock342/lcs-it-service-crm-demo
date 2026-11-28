@@ -1,4 +1,5 @@
 "use client";
+import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { Printer } from "lucide-react";
 import { useData } from "@/store/crm-store";
@@ -44,7 +45,7 @@ function Inner() {
         showPrices={false}
         party={{ label: "ส่งถึง", name: co?.name ?? "", address: co?.deliveryAddress, branch: co?.branch }}
         meta={[["อ้างอิงใบสั่งขาย", so?.no ?? "-"], ["PO ลูกค้า", cpo?.poNumber ?? "-"], ["ผู้รับสินค้า", dn.receivedBy || "-"], ["วันที่ส่ง", fmtDate(dn.date)]]}
-        lines={dn.lines.map((l, i) => ({ no: i + 1, code: L.product.get(l.productId)?.sku, description: L.pName(l.productId), sub: l.serials.length ? `S/N: ${l.serials.join(", ")}` : undefined, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "" }))}
+        lines={dn.lines.map((l, i) => ({ no: i + 1, image: productImage(L.product.get(l.productId)), code: L.product.get(l.productId)?.sku, description: L.pName(l.productId), sub: l.serials.length ? `S/N: ${l.serials.join(", ")}` : undefined, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "" }))}
         signatures={["ผู้ส่งสินค้า", "ผู้รับสินค้า", "ผู้ตรวจสอบ"]}
       />
     </div>

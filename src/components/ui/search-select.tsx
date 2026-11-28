@@ -3,11 +3,13 @@ import * as React from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Thumb } from "./thumb";
 
 export interface SearchOption {
   value: string;
   label: string;
   hint?: string;
+  image?: string;
 }
 
 /** Searchable picker for long lists (products, customers, serials) */
@@ -48,8 +50,13 @@ export function SearchSelect({ value, onChange, options, placeholder = "เล�
                 }}
                 className={cn("block w-full cursor-pointer rounded px-2 py-1.5 text-left hover:bg-slate-100", o.value === value && "bg-blue-50")}
               >
-                <div className="truncate text-sm text-slate-800">{o.label}</div>
-                {o.hint && <div className="truncate text-[11px] text-slate-500">{o.hint}</div>}
+                <div className="flex min-w-0 items-center gap-2">
+                  {o.image && <Thumb src={o.image} size={32} />}
+                  <div className="min-w-0">
+                    <div className="truncate text-sm text-slate-800">{o.label}</div>
+                    {o.hint && <div className="truncate text-[11px] text-slate-500">{o.hint}</div>}
+                  </div>
+                </div>
               </button>
             ))}
           </div>

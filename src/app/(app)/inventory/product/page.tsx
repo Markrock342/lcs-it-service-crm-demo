@@ -11,6 +11,8 @@ import { ITEM_TYPE, MOVE_TYPE } from "@/lib/constants";
 import { isStockProduct, stockInfo } from "@/services/erp-domain";
 import { docHref } from "@/services/docflow";
 import { fmt, fmtDateTime, fmtTHB } from "@/lib/utils";
+import { Thumb } from "@/components/ui/thumb";
+import { PRODUCT_PHOTO_CREDIT, productImage } from "@/lib/product-image";
 
 export default function ProductPage() {
   return (
@@ -36,8 +38,36 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Inventory", href: "/inventory/" }, { label: p.sku }]} />
-      <h1 className="text-xl font-semibold text-slate-900">{p.name}</h1>
-      <p className="mb-4 text-sm text-slate-600">{p.sku} · {p.brand} {p.model} · {ITEM_TYPE[p.type].label} · ราคาขาย {fmtTHB(p.price)}{showCost ? ` · ทุน ${fmtTHB(p.cost)} · ขั้นต่ำ ${fmtTHB(p.minPrice)}` : ""} · ประกัน {p.warrantyMonths} เดือน</p>
+      <div className="mb-4 flex flex-col gap-5 rounded-md border border-hairline bg-white p-4 sm:flex-row">
+        <div className="shrink-0">
+          <Thumb src={productImage(p)} size={240} alt={p.name} className="max-w-full" />
+          <div className="mt-1 text-[10.5px] text-slate-400">{p.image ? "ภาพที่อัปโหลด" : PRODUCT_PHOTO_CREDIT}</div>
+        </div>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-semibold text-slate-900">{p.name}</h1>
+          <div className="mt-0.5 font-mono text-[13px] text-slate-500">{p.sku}</div>
+          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-3">
+            {([
+              ["แบรนด์", p.brand],
+              ["รุ่น", p.model],
+              ["หมวดหมู่", p.category],
+              ["ประเภท", ITEM_TYPE[p.type].label],
+              ["หน่วย", p.unit],
+              ["ประกัน", `${p.warrantyMonths} เดือน`],
+              ["ราคาขาย", fmtTHB(p.price)],
+              ...(showCost ? [["ต้นทุน", fmtTHB(p.cost)], ["ราคาขั้นต่ำ", fmtTHB(p.minPrice)]] : []),
+              ["จุดสั่งซื้อ", String(p.reorderPoint)],
+              ["ติดตาม", [p.serialTracked && "Serial", p.licenseTracked && "License"].filter(Boolean).join(", ") || "-"],
+              ["ผู้ขายหลัก", data.suppliers.find((x) => x.id === p.supplierId)?.name ?? "-"],
+            ] as [string, string][]).map(([k, v]) => (
+              <div key={k} className="min-w-0">
+                <dt className="text-[11px] text-slate-500">{k}</dt>
+                <dd className="truncate text-slate-800">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </div>
       {stock && (
         <div className="mb-4 grid gap-3 md:grid-cols-4">
           {[undefined, ...data.warehouses.map((w) => w.id)].map((wh) => {

@@ -1,4 +1,6 @@
 "use client";
+import { Thumb } from "@/components/ui/thumb";
+import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Ban, FilePlus2, FolderKanban, KeyRound, Printer, RefreshCcw, ShoppingBag, Truck } from "lucide-react";
@@ -138,7 +140,7 @@ function Inner() {
             date={so.date}
             party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.deliveryAddress, taxId: co?.taxId, branch: co?.branch }}
             meta={[["อ้างอิง PO ลูกค้า", cpo?.poNumber ?? "-"], ["กำหนดส่ง", fmtDate(so.deliveryDate)], ["เงื่อนไขชำระ", so.paymentTerm]]}
-            lines={so.lines.map((l, i) => ({ no: i + 1, code: L.product.get(l.productId)?.sku, description: l.description, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - l.discountPct / 100) }))}
+            lines={so.lines.map((l, i) => ({ no: i + 1, image: L.product.get(l.productId) ? productImage(L.product.get(l.productId)) : undefined, code: L.product.get(l.productId)?.sku, description: l.description, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - l.discountPct / 100) }))}
             totals={[["ยอดก่อนภาษี", t.net], [`VAT ${so.vatPct}%`, t.vat], ["รวมทั้งสิ้น", t.total, true]]}
           />
         </div>
@@ -175,10 +177,15 @@ function Inner() {
                   return (
                     <tr key={l.id} className="border-b border-slate-100" data-sku={p?.sku}>
                       <td className="px-3 py-2">
-                        <div className="font-medium text-slate-800">{l.description}</div>
-                        <div className="text-[11px] text-slate-500">
-                          {p?.sku} · {p ? ITEM_TYPE[p.type].label : ""}
-                          {stock && ` · พร้อมขายในคลัง ${stockInfo(data, l.productId, l.warehouseId).available}`}
+                        <div className="flex items-start gap-2.5">
+                          {p && <Thumb src={productImage(p)} size={32} className="mt-0.5" />}
+                          <div className="min-w-0">
+                            <div className="font-medium text-slate-800">{l.description}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {p?.sku} · {p ? ITEM_TYPE[p.type].label : ""}
+                              {stock && ` · พร้อมขายในคลัง ${stockInfo(data, l.productId, l.warehouseId).available}`}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td className="px-2 py-2 text-xs">{stock ? L.warehouse.get(l.warehouseId)?.code : "-"}</td>

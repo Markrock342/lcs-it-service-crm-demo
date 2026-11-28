@@ -2,7 +2,7 @@
 
 /* ==========================================================================
    LCS Command — design tokens for AMPORN ERP & CRM
-   Ink navy + one signature accent ("Signal Teal") on a warm paper canvas.
+   Ink navy + one signature accent ("Signal Teal") on a neutral cool-gray canvas.
    The blue scale is remapped to Signal Teal so every primary action, link
    and focus ring across the app uses the same signature accent.
    ========================================================================== */
@@ -18,9 +18,9 @@
   --color-ink: #0b1530;
 
   /* Paper canvas */
-  --color-paper: #f6f5f1;
-  --color-paper-2: #efede6;
-  --color-hairline: #e4e1d8;
+  --color-paper: #f4f5f7;
+  --color-paper-2: #eceef2;
+  --color-hairline: #e3e6eb;
 
   /* Signal Teal — signature accent (600 on white = 5.0:1) */
   --color-blue-50: #edfaf8;

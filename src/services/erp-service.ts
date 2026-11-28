@@ -123,6 +123,7 @@ export function upsertProduct(data: CRMData, p: Partial<Product> & { sku: string
     licenseTracked: p.licenseTracked ?? (p.type === "LICENSE" || p.type === "SUBSCRIPTION"),
     unit: p.unit ?? "ชิ้น",
     active: true,
+    image: p.image,
   };
   d.products.unshift(np);
   void ctx;

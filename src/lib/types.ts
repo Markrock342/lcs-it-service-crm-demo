@@ -325,6 +325,7 @@ export interface ERPSettings {
     showTaxId?: boolean;
     showBank?: boolean;
     showDiscountCol?: boolean;
+    showProductImages?: boolean;
     showApproval?: boolean;
     signatureLabels?: string[];
   };
@@ -362,6 +363,8 @@ export interface Product {
   licenseTracked: boolean;
   unit: string;
   active: boolean;
+  /** optional uploaded photo (data URL); defaults to an illustrative category photo */
+  image?: string;
 }
 
 export interface Warehouse {

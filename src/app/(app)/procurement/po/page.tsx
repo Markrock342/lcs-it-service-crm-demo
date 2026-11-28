@@ -1,4 +1,5 @@
 "use client";
+import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { CheckCircle2, CreditCard, PackagePlus, Printer, ReceiptText, XCircle } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
@@ -95,7 +96,7 @@ function Inner() {
           date={po.date}
           party={{ label: "ผู้ขาย", name: sup?.name ?? "", taxId: sup?.taxId, contact: `${sup?.contactName ?? ""} · ${sup?.phone ?? ""}` }}
           meta={[["กำหนดส่ง", fmtDate(po.expectedDate)], ["เครดิต", `${sup?.termDays ?? 30} วัน`], ["ส่งที่", L.whName(po.lines[0]?.warehouseId)], ["ผู้สั่งซื้อ", L.empName(po.buyerId)]]}
-          lines={po.lines.map((l, i) => ({ no: i + 1, code: L.product.get(l.productId)?.sku, description: L.pName(l.productId), sub: `รับแล้ว ${l.receivedQty}/${l.qty}`, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitCost, amount: l.qty * l.unitCost }))}
+          lines={po.lines.map((l, i) => ({ no: i + 1, image: productImage(L.product.get(l.productId)), code: L.product.get(l.productId)?.sku, description: L.pName(l.productId), sub: `รับแล้ว ${l.receivedQty}/${l.qty}`, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitCost, amount: l.qty * l.unitCost }))}
           totals={[["ยอดก่อนภาษี", t.net], [`VAT ${po.vatPct}%`, t.vat], ["รวมทั้งสิ้น", t.total, true]]}
           notes={po.note ?? "กรุณาระบุเลขที่ใบสั่งซื้อในใบส่งของและใบแจ้งหนี้ทุกครั้ง สินค้าที่มี Serial Number กรุณาแนบรายการ Serial"}
           signatures={["ผู้จัดทำ", "ผู้อนุมัติ", "ผู้ขายยืนยัน"]}

@@ -1,4 +1,5 @@
 "use client";
+import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { FileMinus2, FilePlus2, Printer, Wallet } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
@@ -89,7 +90,7 @@ function Inner() {
             date={inv.date}
             party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch }}
             meta={[["ครบกำหนดชำระ", fmtDate(inv.dueDate)], ["อ้างอิงใบสั่งขาย", so?.no ?? "-"], ["PO ลูกค้า", cpo?.poNumber ?? "-"], ["เงื่อนไข", so?.paymentTerm ?? "-"]]}
-            lines={inv.lines.map((l, i) => ({ no: i + 1, code: L.product.get(l.productId)?.sku, description: l.description, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - l.discountPct / 100) }))}
+            lines={inv.lines.map((l, i) => ({ no: i + 1, image: productImage(L.product.get(l.productId)), code: L.product.get(l.productId)?.sku, description: l.description, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - l.discountPct / 100) }))}
             totals={[["รวมเป็นเงิน", t.gross], ["ส่วนลด", t.itemDiscount + t.docDiscount], ["มูลค่าก่อนภาษี", inv.subtotal], [`ภาษีมูลค่าเพิ่ม ${inv.vatPct}%`, inv.vat], ["รวมทั้งสิ้น", inv.total, true], ...(inv.whtPct ? ([[`หัก ณ ที่จ่าย ${inv.whtPct}% (โดยประมาณ)`, t.wht]] as [string, number][]) : [])]}
             notes="เอกสาร Demo — รูปแบบใบกำกับภาษีจริงจะปรับตามตัวอย่างเอกสารของบริษัทและตรวจสอบโดยผู้ทำบัญชี"
             signatures={["ผู้รับสินค้า / บริการ", "ผู้รับเงิน", "ผู้มีอำนาจลงนาม"]}

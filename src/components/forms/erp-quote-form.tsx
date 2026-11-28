@@ -7,6 +7,8 @@ import { Field } from "@/components/ui/label";
 import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { SearchSelect } from "@/components/ui/search-select";
+import { Thumb } from "@/components/ui/thumb";
+import { productImage } from "@/lib/product-image";
 import { useCRM, useData } from "@/store/crm-store";
 import { useAuth } from "@/components/shared/hooks";
 import { quoteWarnings, saveErpQuotation, type ErpQuoteInput } from "@/services/erp-service";
@@ -153,7 +155,7 @@ export function QuotationDialog({ open, onOpenChange, dealId, companyId, quotati
               placeholder="เลือกจาก Product Catalog..."
               options={data.products.filter((p) => p.active).map((p) => {
                 const st = isStockProduct(p) ? stockInfo(data, p.id) : null;
-                return { value: p.id, label: `${p.sku} · ${p.name}`, hint: `${ITEM_TYPE[p.type].label} · ${fmtTHB(p.price)}/${p.unit}${st ? ` · พร้อมขาย ${st.available}` : ""}` };
+                return { value: p.id, image: productImage(p), label: `${p.sku} · ${p.name}`, hint: `${ITEM_TYPE[p.type].label} · ${fmtTHB(p.price)}/${p.unit}${st ? ` · พร้อมขาย ${st.available}` : ""}` };
               })}
             />
           </Field>
@@ -186,10 +188,15 @@ export function QuotationDialog({ open, onOpenChange, dealId, companyId, quotati
                 return (
                   <tr key={i} className="border-t border-slate-100 align-top" data-testid="q-line">
                     <td className="px-2 py-1.5">
+                      <div className="flex items-start gap-2">
+                      {p && <Thumb src={productImage(p)} size={32} className="mt-0.5" />}
+                      <div className="min-w-0 flex-1">
                       <Input value={l.description} onChange={(e) => upd(i, { description: e.target.value })} className="h-8" />
                       <div className="mt-0.5 text-[10.5px] text-slate-500">
                         {p ? `${p.sku} · ${ITEM_TYPE[p.type].label}` : "รายการกำหนดเอง"}
                         {st && <span className={cn("ml-1", st.available < (Number(l.qty) || 0) ? "font-semibold text-red-600" : "")}>· พร้อมขาย {st.available} (กำลังเข้า {st.incoming})</span>}
+                      </div>
+                      </div>
                       </div>
                     </td>
                     <td className="px-1 py-1.5">

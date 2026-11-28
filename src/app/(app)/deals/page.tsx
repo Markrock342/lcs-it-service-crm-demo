@@ -6,6 +6,8 @@ import { ChevronLeft, ChevronRight, Columns3, List, Plus } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
 import * as svc from "@/services/crm-service";
 import { Card } from "@/components/ui/card";
+import { Thumb } from "@/components/ui/thumb";
+import { dealImage } from "@/lib/product-image";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -65,7 +67,7 @@ export default function DealsPage() {
 
   const cols: ColumnDef<Deal, any>[] = [
     { accessorKey: "id", header: "รหัส", cell: ({ row }) => <EntityLink href={dealHref(row.original.id)}>{row.original.id}</EntityLink> },
-    { accessorKey: "title", header: "ดีล", cell: ({ row }) => <div className="min-w-[200px]"><div className="font-medium text-slate-800">{row.original.title}</div><div className="text-[11px] text-slate-500">{L.coName(row.original.companyId)}</div></div> },
+    { accessorKey: "title", header: "ดีล", cell: ({ row }) => <div className="flex min-w-[240px] items-center gap-2.5"><Thumb src={dealImage(row.original.category, row.original.title)} size={36} /><div className="min-w-0"><div className="font-medium text-slate-800">{row.original.title}</div><div className="text-[11px] text-slate-500">{L.coName(row.original.companyId)}</div></div></div> },
     { id: "cat", header: "บริการ", accessorFn: (d) => CATEGORY[d.category].short, cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{getValue() as string}</span> },
     { accessorKey: "value", header: "มูลค่า", meta: { align: "right" }, cell: ({ getValue }) => <span className="whitespace-nowrap">{fmtTHB(getValue() as number)}</span> },
     { accessorKey: "probability", header: "โอกาส", meta: { align: "right" }, cell: ({ getValue }) => `${getValue()}%` },
@@ -165,7 +167,8 @@ export default function DealsPage() {
                             data-deal={d.id}
                             className={cn("group relative rounded-md border border-hairline bg-white p-3 hover:border-blue-200", canEdit && "cursor-grab active:cursor-grabbing")}
                           >
-                            <Link href={dealHref(d.id)} className="block">
+                            <Link href={dealHref(d.id)} className="flex items-start gap-2.5">
+                              <Thumb src={dealImage(d.category, d.title)} size={44} />
                               <span className="block min-w-0">
                                 <span className="block text-[13px] font-medium leading-snug text-ink group-hover:text-blue-700">{d.title}</span>
                                 <span className="mt-0.5 block truncate text-[11px] text-slate-500">{L.coName(d.companyId)}</span>

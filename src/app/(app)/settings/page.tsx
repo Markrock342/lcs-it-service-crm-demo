@@ -1,4 +1,5 @@
 "use client";
+import { PRODUCT_PHOTO_CREDIT } from "@/lib/product-image";
 import * as React from "react";
 import { Save } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
@@ -77,7 +78,7 @@ export default function SettingsPage() {
                   </div>
                 </Field>
                 <div className="grid grid-cols-2 gap-2 text-sm">
-                  {([["showTaxId", "แสดงเลขผู้เสียภาษีบริษัท"], ["showBank", "แสดงข้อมูลบัญชีรับชำระ"], ["showDiscountCol", "แสดงคอลัมน์ส่วนลด"], ["showApproval", "แสดงข้อมูลการอนุมัติ"]] as const).map(([k, lbl]) => (
+                  {([["showTaxId", "แสดงเลขผู้เสียภาษีบริษัท"], ["showBank", "แสดงข้อมูลบัญชีรับชำระ"], ["showDiscountCol", "แสดงคอลัมน์ส่วนลด"], ["showApproval", "แสดงข้อมูลการอนุมัติ"], ["showProductImages", "แสดงภาพสินค้าในรายการ"]] as const).map(([k, lbl]) => (
                     <label key={k} className="flex items-center gap-2"><Checkbox checked={s.template[k] ?? true} onCheckedChange={(v) => setS({ ...s, template: { ...s.template, [k]: v } })} disabled={!canEdit} /> {lbl}</label>
                   ))}
                 </div>
@@ -87,7 +88,7 @@ export default function SettingsPage() {
             </Card>
             <div>
               <div className="mb-2 text-xs text-slate-500">ตัวอย่างเทมเพลต (แสดงผลตามค่าที่บันทึกแล้ว) · ใช้กับใบเสนอราคา ใบสั่งซื้อ ใบส่งของ ใบแจ้งหนี้/ใบกำกับภาษี ใบวางบิล ใบเสร็จ และรายงานบริการ</div>
-              <PrintDoc titleTh="ใบแจ้งหนี้ / ใบกำกับภาษี" titleEn="Invoice (Template Preview)" docNo="IV0000-0000" date={todayISO()} party={{ label: "ลูกค้า", name: "บริษัท ตัวอย่าง จำกัด", address: "ที่อยู่ลูกค้า", taxId: "0000000000000" }} meta={[["ครบกำหนด", "-"], ["อ้างอิง", "SO / PO"]]} lines={[{ no: 1, code: "SKU-001", description: "ตัวอย่างรายการสินค้า", qty: 1, unit: "ชิ้น", unitPrice: 1000, amount: 1000 }]} totals={[["ยอดก่อนภาษี", 1000], [`VAT ${data.settings.vatPct}%`, data.settings.vatPct * 10], ["รวมทั้งสิ้น", 1000 + data.settings.vatPct * 10, true]]} />
+              <PrintDoc titleTh="ใบแจ้งหนี้ / ใบกำกับภาษี" titleEn="Invoice (Template Preview)" docNo="IV0000-0000" date={todayISO()} party={{ label: "ลูกค้า", name: "บริษัท ตัวอย่าง จำกัด", address: "ที่อยู่ลูกค้า", taxId: "0000000000000" }} meta={[["ครบกำหนด", "-"], ["อ้างอิง", "SO / PO"]]} lines={[{ no: 1, image: "/img/cat/computer.jpg", code: "SKU-001", description: "ตัวอย่างรายการสินค้า", qty: 1, unit: "ชิ้น", unitPrice: 1000, amount: 1000 }]} totals={[["ยอดก่อนภาษี", 1000], [`VAT ${data.settings.vatPct}%`, data.settings.vatPct * 10], ["รวมทั้งสิ้น", 1000 + data.settings.vatPct * 10, true]]} />
             </div>
           </div>
         </TabsContent>
@@ -141,6 +142,9 @@ export default function SettingsPage() {
           </div>
         </TabsContent>
       </Tabs>
+      <div className="mt-6 border-t border-hairline pt-3 text-[11.5px] text-slate-500">
+        เกี่ยวกับระบบ: AMPORN ERP &amp; CRM (Demo) · พัฒนาโดย Limit Code Studio · {PRODUCT_PHOTO_CREDIT} — ภาพแสดงหมวดสินค้าเท่านั้น ไม่ใช่ภาพสินค้ารุ่นจริง · ภาพหน้าเข้าสู่ระบบ: Unsplash
+      </div>
     </div>
   );
 }

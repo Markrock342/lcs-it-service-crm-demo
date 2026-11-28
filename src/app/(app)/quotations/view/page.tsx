@@ -1,4 +1,5 @@
 "use client";
+import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, FileInput, Pencil, Printer, Send, ShoppingCart, ThumbsDown, XCircle } from "lucide-react";
@@ -158,7 +159,7 @@ function Inner() {
             ["การส่งมอบ", q.deliveryTerm ?? "-"],
             ["พนักงานขาย", L.empName(q.createdBy)],
           ]}
-          lines={q.lines.map((l, i) => ({ no: i + 1, code: L.product.get(l.productId ?? "")?.sku, description: l.description, qty: l.qty, unit: l.unit, unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - (l.discountPct ?? 0) / 100) }))}
+          lines={q.lines.map((l, i) => ({ no: i + 1, image: l.productId ? productImage(L.product.get(l.productId)) : undefined, code: L.product.get(l.productId ?? "")?.sku, description: l.description, qty: l.qty, unit: l.unit, unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - (l.discountPct ?? 0) / 100) }))}
           totals={[
             ["รวมเป็นเงิน", t.gross],
             ["ส่วนลด", t.itemDiscount + t.docDiscount],
