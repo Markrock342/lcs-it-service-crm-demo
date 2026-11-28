@@ -13,11 +13,11 @@ import { Checkbox, EmptyState } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
-import { FormStatus } from "@/components/erp/form-view";
+import { OdooForm } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { Gantt } from "@/components/erp/gantt";
 import { AuditTrail } from "@/components/erp/audit-trail";
-import { Breadcrumb, MapBadge } from "@/components/erp/tone-badge";
+import { MapBadge } from "@/components/erp/tone-badge";
 import { ReasonDialog } from "@/components/erp/dialogs";
 import { PROJECT_STATUS } from "@/lib/constants";
 import { docHref } from "@/services/docflow";
@@ -56,25 +56,26 @@ function Inner() {
   const invs = data.invoices.filter((i) => i.soId === pj.soId);
   return (
     <div>
-      <Breadcrumb items={[{ label: "Projects", href: "/projects/" }, { label: pj.no }]} />
-      <FormStatus type="PJ" id={pj.id} />
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{pj.no}</h1>
-            <MapBadge map={PROJECT_STATUS} k={pj.status} />
-          </div>
-          <p className="text-sm text-slate-600">{pj.name} · {L.coName(pj.customerId)} · {fmtDate(pj.startDate)} – {fmtDate(pj.endDate)}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <OdooForm
+        breadcrumb={[{ label: "Projects", href: "/projects/" }, { label: pj.no }]}
+        record={{ type: "PJ", id: pj.id }}
+        actions={<>
           {can && !locked && <Button size="sm" variant="outline" onClick={() => setDlg("tech")}><UserPlus /> มอบหมายช่าง</Button>}
           {can && !locked && <Button size="sm" variant="outline" onClick={() => setDlg("exp")}><Plus /> บันทึกค่าใช้จ่าย</Button>}
           {can && !locked && <Button size="sm" variant="outline" onClick={() => setDlg("task")}><ListPlus /> เพิ่มงาน</Button>}
           {can && !locked && <Button size="sm" variant="outline" onClick={() => setDlg("visit")}><CalendarPlus /> นัดเข้าหน้างาน</Button>}
           {can && pj.status === "COMPLETED" && <Button size="sm" variant="success" onClick={() => setDlg("accept")}><BadgeCheck /> ลูกค้ารับมอบงาน</Button>}
-        </div>
-      </div>
-      {so && <div className="mb-4"><DocumentFlow type="PJ" id={pj.id} currentId={pj.id} /></div>}
+        </>}
+        chatter={<AuditTrail docIds={[pj.id]} />}
+      >
+        {so && <div className="o-smart mb-4"><DocumentFlow type="PJ" id={pj.id} currentId={pj.id} /></div>}
+        <div className="mb-5"><div className="o-sheet-title">
+          <div className="flex items-center gap-2">
+            <h1 className="text-xl font-semibold text-slate-900">{pj.no}</h1>
+            <MapBadge map={PROJECT_STATUS} k={pj.status} />
+          </div>
+          <p className="text-sm text-slate-600">{pj.name} · {L.coName(pj.customerId)} · {fmtDate(pj.startDate)} – {fmtDate(pj.endDate)}</p>
+        </div></div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
           <Card>
@@ -186,7 +187,6 @@ function Inner() {
               </CardContent>
             </Card>
           )}
-          <AuditTrail docIds={[pj.id]} />
         </div>
       </div>
       <TechDialog open={dlg === "tech"} onClose={() => setDlg(null)} current={pj.technicianIds} onSubmit={(ids) => exec((d, c) => erp.updateProject(d, pj.id, { technicianIds: ids }, c)).ok && setDlg(null)} />
@@ -194,6 +194,7 @@ function Inner() {
       <TaskDialog open={dlg === "task"} onClose={() => setDlg(null)} onSubmit={(t) => exec((d, c) => erp.addProjectTask(d, pj.id, t, c)).ok && setDlg(null)} />
       <VisitDialog open={dlg === "visit"} onClose={() => setDlg(null)} onSubmit={(v) => exec((d, c) => erp.scheduleVisit(d, pj.id, v, c)).ok && setDlg(null)} />
       <ReasonDialog open={dlg === "accept"} onClose={() => setDlg(null)} title="บันทึกการรับมอบงานจากลูกค้า" label="ชื่อผู้รับมอบงาน (ฝั่งลูกค้า)" onSubmit={(r) => exec((d, c) => erp.acceptProject(d, pj.id, r, c)).ok && setDlg(null)} />
+      </OdooForm>
     </div>
   );
 }

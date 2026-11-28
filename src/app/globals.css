@@ -239,3 +239,122 @@ button[role="combobox"]:focus-visible {
     margin: 14mm;
   }
 }
+
+/* ---------- Odoo 17 form view ---------- */
+.o-sheet > .o-alert:first-child {
+  margin-top: -1.25rem;
+}
+@media (min-width: 640px) {
+  .o-sheet > .o-alert:first-child {
+    margin-top: -1.5rem;
+  }
+}
+/* cards inside the sheet become plain sections (Odoo "separator" headings) */
+.o-sheet [data-slot="card"] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.o-sheet [data-slot="card"] + [data-slot="card"],
+.o-sheet [data-slot="card"] ~ [data-slot="card"] {
+  margin-top: 1rem;
+}
+.o-sheet [data-slot="card-header"] {
+  padding: 0 0 0.4rem;
+  border-bottom: 1px solid var(--color-hairline);
+}
+.o-sheet [data-slot="card-header"] h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+}
+.o-sheet [data-slot="card-content"] {
+  padding-left: 0;
+  padding-right: 0;
+}
+.o-sheet table thead {
+  background: transparent !important;
+}
+.o-sheet table thead th {
+  color: #374151;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.o-smart [data-testid="document-flow"] > div:first-child {
+  justify-content: flex-end;
+}
+.o-chatter [data-testid="chatter"] {
+  border-radius: 3px;
+}
+
+/* ---------- list pages: KPI cells become a light summary bar (Odoo has no KPI cards on lists) ---------- */
+main:not([data-route^="/dashboard"]) :where(div):has(> [data-kpi]) {
+  display: flex !important;
+  flex-wrap: wrap;
+  border-radius: 3px;
+  background: #fff;
+}
+main:not([data-route^="/dashboard"]) [data-kpi] {
+  flex: 1 1 auto;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+  padding: 0.45rem 0.9rem !important;
+}
+main:not([data-route^="/dashboard"]) [data-kpi] > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+main:not([data-route^="/dashboard"]) [data-kpi] .num {
+  margin-top: 0 !important;
+  font-size: 15px !important;
+}
+main:not([data-route^="/dashboard"]) [data-kpi] > div:nth-child(2) {
+  margin-top: 0 !important;
+}
+
+/* ---------- Odoo-style toasts ---------- */
+[data-sonner-toast][data-styled="true"] {
+  background: #fff !important;
+  color: #374151 !important;
+  border: 1px solid #d8dadd !important;
+  border-left: 4px solid #017e84 !important;
+  border-radius: 3px !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12) !important;
+  padding: 12px 14px !important;
+}
+[data-sonner-toast][data-type="success"] {
+  border-left-color: #28a745 !important;
+}
+[data-sonner-toast][data-type="error"] {
+  border-left-color: #d44c59 !important;
+}
+[data-sonner-toast][data-type="warning"] {
+  border-left-color: #e99d00 !important;
+}
+[data-sonner-toast] [data-title] {
+  font-weight: 600;
+  color: #111827;
+}
+[data-sonner-toast] [data-icon] svg {
+  color: inherit;
+}
+.o-sheet-title h1 {
+  font-size: 26px !important;
+  line-height: 1.25;
+  font-weight: 600;
+}
+.o-sheet-title p {
+  margin-top: 0.25rem;
+  font-size: 13.5px;
+}
+/* Odoo: primary (purple) action first in the button box */
+[data-testid="doc-actionbar"] > div:first-child > .bg-blue-600 {
+  order: -1;
+}
+/* smart buttons: no caption row (Odoo shows just the boxes) */
+.o-smart [data-testid="document-flow"] > div:first-child {
+  display: none;
+}

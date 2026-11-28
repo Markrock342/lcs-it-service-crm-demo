@@ -108,7 +108,7 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
           <ul className="mt-3 max-h-[420px] space-y-2.5 overflow-y-auto border-t border-hairline pt-3" data-testid="chatter-history">
             {items.length === 0 && <li className="text-xs text-slate-400">ยังไม่มีประวัติ</li>}
             {items.map((a) => (
-              <li key={a.id} className="flex gap-2.5 text-sm">
+              <li key={a.id} className={cn("flex gap-2.5 text-sm", a.kind === "NOTE" && "-mx-2 rounded-[3px] bg-[#fdf6e3] px-2 py-1.5")}>
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-paper-2 text-[10px] font-semibold text-slate-600">{L.employee.get(a.by)?.nickname.slice(0, 2) ?? "–"}</span>
                 <div className="min-w-0">
                   <div className="text-[12px] text-slate-500">
@@ -126,7 +126,32 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
       )}
 
       {tab === "journal" && (
-        <div className="p-3" data-testid="doc-journal">
+        <div className="p-3">
+          <DocJournal docIds={docIds} testId="doc-journal" />
+        </div>
+      )}
+
+      {tab === "files" && (
+        <div className="p-3">
+          {files.length === 0 && <p className="text-[12.5px] text-slate-500">ยังไม่มีไฟล์แนบ — ใช้ปุ่ม แนบไฟล์ ในแท็บบันทึก</p>}
+          {files.map((f) => (
+            <div key={f.id} className="flex items-center gap-2 border-b border-hairline/60 py-1.5 text-[12.5px]">
+              <Paperclip className="size-3.5 text-slate-500" /> {f.fileName} <span className="text-slate-500">· {L.empName(f.by)} · {fmtDateTime(f.at)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Journal entries generated from the document(s) — used in the chatter tab and the form notebook */
+export function DocJournal({ docIds, testId }: { docIds: string[]; testId?: string }) {
+  const data = useData();
+  const { cap } = useAuth();
+  const journal = cap("VIEW_FINANCE") || cap("VIEW_COST") ? journalFor(data, docIds) : [];
+  return (
+    <div data-testid={testId}>
           {journal.length === 0 && <p className="text-[12.5px] text-slate-500">{cap("VIEW_FINANCE") || cap("VIEW_COST") ? "เอกสารนี้ยังไม่มีรายการบันทึกบัญชี" : "บทบาทนี้ไม่มีสิทธิ์ดูข้อมูลบัญชี"}</p>}
           {journal.map((e) => (
             <div key={e.id} className="mb-3">
@@ -152,18 +177,5 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
           ))}
           {journal.length > 0 && <p className="text-[11.5px] text-slate-500">ลงบัญชีอัตโนมัติจากเอกสาร (Demo) — ผังบัญชีเป็นตัวอย่าง ต้องปรับตามผังบัญชีจริงของบริษัท</p>}
         </div>
-      )}
-
-      {tab === "files" && (
-        <div className="p-3">
-          {files.length === 0 && <p className="text-[12.5px] text-slate-500">ยังไม่มีไฟล์แนบ — ใช้ปุ่ม แนบไฟล์ ในแท็บบันทึก</p>}
-          {files.map((f) => (
-            <div key={f.id} className="flex items-center gap-2 border-b border-hairline/60 py-1.5 text-[12.5px]">
-              <Paperclip className="size-3.5 text-slate-500" /> {f.fileName} <span className="text-slate-500">· {L.empName(f.by)} · {fmtDateTime(f.at)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
   );
 }

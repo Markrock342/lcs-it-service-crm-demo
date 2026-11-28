@@ -1,4 +1,5 @@
 "use client";
+import { OdooForm } from "@/components/erp/form-view";
 import { productImage } from "@/lib/product-image";
 import * as React from "react";
 import { Printer } from "lucide-react";
@@ -8,7 +9,6 @@ import { EmptyState } from "@/components/ui/misc";
 import { useLookup, useQueryId } from "@/components/shared/hooks";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { PrintDoc } from "@/components/erp/print-doc";
-import { Breadcrumb } from "@/components/erp/tone-badge";
 import { fmtDate } from "@/lib/utils";
 
 export default function DeliveryPage() {
@@ -31,7 +31,7 @@ function Inner() {
   const cpo = data.customerPOs.find((c) => c.id === so?.customerPoId);
   return (
     <div>
-      <Breadcrumb items={[{ label: "Finance", href: "/finance/?tab=dn" }, { label: dn.no }]} />
+      <OdooForm breadcrumb={[{ label: "Finance", href: "/finance/?tab=dn" }, { label: dn.no }]}>
       <div className="mb-4 flex items-center justify-between print:hidden">
         <h1 className="docno text-[22px] font-semibold text-ink">{dn.no}</h1>
         <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ใบส่งของ</Button>
@@ -48,6 +48,7 @@ function Inner() {
         lines={dn.lines.map((l, i) => ({ no: i + 1, image: productImage(L.product.get(l.productId)), code: L.product.get(l.productId)?.sku, description: L.pName(l.productId), sub: l.serials.length ? `S/N: ${l.serials.join(", ")}` : undefined, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "" }))}
         signatures={["ผู้ส่งสินค้า", "ผู้รับสินค้า", "ผู้ตรวจสอบ"]}
       />
+      </OdooForm>
     </div>
   );
 }

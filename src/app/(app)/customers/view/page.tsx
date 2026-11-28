@@ -1,4 +1,5 @@
 "use client";
+import { OdooForm } from "@/components/erp/form-view";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -50,13 +51,7 @@ function CustomerView() {
 
   return (
     <div>
-      <div className="mb-3 flex items-center gap-2 text-xs text-slate-500">
-        <Link href="/customers/" className="flex items-center gap-1 hover:text-slate-800">
-          <ArrowLeft className="size-3.5" /> Customers
-        </Link>
-        <span>/</span>
-        <span className="text-slate-800">{co.code}</span>
-      </div>
+      <OdooForm breadcrumb={[{ label: "Customers", href: "/customers/" }, { label: co.code }]}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
           <div>
@@ -238,6 +233,7 @@ function CustomerView() {
       <TicketDialog open={dlg === "ticket"} onOpenChange={(o) => !o && close()} companyId={co.id} onSaved={(tid) => router.push(ticketHref(tid))} />
       <ContractDialog open={dlg === "contract"} onOpenChange={(o) => !o && close()} companyId={co.id} />
       <ActivityDialog open={dlg === "note"} onOpenChange={(o) => !o && close()} companyId={co.id} />
+      </OdooForm>
     </div>
   );
 }

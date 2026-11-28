@@ -10,10 +10,10 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/misc";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
-import { FormStatus } from "@/components/erp/form-view";
+import { OdooForm } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
-import { Breadcrumb, MapBadge } from "@/components/erp/tone-badge";
+import { MapBadge } from "@/components/erp/tone-badge";
 import { ReasonDialog } from "@/components/erp/dialogs";
 import { PR_STATUS } from "@/lib/constants";
 import { docHref } from "@/services/docflow";
@@ -55,20 +55,10 @@ function Inner() {
   const total = pr.lines.reduce((a, l) => a + l.qty * (choice[l.id]?.unitCost ?? l.estCost), 0);
   return (
     <div>
-      <Breadcrumb items={[{ label: "Procurement", href: "/procurement/?tab=pr" }, { label: pr.no }]} />
-      <FormStatus type="PR" id={pr.id} />
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="docno text-[22px] font-semibold text-ink">{pr.no}</h1>
-            <MapBadge map={PR_STATUS} k={pr.status} />
-          </div>
-          <p className="text-sm text-slate-600">
-            {pr.reason} · ผู้ขอ {L.empName(pr.requesterId)} · ต้องการภายใน {fmtDate(pr.neededBy)}
-            {pr.soId && <> · <EntityLink href={docHref.SO(pr.soId)}>{data.salesOrders.find((s) => s.id === pr.soId)?.no}</EntityLink></>}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <OdooForm
+        breadcrumb={[{ label: "Procurement", href: "/procurement/?tab=pr" }, { label: pr.no }]}
+        record={{ type: "PR", id: pr.id }}
+        actions={<>
           {pr.status === "SUBMITTED" && canApprove && (
             <>
               <Button size="sm" variant="success" onClick={() => exec((d, c) => erp.approvePR(d, pr.id, true, "", c))}><CheckCircle2 /> อนุมัติใบขอซื้อ</Button>
@@ -80,10 +70,22 @@ function Inner() {
               <FileOutput /> ออก Supplier PO ตามผู้ขายที่เลือก
             </Button>
           )}
-        </div>
-      </div>
+        </>}
+        chatter={<AuditTrail docIds={[pr.id]} />}
+      >
+        <div className="o-smart mb-4"><DocumentFlow type="PR" id={pr.id} currentId={pr.id} /></div>
+        <div className="mb-5"><div className="o-sheet-title">
+          <div className="flex items-center gap-2">
+            <h1 className="docno text-[22px] font-semibold text-ink">{pr.no}</h1>
+            <MapBadge map={PR_STATUS} k={pr.status} />
+          </div>
+          <p className="text-sm text-slate-600">
+            {pr.reason} · ผู้ขอ {L.empName(pr.requesterId)} · ต้องการภายใน {fmtDate(pr.neededBy)}
+            {pr.soId && <> · <EntityLink href={docHref.SO(pr.soId)}>{data.salesOrders.find((s) => s.id === pr.soId)?.no}</EntityLink></>}
+          </p>
+        </div></div>
+
       {pr.status === "SUBMITTED" && !canApprove && <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">รอฝ่ายจัดซื้อหรือผู้บริหารอนุมัติใบขอซื้อ</div>}
-      <div className="mb-4"><DocumentFlow type="PR" id={pr.id} currentId={pr.id} /></div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
           <CardHeader title="รายการและการเปรียบเทียบราคาผู้ขาย (Supplier Comparison)" description="ระบบเรียงผู้ขายจากราคาต่ำสุด เลือกผู้ขายได้รายการละราย — ระบบจะแยกออก PO ตามผู้ขาย" />
@@ -131,10 +133,10 @@ function Inner() {
               </div>
             </Card>
           )}
-          <AuditTrail docIds={[pr.id]} />
         </div>
       </div>
       <ReasonDialog open={reject} onClose={() => setReject(false)} title="ไม่อนุมัติใบขอซื้อ" onSubmit={(r) => exec((d, c) => erp.approvePR(d, pr.id, false, r, c)).ok && setReject(false)} />
+      </OdooForm>
     </div>
   );
 }

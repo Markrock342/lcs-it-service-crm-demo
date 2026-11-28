@@ -15,11 +15,11 @@ import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/misc";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
-import { FormStatus } from "@/components/erp/form-view";
+import { OdooForm } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { PrintDoc } from "@/components/erp/print-doc";
-import { Breadcrumb, MapBadge } from "@/components/erp/tone-badge";
+import { MapBadge } from "@/components/erp/tone-badge";
 import { BILL_STATUS } from "@/lib/constants";
 import { docHref } from "@/services/docflow";
 import { fmt, fmtDate, fmtTHB } from "@/lib/utils";
@@ -54,17 +54,11 @@ function Inner() {
   const out = inv.total - inv.paid;
   return (
     <div>
-      <Breadcrumb items={[{ label: "Finance", href: "/finance/" }, { label: inv.no }]} />
-      <FormStatus type="INV" id={inv.id} />
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="docno text-[22px] font-semibold text-ink">{inv.no}</h1>
-            <MapBadge map={BILL_STATUS} k={inv.status} />
-          </div>
-          <p className="text-sm text-slate-600">{co?.name} · {so && <EntityLink href={docHref.SO(so.id)}>{so.no}</EntityLink>} · คงค้าง <b data-testid="inv-outstanding">{fmtTHB(out)}</b></p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <OdooForm
+        breadcrumb={[{ label: "Finance", href: "/finance/" }, { label: inv.no }]}
+        record={{ type: "INV", id: inv.id }}
+        chatter={<AuditTrail docIds={[inv.id, ...rcs.map((r) => r.id), ...notes.map((n) => n.id)]} />}
+        actions={<>
           {canFin && out > 0.01 && <Button size="sm" variant="success" onClick={() => setDlg("rc")}><Wallet /> รับชำระเงิน</Button>}
           {canFin && inv.etax?.status !== "SENT" && <Button size="sm" variant="outline" onClick={() => exec((d, c) => acct.sendETax(d, inv.id, c))} data-testid="etax-send">ส่ง e-Tax (จำลอง)</Button>}
           <Button size="sm" variant="ghost" onClick={() => setXml(true)}>XML e-Tax</Button>
@@ -72,9 +66,16 @@ function Inner() {
           {canFin && <Button size="sm" variant="outline" onClick={() => setDlg("DBN")}><FilePlus2 /> ใบเพิ่มหนี้</Button>}
           <Select size="sm" className="w-48" value={doc} onChange={(v) => setDoc(v as "INV" | "RC" | "BN")} options={[{ value: "INV", label: "ใบแจ้งหนี้/ใบกำกับภาษี" }, { value: "BN", label: "ใบวางบิล (Billing Note)" }, ...(rcs.length ? [{ value: "RC", label: "ใบเสร็จรับเงิน (ล่าสุด)" }] : [])]} />
           <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ / PDF</Button>
-        </div>
-      </div>
-      <div className="mb-4 print:hidden"><DocumentFlow type="INV" id={inv.id} currentId={inv.id} /></div>
+        </>}
+      >
+        <div className="o-smart mb-4"><DocumentFlow type="INV" id={inv.id} currentId={inv.id} /></div>
+        <div className="mb-5"><div className="o-sheet-title">
+          <div className="flex items-center gap-2">
+            <h1 className="docno text-[22px] font-semibold text-ink">{inv.no}</h1>
+            <MapBadge map={BILL_STATUS} k={inv.status} />
+          </div>
+          <p className="text-sm text-slate-600">{co?.name} · {so && <EntityLink href={docHref.SO(so.id)}>{so.no}</EntityLink>} · คงค้าง <b data-testid="inv-outstanding">{fmtTHB(out)}</b></p>
+        </div></div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         {doc === "BN" ? (
           <PrintDoc
@@ -133,7 +134,6 @@ function Inner() {
               ))}
             </CardContent>
           </Card>
-          <AuditTrail docIds={[inv.id, ...rcs.map((r) => r.id), ...notes.map((n) => n.id)]} />
         </div>
       </div>
       <Dialog open={xml} onOpenChange={setXml}>
@@ -163,6 +163,7 @@ ${inv.lines.map((l) => `  <Line><Description>${l.description}</Description><Quan
       </Dialog>
       <ReceiptDialog open={dlg === "rc"} onClose={() => setDlg(null)} outstanding={out} onSubmit={(i) => exec((d, c) => erp.recordReceipt(d, inv.id, i, c)).ok && setDlg(null)} />
       <NoteDialog kind={dlg === "CN" || dlg === "DBN" ? dlg : null} onClose={() => setDlg(null)} onSubmit={(kind, amount, reason) => exec((d, c) => erp.createAdjNote(d, inv.id, { kind, amount, reason }, c)).ok && setDlg(null)} />
+      </OdooForm>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { OdooForm } from "@/components/erp/form-view";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -57,25 +58,10 @@ function DealView() {
 
   return (
     <div>
-      <div className="mb-3 flex items-center gap-2 text-xs text-slate-500">
-        <Link href="/deals/" className="flex items-center gap-1 hover:text-slate-800">
-          <ArrowLeft className="size-3.5" /> Leads & Deals
-        </Link>
-        <span>/</span>
-        <span className="text-slate-800">{deal.id}</span>
-      </div>
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{deal.title}</h1>
-            <StageBadge s={deal.stage} />
-          </div>
-          <p className="text-sm text-slate-600">
-            <EntityLink href={companyHref(deal.companyId)}>{co?.name}</EntityLink> · {deal.id}
-          </p>
-        </div>
-        {canEdit && (
-          <div className="flex flex-wrap gap-2">
+      <OdooForm
+        breadcrumb={[{ label: "Leads & Deals", href: "/deals/" }, { label: deal.title }]}
+        record={{ type: "OPP", id: deal.id }}
+        actions={<>
             <Button variant="outline" size="sm" onClick={() => setDlg("edit")}>
               <Pencil /> แก้ไข
             </Button>
@@ -89,9 +75,18 @@ function DealView() {
                 <RotateCcw /> เปิดดีลอีกครั้ง
               </Button>
             )}
+          </>}
+      >
+        <div className="mb-5"><div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-semibold text-slate-900">{deal.title}</h1>
+            <StageBadge s={deal.stage} />
           </div>
-        )}
-      </div>
+          <p className="text-sm text-slate-600">
+            <EntityLink href={companyHref(deal.companyId)}>{co?.name}</EntityLink> · {deal.id}
+          </p>
+        </div></div>
+
 
       {/* Stage bar */}
       <Card className="mb-4">
@@ -242,6 +237,7 @@ function DealView() {
       <ContractDialog open={dlg === "contract"} onOpenChange={(o) => !o && close()} dealId={deal.id} />
       <ConfirmDialog open={dlg === "wonPrompt"} onOpenChange={(o) => !o && close()} title="ปิดการขายเรียบร้อย" description="ต้องการสร้างสัญญาบริการหรือโปรเจกต์สำหรับดีลนี้เลยหรือไม่" confirmText="สร้างสัญญาบริการ" onConfirm={() => (setDlg("contract"), false)} />
       <ConfirmDialog open={dlg === "reopen"} onOpenChange={(o) => !o && close()} title="เปิดดีลอีกครั้ง?" description="ดีลจะกลับไปอยู่ที่ขั้นตอน “ต่อรอง”" confirmText="เปิดดีล" onConfirm={() => exec((d, c) => svc.moveDealStage(d, deal.id, "NEGOTIATION", c)).ok} />
+      </OdooForm>
     </div>
   );
 }

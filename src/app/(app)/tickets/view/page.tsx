@@ -1,6 +1,6 @@
 "use client";
+import { OdooForm } from "@/components/erp/form-view";
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Lock, PlayCircle, Send } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
@@ -50,27 +50,10 @@ function TicketView() {
     <div>
       <ServiceReport t={t} />
       <div className="print:hidden">
-      <div className="mb-3 flex items-center gap-2 text-xs text-slate-500">
-        <Link href="/tickets/" className="flex items-center gap-1 hover:text-slate-800">
-          <ArrowLeft className="size-3.5" /> Support Tickets
-        </Link>
-        <span>/</span>
-        <span className="text-slate-800">{t.no}</span>
-      </div>
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{t.subject}</h1>
-            <TicketBadge s={t.status} />
-            <PriorityBadge p={t.priority} />
-            <SlaBadge s={s} />
-          </div>
-          <p className="text-sm text-slate-600">
-            {t.no} · <EntityLink href={companyHref(t.companyId)}>{L.coName(t.companyId)}</EntityLink> · {t.category}
-          </p>
-        </div>
-        {canEdit && (
-          <div className="flex flex-wrap gap-2">
+      <OdooForm
+        breadcrumb={[{ label: "Support Tickets", href: "/tickets/" }, { label: t.no }]}
+        record={{ type: "TK", id: t.id }}
+        actions={<>
             {t.status === "NEW" && (
               <Button size="sm" onClick={() => set({ assigneeId: t.assigneeId ?? user?.id, status: "IN_PROGRESS" })}>
                 <PlayCircle /> รับงาน
@@ -101,9 +84,20 @@ function TicketView() {
                 </Button>
               </>
             )}
+          </>}
+      >
+        <div className="mb-5"><div className="o-sheet-title">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-semibold text-slate-900">{t.subject}</h1>
+            <TicketBadge s={t.status} />
+            <PriorityBadge p={t.priority} />
+            <SlaBadge s={s} />
           </div>
-        )}
-      </div>
+          <p className="text-sm text-slate-600">
+            {t.no} · <EntityLink href={companyHref(t.companyId)}>{L.coName(t.companyId)}</EntityLink> · {t.category}
+          </p>
+        </div></div>
+
 
       <Card className={cn("mb-4", s === "BREACHED" && "border-red-300")}>
         <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 md:grid-cols-3 lg:grid-cols-6">
@@ -173,6 +167,7 @@ function TicketView() {
         )}
         </div>
       </div>
+      </OdooForm>
       </div>
     </div>
   );

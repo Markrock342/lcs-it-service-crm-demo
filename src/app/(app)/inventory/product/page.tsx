@@ -1,4 +1,5 @@
 "use client";
+import { OdooForm } from "@/components/erp/form-view";
 import * as React from "react";
 import { useData } from "@/store/crm-store";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -6,7 +7,6 @@ import { EmptyState } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
-import { Breadcrumb } from "@/components/erp/tone-badge";
 import { ITEM_TYPE, MOVE_TYPE } from "@/lib/constants";
 import { isStockProduct, stockInfo } from "@/services/erp-domain";
 import { docHref } from "@/services/docflow";
@@ -37,7 +37,7 @@ function Inner() {
   const openPO = data.pos.filter((po) => ["APPROVED", "PARTIAL", "PENDING_APPROVAL"].includes(po.status) && po.lines.some((l) => l.productId === p.id && l.receivedQty < l.qty));
   return (
     <div>
-      <Breadcrumb items={[{ label: "Inventory", href: "/inventory/" }, { label: p.sku }]} />
+      <OdooForm breadcrumb={[{ label: "Inventory", href: "/inventory/" }, { label: p.sku }]}>
       <div className="mb-4 flex flex-col gap-5 rounded-md border border-hairline bg-white p-4 sm:flex-row">
         <div className="shrink-0">
           <Thumb src={productImage(p)} size={240} alt={p.name} className="max-w-full" />
@@ -130,6 +130,7 @@ function Inner() {
           )}
         </div>
       </div>
+      </OdooForm>
     </div>
   );
 }

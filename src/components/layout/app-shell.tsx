@@ -241,7 +241,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 px-3 py-4 sm:px-5 lg:px-6 print:p-0">
+        <main data-route={path} className="min-w-0 flex-1 px-3 py-4 sm:px-5 lg:px-6 print:p-0">
           {allowed ? (
             children
           ) : (

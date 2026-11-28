@@ -15,11 +15,10 @@ import { EmptyState } from "@/components/ui/misc";
 import { QuoteBadge, EntityLink, companyHref, dealHref } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
 import { QuotationDialog } from "@/components/forms/erp-quote-form";
-import { FormStatus } from "@/components/erp/form-view";
+import { OdooForm } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { PrintDoc } from "@/components/erp/print-doc";
-import { Breadcrumb } from "@/components/erp/tone-badge";
 import { ReasonDialog } from "@/components/erp/dialogs";
 import { docHref } from "@/services/docflow";
 import { fmt, fmtDate, fmtDateTime, fmtTHB } from "@/lib/utils";
@@ -58,25 +57,10 @@ function Inner() {
 
   return (
     <div>
-      <Breadcrumb items={[{ label: "Quotations", href: "/quotations/" }, { label: q.no }]} />
-      <FormStatus type="QT" id={q.id} />
-      <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="docno text-[22px] font-semibold text-ink">{q.no}</h1>
-            <QuoteBadge s={q.status} />
-            {(q.revision ?? 0) > 0 && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">Rev.{q.revision}</span>}
-          </div>
-          <p className="text-sm text-slate-600">
-            <EntityLink href={companyHref(q.companyId)}>{co?.name}</EntityLink>
-            {deal && (
-              <>
-                {" "}· <EntityLink href={dealHref(deal.id)} className="font-normal">{deal.title}</EntityLink>
-              </>
-            )}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <OdooForm
+        breadcrumb={[{ label: "Quotations", href: "/quotations/" }, { label: q.no }]}
+        record={{ type: "QT", id: q.id }}
+        actions={<>
           {canEdit && ["DRAFT", "APPROVED", "SENT"].includes(q.status) && (
             <Button variant="outline" size="sm" onClick={() => setDlg("edit")}>
               <Pencil /> แก้ไข / Revision
@@ -130,8 +114,26 @@ function Inner() {
           <Button variant="outline" size="sm" onClick={() => window.print()}>
             <Printer /> พิมพ์ / PDF
           </Button>
-        </div>
-      </div>
+        </>}
+        chatter={<AuditTrail docIds={[q.id, ...(cpo ? [cpo.id] : [])]} />}
+      >
+        <div className="o-smart mb-4"><DocumentFlow type="QT" id={q.id} currentId={q.id} /></div>
+        <div className="mb-5"><div className="o-sheet-title">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="docno text-[22px] font-semibold text-ink">{q.no}</h1>
+            <QuoteBadge s={q.status} />
+            {(q.revision ?? 0) > 0 && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">Rev.{q.revision}</span>}
+          </div>
+          <p className="text-sm text-slate-600">
+            <EntityLink href={companyHref(q.companyId)}>{co?.name}</EntityLink>
+            {deal && (
+              <>
+                {" "}· <EntityLink href={dealHref(deal.id)} className="font-normal">{deal.title}</EntityLink>
+              </>
+            )}
+          </p>
+        </div></div>
+
 
       {q.status === "PENDING_APPROVAL" && approval && (
         <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">
@@ -143,10 +145,6 @@ function Inner() {
           </ul>
         </div>
       )}
-
-      <div className="mb-4 print:hidden">
-        <DocumentFlow type="QT" id={q.id} currentId={q.id} />
-      </div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
         <PrintDoc
@@ -234,7 +232,6 @@ function Inner() {
               <CardContent className="text-xs text-slate-600">{q.internalNote}</CardContent>
             </Card>
           )}
-          <AuditTrail docIds={[q.id, ...(cpo ? [cpo.id] : [])]} />
         </div>
       </div>
 
@@ -242,6 +239,7 @@ function Inner() {
       <CPODialog open={dlg === "cpo"} onClose={close} amount={t.total} onSubmit={(i) => exec((d, c) => erp.recordCustomerPO(d, q.id, i, c)).ok && close()} />
       <ReasonDialog open={dlg === "reject"} onClose={close} title="ลูกค้าไม่ตอบรับใบเสนอราคา" onSubmit={(r) => exec((d, c) => erp.rejectQuotation(d, q.id, r, c)).ok && close()} />
       <ReasonDialog open={dlg === "approve-no"} onClose={close} title="ไม่อนุมัติใบเสนอราคา" onSubmit={(r) => q.approvalId && exec((d, c) => erp.decideApproval(d, q.approvalId!, false, r, c)).ok && close()} />
+      </OdooForm>
     </div>
   );
 }

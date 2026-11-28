@@ -1,4 +1,5 @@
 "use client";
+import { OdooForm } from "@/components/erp/form-view";
 import { Thumb } from "@/components/ui/thumb";
 import { productImage } from "@/lib/product-image";
 import * as React from "react";
@@ -12,7 +13,6 @@ import { EmptyState } from "@/components/ui/misc";
 import { Badge } from "@/components/ui/badge";
 import { EntityLink, ticketHref } from "@/components/shared/status";
 import { useAuth, useLookup } from "@/components/shared/hooks";
-import { Breadcrumb } from "@/components/erp/tone-badge";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { ReasonDialog } from "@/components/erp/dialogs";
 import { docHref } from "@/services/docflow";
@@ -57,7 +57,7 @@ function Inner() {
   ];
   return (
     <div>
-      <Breadcrumb items={[{ label: "Inventory", href: "/inventory/?tab=serials" }, { label: s.sn }]} />
+      <OdooForm breadcrumb={[{ label: "Inventory", href: "/inventory/?tab=serials" }, { label: s.sn }]}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
         <Thumb src={productImage(p)} size={56} alt={p?.name} />
@@ -101,6 +101,7 @@ function Inner() {
       </div>
       {so && <div className="mt-4"><DocumentFlow type="SERIAL" id={s.sn} /></div>}
       <ReasonDialog open={open} onClose={() => setOpen(false)} title={`เปิดงานบริการสำหรับ S/N ${s.sn}`} label="อาการ / ปัญหาที่ลูกค้าแจ้ง" onSubmit={(r) => exec((d, c) => erp.createWarrantyTicket(d, s.sn, r, c)).ok && setOpen(false)} />
+      </OdooForm>
     </div>
   );
 }

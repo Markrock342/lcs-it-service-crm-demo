@@ -9,28 +9,33 @@ export const DialogTrigger = DialogPrimitive.Trigger;
 export const DialogClose = DialogPrimitive.Close;
 
 export function DialogContent({ className, children, title, description, size = "md", footer }: { className?: string; children: React.ReactNode; title: React.ReactNode; description?: React.ReactNode; size?: "sm" | "md" | "lg" | "xl"; footer?: React.ReactNode }) {
-  const w = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" }[size];
+  const w = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" }[size];
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-navy-950/45 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-md border border-hairline bg-white shadow-[0_24px_64px_-24px_rgba(11,21,48,0.45)] focus:outline-none lcs-in",
+          "fixed left-1/2 top-[6vh] z-50 flex max-h-[88vh] w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col rounded-[4px] border border-hairline bg-white shadow-[0_10px_30px_rgba(0,0,0,0.25)] focus:outline-none lcs-in",
           w,
           className,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-hairline px-5 py-3.5">
-          <div>
-            <DialogPrimitive.Title className="text-[15px] font-semibold tracking-tight text-ink">{title}</DialogPrimitive.Title>
-            {description ? <DialogPrimitive.Description className="mt-0.5 text-xs text-slate-500">{description}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">dialog</DialogPrimitive.Description>}
-          </div>
-          <DialogPrimitive.Close className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="ปิด">
+        <div className="flex items-center justify-between gap-4 border-b border-hairline bg-white px-4 py-3" data-slot="modal-header">
+          <DialogPrimitive.Title className="text-[17px] font-medium text-[#111827]">{title}</DialogPrimitive.Title>
+          <DialogPrimitive.Close className="cursor-pointer rounded-[3px] p-1 text-slate-500 hover:bg-[#e7e9ed] hover:text-ink" aria-label="ปิด">
             <X className="size-4" />
           </DialogPrimitive.Close>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 bg-slate-50/60 px-5 py-3">{footer}</div>}
+        <div className="flex-1 overflow-y-auto px-4 py-4">
+          {description ? <DialogPrimitive.Description className="mb-3 text-[13px] text-slate-600">{description}</DialogPrimitive.Description> : <DialogPrimitive.Description className="sr-only">dialog</DialogPrimitive.Description>}
+          {children}
+        </div>
+        {footer && (
+          // Odoo: footer buttons sit on the LEFT with the primary action first
+          <div className="flex flex-row-reverse flex-wrap items-center justify-end gap-2 border-t border-hairline bg-white px-4 py-3" data-slot="modal-footer">
+            {footer}
+          </div>
+        )}
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );
