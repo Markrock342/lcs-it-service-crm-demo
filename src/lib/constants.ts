@@ -178,6 +178,8 @@ export const APPROVAL_STATUS: Record<ApprovalStatus, { label: string; tone: Tone
   REJECTED: { label: "ไม่อนุมัติ", tone: "red" },
 };
 export const MOVE_TYPE: Record<MoveType, string> = {
+  RETURN_IN: "รับคืนจากลูกค้า",
+  RETURN_OUT: "ส่งคืนผู้ขาย",
   GR: "รับสินค้า (GR)",
   ISSUE: "เบิกใช้",
   DELIVERY: "ส่งของลูกค้า",
@@ -205,6 +207,15 @@ export const DOC_LABEL: Record<DocType, { th: string; en: string }> = {
   PJ: { th: "โครงการติดตั้ง", en: "Project" },
   LIC: { th: "Software License", en: "License" },
   ADJ: { th: "ปรับยอดสต๊อก", en: "Stock Adjustment" },
+  DEP: { th: "ใบรับเงินมัดจำ", en: "Deposit Receipt" },
+  SR: { th: "ใบรับคืนสินค้า / ลดหนี้", en: "Sales Return" },
+  PRT: { th: "ใบส่งคืนสินค้า", en: "Purchase Return" },
+  CHQ: { th: "เช็ค", en: "Cheque" },
+  PC: { th: "เงินสดย่อย", en: "Petty Cash" },
+  ADV: { th: "เงินทดรองจ่าย", en: "Advance" },
+  JV: { th: "สมุดรายวันทั่วไป", en: "Journal Voucher" },
+  CADJ: { th: "ใบปรับต้นทุน", en: "Cost Adjustment" },
+  WHT: { th: "หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ)", en: "WHT Certificate" },
 };
 
 export const APPROVAL_TYPE_LABEL: Record<import("./types").ApprovalType, string> = {

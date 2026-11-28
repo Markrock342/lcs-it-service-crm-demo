@@ -8,6 +8,8 @@ import { AXIS, GRID, SERIES, TOOLTIP_STYLE } from "@/components/charts/theme";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GraphPivot, useControlPanel } from "@/components/ui/control-panel";
+import { useBranch } from "@/lib/branch";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { DateRange, matches, SearchInput, Toolbar } from "@/components/ui/toolbar";
 import { KpiCard, PageHeader, DemoNote } from "@/components/shared/page";
@@ -50,6 +52,7 @@ function Inner() {
   const pk = usePeek();
   const sp = useSearchParams();
   const { cap } = useAuth();
+  const branch = useBranch((s) => s.branch);
   const [tab, setTab] = React.useState(sp.get("tab") ?? "inv");
   const [q, setQ] = React.useState("");
   const [range, setRange] = React.useState({ from: "", to: "" });
@@ -70,8 +73,9 @@ function Inner() {
     { id: "cust", header: "ลูกค้า", accessorFn: (i) => L.coName(i.customerId), cell: ({ row }) => <EntityLink href={companyHref(row.original.customerId)} className="block min-w-[200px] font-normal">{L.coName(row.original.customerId)}</EntityLink> },
     { accessorKey: "date", header: "วันที่", cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{fmtDate(getValue() as string)}</span> },
     { accessorKey: "dueDate", header: "ครบกำหนด", cell: ({ row }) => <span className={`whitespace-nowrap text-xs ${row.original.status !== "PAID" && row.original.dueDate < today ? "font-semibold text-red-600" : ""}`}>{fmtDate(row.original.dueDate)}{row.original.status !== "PAID" && row.original.dueDate < today ? ` (เกิน ${daysBetween(row.original.dueDate, today)} วัน)` : ""}</span> },
-    { accessorKey: "total", header: "ยอดรวม", meta: { align: "right" }, cell: ({ getValue }) => fmtTHB(getValue() as number) },
-    { id: "out", header: "คงค้าง", meta: { align: "right" }, accessorFn: (i) => i.total - i.paid, cell: ({ getValue }) => fmtTHB(getValue() as number) },
+    { accessorKey: "total", header: "ยอดรวม", meta: { align: "right", sum: (i: Invoice) => i.total, fmt: fmtTHB }, cell: ({ getValue }) => fmtTHB(getValue() as number) },
+    { id: "out", header: "คงค้าง", meta: { align: "right", sum: (i: Invoice) => i.total - i.paid, fmt: fmtTHB }, accessorFn: (i) => i.total - i.paid, cell: ({ getValue }) => fmtTHB(getValue() as number) },
+    { id: "kind", header: "ประเภท", accessorFn: (i) => (i.kind === "CASH" ? "ขายสด" : "ขายเชื่อ"), cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{getValue() as string}</span> },
     { id: "so", header: "SO", accessorFn: (i) => i.soId, cell: ({ row }) => <EntityLink href={docHref.SO(row.original.soId)} className="text-xs">{data.salesOrders.find((s) => s.id === row.original.soId)?.no}</EntityLink> },
     { accessorKey: "status", header: "สถานะ", cell: ({ row }) => <MapBadge map={BILL_STATUS} k={row.original.status} /> },
   ];
@@ -118,6 +122,33 @@ function Inner() {
   openAP.forEach((s) => (apAging[agingBucket(s.dueDate, today)] += s.total - s.paid));
 
   const cash = cashFlow(data);
+  const brName = (id?: string) => data.acct.branches.find((b) => b.id === (id ?? "HQ"))?.name ?? "สำนักงานใหญ่";
+  const invCp = useControlPanel<Invoice>({
+    id: "invoices",
+    rows: data.invoices.filter((i) => !branch || (i.branchId ?? "HQ") === branch),
+    search: (i) => [i.no, L.coName(i.customerId), data.salesOrders.find((s) => s.id === i.soId)?.no],
+    searchPlaceholder: "ค้นหาเลขที่ ลูกค้า ผู้ขาย",
+    filters: [
+      { key: "open", label: "ค้างชำระ", group: "status", test: (i: Invoice) => i.status === "OPEN" || i.status === "PARTIAL" },
+      { key: "paid", label: "ชำระแล้ว", group: "status", test: (i: Invoice) => i.status === "PAID" },
+      { key: "overdue", label: "เกินกำหนด", group: "due", test: (i: Invoice) => i.status !== "PAID" && i.dueDate < today },
+      { key: "credit", label: "ขายเชื่อ", group: "kind", test: (i: Invoice) => (i.kind ?? "CREDIT") === "CREDIT" },
+      { key: "cashsale", label: "ขายสด", group: "kind", test: (i: Invoice) => i.kind === "CASH" },
+      { key: "etax", label: "e-Tax รอส่ง", group: "etax", test: (i: Invoice) => i.etax?.status !== "SENT" },
+    ],
+    groupBys: [
+      { key: "customer", label: "ลูกค้า", get: (i) => L.coName(i.customerId) },
+      { key: "status", label: "สถานะ", get: (i) => BILL_STATUS[i.status].label },
+      { key: "branch", label: "สาขา", get: (i) => brName(i.branchId) },
+      { key: "month", label: "เดือน", get: (i) => i.date.slice(0, 7) },
+    ],
+    measures: [
+      { key: "total", label: "ยอดรวม", money: true, get: (i) => i.total },
+      { key: "out", label: "คงค้าง", money: true, get: (i) => i.total - i.paid },
+    ],
+    views: ["list", "graph", "pivot"],
+    actions: <Button variant="outline" size="sm" onClick={() => downloadCSV("invoices.csv", [["No", "Customer", "Date", "Due", "Subtotal", "VAT", "Total", "Paid", "Status", "Branch"], ...invCp.rows.map((i) => [i.no, L.coName(i.customerId), i.date, i.dueDate, i.subtotal, i.vat, i.total, i.paid, BILL_STATUS[i.status].label, brName(i.branchId)])])}>Export CSV</Button>,
+  });
   return (
     <div>
       <PageHeader title="Invoice & Finance" description="ใบส่งของ ใบแจ้งหนี้/ใบกำกับภาษี การรับชำระ (รับบางส่วนได้) ลูกหนี้ เจ้าหนี้ และอายุหนี้" />
@@ -142,12 +173,21 @@ function Inner() {
         {tab !== "aging" && tab !== "cash" && (
           <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="INV" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
           <Card className="mt-3">
-            <Toolbar>
-              <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเลขที่ ลูกค้า ผู้ขาย" />
-              <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
-              {tab === "inv" && <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCSV("invoices.csv", [["No", "Customer", "Date", "Due", "Subtotal", "VAT", "Total", "Paid", "Status"], ...data.invoices.map((i) => [i.no, L.coName(i.customerId), i.date, i.dueDate, i.subtotal, i.vat, i.total, i.paid, BILL_STATUS[i.status].label])])}>Export CSV</Button>}
-            </Toolbar>
-            <TabsContent value="inv" className="mt-0"><DataTable columns={invCols} data={data.invoices.filter((i) => inRange(i.date) && matches(q, i.no, L.coName(i.customerId)))} onRowClick={(i) => pk.open(i.id, docHref.INV(i.id), router.push)} rowClassName={(i) => pk.rowClass(i.id)} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
+            {tab === "inv" ? (
+              invCp.panel
+            ) : (
+              <Toolbar>
+                <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเลขที่ ลูกค้า ผู้ขาย" />
+                <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
+              </Toolbar>
+            )}
+            <TabsContent value="inv" className="mt-0">
+              {invCp.view === "list" ? (
+                <DataTable columns={invCols} data={invCp.rows} groupBy={invCp.groupBy} onRowClick={(i) => pk.open(i.id, docHref.INV(i.id), router.push)} rowClassName={(i) => pk.rowClass(i.id)} initialSort={[{ id: "date", desc: true }]} />
+              ) : (
+                <GraphPivot rows={invCp.rows} view={invCp.view as "graph" | "pivot"} groupBy={invCp.groupBy} groupBys={[{ key: "customer", label: "ลูกค้า", get: (i: Invoice) => L.coName(i.customerId) }]} measures={[{ key: "total", label: "ยอดรวม", money: true, get: (i: Invoice) => i.total }, { key: "out", label: "คงค้าง", money: true, get: (i: Invoice) => i.total - i.paid }]} />
+              )}
+            </TabsContent>
             <TabsContent value="dn" className="mt-0"><DataTable columns={dnCols} data={data.deliveries.filter((x) => inRange(x.date) && matches(q, x.no, L.coName(x.customerId)))} onRowClick={(x) => router.push(docHref.DN(x.id))} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
             <TabsContent value="rc" className="mt-0"><DataTable columns={rcCols} data={data.receipts.filter((r) => inRange(r.date) && matches(q, r.no, L.coName(r.customerId)))} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
             <TabsContent value="ap" className="mt-0">

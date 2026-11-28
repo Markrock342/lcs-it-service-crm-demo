@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GraphPivot, useControlPanel } from "@/components/ui/control-panel";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { matches, SearchInput, Toolbar } from "@/components/ui/toolbar";
 import { Select } from "@/components/ui/select";
@@ -26,7 +27,8 @@ export default function CustomersPage() {
   const L = useLookup();
   const router = useRouter();
   const exec = useCRM((s) => s.exec);
-  const { access } = useAuth();
+  const { access, session } = useAuth();
+  const me = session?.userId;
   const canEdit = access("customers", "edit");
   const [q, setQ] = React.useState("");
   const [tier, setTier] = React.useState("");
@@ -37,7 +39,27 @@ export default function CustomersPage() {
   const [del, setDel] = React.useState<Contact | null>(null);
   const industries = Array.from(new Set(data.companies.map((c) => c.industry))).filter(Boolean).sort();
 
-  const companies = data.companies.filter((c) => (!tier || c.tier === tier) && (!industry || c.industry === industry) && matches(q, c.code, c.name, c.industry, c.province));
+  const coCp = useControlPanel<Company>({
+    id: "customers",
+    rows: data.companies.filter((c) => (!tier || c.tier === tier) && (!industry || c.industry === industry)),
+    search: (c) => [c.code, c.name, c.industry, c.province, c.taxId],
+    searchPlaceholder: "ค้นหาชื่อ รหัส จังหวัด",
+    filters: [
+      { key: "credit", label: "มีวงเงินเครดิต", group: "credit", test: (c: Company) => (c.creditLimit ?? 0) > 0 },
+      { key: "mine", label: "ลูกค้าที่ฉันดูแล", group: "owner", test: (c: Company) => c.ownerId === me },
+    ],
+    groupBys: [
+      { key: "industry", label: "อุตสาหกรรม", get: (c) => c.industry },
+      { key: "province", label: "จังหวัด", get: (c) => c.province },
+      { key: "tier", label: "ระดับลูกค้า", get: (c) => TIER[c.tier].label },
+      { key: "owner", label: "ผู้ดูแล", get: (c) => L.empName(c.ownerId) },
+    ],
+    measures: [{ key: "count", label: "จำนวนลูกค้า", get: () => 1 }],
+    views: ["list", "graph", "pivot"],
+  });
+  const companies = coCp.rows;
+  void q;
+  void setQ;
   const stats = React.useMemo(() => {
     const m = new Map<string, { open: number; pipeline: number; contracts: number; tickets: number }>();
     for (const c of data.companies) m.set(c.id, { open: 0, pipeline: 0, contracts: 0, tickets: 0 });
@@ -95,8 +117,8 @@ export default function CustomersPage() {
         </TabsList>
         <TabsContent value="companies">
           <Card>
+            {coCp.panel}
             <Toolbar>
-              <SearchInput value={q} onChange={setQ} placeholder="ค้นหาชื่อ รหัส จังหวัด" />
               <Select className="w-40" value={tier} onChange={setTier} allowEmpty emptyLabel="ทุกระดับ" options={(Object.keys(TIER) as CustomerTier[]).map((k) => ({ value: k, label: TIER[k].label }))} />
               <Select className="w-48" value={industry} onChange={setIndustry} allowEmpty emptyLabel="ทุกอุตสาหกรรม" options={industries.map((x) => ({ value: x, label: x }))} />
               <div className="ml-auto flex gap-2">
@@ -110,7 +132,7 @@ export default function CustomersPage() {
                 )}
               </div>
             </Toolbar>
-            <DataTable columns={coCols} data={companies} onRowClick={(c) => router.push(companyHref(c.id))} />
+            {coCp.view === "list" ? <DataTable columns={coCols} data={companies} groupBy={coCp.groupBy} onRowClick={(c) => router.push(companyHref(c.id))} /> : <GraphPivot rows={companies} view={coCp.view as "graph" | "pivot"} groupBy={coCp.groupBy} groupBys={[{ key: "industry", label: "อุตสาหกรรม", get: (c: Company) => c.industry }]} measures={[{ key: "count", label: "จำนวนลูกค้า", get: () => 1 }]} />}
           </Card>
         </TabsContent>
         <TabsContent value="contacts">

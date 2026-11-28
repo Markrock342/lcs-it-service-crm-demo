@@ -28,6 +28,7 @@ import type {
 import { hasCap } from "@/lib/permissions";
 import type { Ctx } from "./crm-service";
 import { round2, todayISO } from "./domain";
+import { purchaseBudgetStatus } from "./acct-domain";
 import { customerOpenOrders, customerOutstanding, deriveSOStatus, docTotals, invoiceableQty, isStockProduct, lineNet, onHandOf, poTotals, quotationTotals, soLineShortage, stockInfo } from "./erp-domain";
 
 const now = () => new Date().toISOString();
@@ -562,6 +563,8 @@ export function createPOsFromPR(data: CRMData, prId: string, choice: Record<stri
       status: "DRAFT",
       buyerId: ctx.userId,
       createdAt: now(),
+      branchId: so?.branchId ?? "HQ",
+      department: "จัดซื้อ",
     };
     const t = poTotals(po);
     if (t.net > d.settings.poApprovalAmount) {
@@ -576,7 +579,10 @@ export function createPOsFromPR(data: CRMData, prId: string, choice: Record<stri
   }
   pr.status = "CONVERTED";
   audit(d, ctx, "PR", pr.id, pr.no, "ออกใบสั่งซื้อแล้ว", ids.map((id) => d.pos.find((p) => p.id === id)!.no).join(", "));
-  return ok(d, ids, `ออกใบสั่งซื้อ ${ids.length} ฉบับแล้ว`);
+  const bw = purchaseBudgetStatus(d, "จัดซื้อ");
+  const warn = bw && bw.used > bw.amount ? ` — คำเตือน: ใช้งบจัดซื้อปี ${bw.year} เกินงบแล้ว (฿${Math.round(bw.used).toLocaleString()} / ฿${bw.amount.toLocaleString()})` : "";
+  if (warn) for (const id of ids) audit(d, ctx, "PO", id, d.pos.find((p) => p.id === id)!.no, "เกินงบประมาณจัดซื้อ", warn.slice(3));
+  return ok(d, ids, `ออกใบสั่งซื้อ ${ids.length} ฉบับแล้ว${warn}`);
 }
 
 export function receiveGoods(data: CRMData, poId: string, i: { warehouseId: string; deliveryRef?: string; lines: { poLineId: string; qty: number; serials: string[] }[] }, ctx: Ctx): ServiceResult<string> {
@@ -655,15 +661,26 @@ export function recordSupplierInvoice(data: CRMData, poId: string, i: { no: stri
   return ok(d, si.id, `ตั้งเจ้าหนี้ ${sup.name} ฿${si.total.toLocaleString()} แล้ว`);
 }
 
-export function paySupplier(data: CRMData, sinvId: string, i: { amount: number; method: string; ref?: string; date?: string }, ctx: Ctx): ServiceResult<string> {
+export function paySupplier(data: CRMData, sinvId: string, i: { amount: number; method: string; ref?: string; date?: string; wht?: number; whtPct?: number; bankId?: string; cheque?: { chequeNo: string; chequeDate: string } }, ctx: Ctx): ServiceResult<string> {
   const d = clone(data);
   const si = d.supplierInvoices.find((s) => s.id === sinvId);
   if (!si) return fail("ไม่พบใบแจ้งหนี้ผู้ขาย");
   const out = round2(si.total - si.paid);
-  if (!(i.amount > 0) || i.amount > out + 0.01) return fail(`ยอดจ่ายต้องอยู่ระหว่าง 1 – ${out.toLocaleString()}`);
-  const pay = { id: `PV${pad(seq(d, "PV"))}`, no: docNo(d, "APPAY"), supplierInvoiceId: si.id, supplierId: si.supplierId, date: i.date ?? todayISO(), amount: round2(i.amount), method: i.method, ref: i.ref, by: ctx.userId };
+  const wht = round2(i.wht ?? 0);
+  if (!(i.amount > 0) || i.amount + wht > out + 0.01) return fail(`ยอดจ่ายรวมภาษีหัก ณ ที่จ่ายต้องอยู่ระหว่าง 1 – ${out.toLocaleString()}`);
+  if (i.cheque && !i.cheque.chequeNo.trim()) return fail("กรุณาระบุเลขที่เช็ค");
+  const pay: CRMData["apPayments"][number] = { id: `PV${pad(seq(d, "PV"))}`, no: docNo(d, "APPAY"), supplierInvoiceId: si.id, supplierId: si.supplierId, date: i.date ?? todayISO(), amount: round2(i.amount), method: i.method, ref: i.ref ?? i.cheque?.chequeNo, by: ctx.userId, wht: wht || undefined, whtPct: wht ? i.whtPct : undefined, bankId: i.bankId };
+  if (wht) pay.whtNo = docNo(d, "WHT");
+  if (i.cheque) {
+    const bank = d.acct.banks.find((b) => b.id === (i.bankId ?? d.acct.banks[0]?.id));
+    const ch = { id: `CQ${pad(seq(d, "CQ"))}`, no: docNo(d, "CHQ"), direction: "OUT" as const, chequeNo: i.cheque.chequeNo.trim(), bank: bank?.bank ?? "", chequeDate: i.cheque.chequeDate, amount: pay.amount, partyId: si.supplierId, status: "ISSUED" as const, bankId: bank?.id, paymentId: pay.id, history: [{ at: now(), by: ctx.userId, status: "ISSUED" as const, note: pay.no }], createdAt: now() };
+    d.acct.cheques.unshift(ch);
+    pay.chequeId = ch.id;
+    pay.method = "เช็ค";
+    audit(d, ctx, "CHQ", ch.id, ch.no, "สั่งจ่ายเช็ค", `${ch.chequeNo} · ฿${ch.amount.toLocaleString()}`);
+  }
   d.apPayments.unshift(pay);
-  si.paid = round2(si.paid + pay.amount);
+  si.paid = round2(si.paid + pay.amount + wht);
   si.status = si.paid >= si.total - 0.01 ? "PAID" : "PARTIAL";
   audit(d, ctx, "APPAY", pay.id, pay.no, "จ่ายชำระเจ้าหนี้", `${si.no} · ฿${pay.amount.toLocaleString()}`);
   return ok(d, pay.id, `บันทึกจ่ายชำระ ${pay.no} แล้ว`);
@@ -762,7 +779,7 @@ export function createDelivery(data: CRMData, soId: string, i: { lines: { soLine
   return ok(d, dn.id, `ออกใบส่งของ ${dn.no} แล้ว`);
 }
 
-export function createInvoice(data: CRMData, soId: string, i: { lines: { soLineId: string; qty: number }[]; dueDays?: number; whtPct?: number; note?: string }, ctx: Ctx): ServiceResult<string> {
+export function createInvoice(data: CRMData, soId: string, i: { lines: { soLineId: string; qty: number }[]; dueDays?: number; whtPct?: number; note?: string; depositIds?: string[]; kind?: "CREDIT" | "CASH" }, ctx: Ctx): ServiceResult<string> {
   const d = clone(data);
   const so = d.salesOrders.find((s) => s.id === soId);
   if (!so) return fail("ไม่พบใบสั่งขาย");
@@ -802,7 +819,27 @@ export function createInvoice(data: CRMData, soId: string, i: { lines: { soLineI
     note: i.note,
     by: ctx.userId,
     createdAt: now(),
+    branchId: so.branchId ?? "HQ",
+    kind: i.kind ?? "CREDIT",
+    etax: { status: "PENDING" },
   };
+  // หักเงินมัดจำ (deposit deduction)
+  if (i.depositIds?.length) {
+    let room = inv.total;
+    for (const did of i.depositIds) {
+      const dp = d.acct.deposits.find((x) => x.id === did);
+      if (!dp || dp.customerId !== inv.customerId) return fail("เงินมัดจำไม่ถูกต้อง");
+      const use = round2(Math.min(dp.total - dp.applied, room));
+      if (use <= 0) continue;
+      dp.applied = round2(dp.applied + use);
+      room = round2(room - use);
+      inv.depositApplied = round2((inv.depositApplied ?? 0) + use);
+      inv.depositIds = [...(inv.depositIds ?? []), dp.id];
+      audit(d, ctx, "DEP", dp.id, dp.no, "หักเงินมัดจำในใบแจ้งหนี้", `${inv.no} · ฿${use.toLocaleString()}`);
+    }
+    inv.paid = round2(inv.depositApplied ?? 0);
+    inv.status = inv.paid >= inv.total - 0.01 ? "PAID" : inv.paid > 0 ? "PARTIAL" : "OPEN";
+  }
   for (const l of lines) so.lines.find((x) => x.id === l.soLineId)!.invoicedQty += l.qty;
   d.invoices.unshift(inv);
   audit(d, ctx, "INV", inv.id, inv.no, "ออกใบแจ้งหนี้ / ใบกำกับภาษี", `${so.no} · ฿${inv.total.toLocaleString()}`);
@@ -810,7 +847,7 @@ export function createInvoice(data: CRMData, soId: string, i: { lines: { soLineI
   return ok(d, inv.id, `ออกใบแจ้งหนี้ ${inv.no} ยอด ฿${inv.total.toLocaleString()} แล้ว`);
 }
 
-export function recordReceipt(data: CRMData, invoiceId: string, i: { amount: number; wht: number; method: string; ref?: string; date?: string }, ctx: Ctx): ServiceResult<string> {
+export function recordReceipt(data: CRMData, invoiceId: string, i: { amount: number; wht: number; method: string; ref?: string; date?: string; bankId?: string; cheque?: { chequeNo: string; bank: string; chequeDate: string } }, ctx: Ctx): ServiceResult<string> {
   const d = clone(data);
   const inv = d.invoices.find((x) => x.id === invoiceId);
   if (!inv) return fail("ไม่พบใบแจ้งหนี้");
@@ -819,7 +856,15 @@ export function recordReceipt(data: CRMData, invoiceId: string, i: { amount: num
   const settle = round2(i.amount + (i.wht || 0));
   if (!(i.amount > 0)) return fail("ยอดรับชำระต้องมากกว่า 0");
   if (settle > out + 0.01) return fail(`ยอดรับชำระรวมภาษีหัก ณ ที่จ่ายเกินยอดค้าง ฿${out.toLocaleString()}`);
-  const rc = { id: `RC${pad(seq(d, "RC"))}`, no: docNo(d, "RC"), invoiceId: inv.id, customerId: inv.customerId, date: i.date ?? todayISO(), amount: round2(i.amount), wht: round2(i.wht || 0), method: i.method, ref: i.ref, by: ctx.userId };
+  if (i.cheque && !i.cheque.chequeNo.trim()) return fail("กรุณาระบุเลขที่เช็ค");
+  const rc: CRMData["receipts"][number] = { id: `RC${pad(seq(d, "RC"))}`, no: docNo(d, "RC"), invoiceId: inv.id, customerId: inv.customerId, date: i.date ?? todayISO(), amount: round2(i.amount), wht: round2(i.wht || 0), method: i.method, ref: i.ref ?? i.cheque?.chequeNo, by: ctx.userId, bankId: i.bankId };
+  if (i.cheque) {
+    const ch = { id: `CQ${pad(seq(d, "CQ"))}`, no: docNo(d, "CHQ"), direction: "IN" as const, chequeNo: i.cheque.chequeNo.trim(), bank: i.cheque.bank, chequeDate: i.cheque.chequeDate, amount: rc.amount, partyId: inv.customerId, status: "RECEIVED" as const, bankId: i.bankId ?? d.acct.banks[0]?.id, receiptId: rc.id, history: [{ at: now(), by: ctx.userId, status: "RECEIVED" as const, note: rc.no }], createdAt: now() };
+    d.acct.cheques.unshift(ch);
+    rc.chequeId = ch.id;
+    rc.method = "เช็ค";
+    audit(d, ctx, "CHQ", ch.id, ch.no, "รับเช็ค", `${ch.chequeNo} · ${ch.bank} · ฿${ch.amount.toLocaleString()}`);
+  }
   d.receipts.unshift(rc);
   inv.paid = round2(inv.paid + settle);
   inv.status = inv.paid >= inv.total - 0.01 ? "PAID" : "PARTIAL";
@@ -1501,3 +1546,6 @@ export function saveIntegrationConfig(data: CRMData, cfg: CRMData["integration"]
   if (mappings) d.integration.mappings = mappings;
   return ok(d, null, cfg.mode === "API" ? "บันทึกแล้ว — โหมด API ยังไม่เปิดใช้ใน Demo (ใช้โหมด Demo แทน)" : "บันทึกการตั้งค่าการเชื่อมต่อแล้ว");
 }
+
+// ---- shared helpers for the accounting service (WINSpeed-equivalent functions) ----
+export { audit as _audit, addStock as _addStock, seq as _seq, newApproval as _newApproval, addDays as _addDays };

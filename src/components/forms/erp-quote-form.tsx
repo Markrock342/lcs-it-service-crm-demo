@@ -13,12 +13,13 @@ import { useCRM, useData } from "@/store/crm-store";
 import { useAuth } from "@/components/shared/hooks";
 import { quoteWarnings, saveErpQuotation, type ErpQuoteInput } from "@/services/erp-service";
 import { stockInfo, isStockProduct } from "@/services/erp-domain";
+import { activeCampaign } from "@/services/acct-domain";
 import { ITEM_TYPE } from "@/lib/constants";
 import type { Quotation } from "@/lib/types";
 import { addDays, cn, fmt, fmtTHB } from "@/lib/utils";
 import { todayISO } from "@/services/domain";
 
-type Line = { productId?: string; description: string; qty: string; unit: string; unitPrice: string; unitCost: string; discountPct: string };
+type Line = { productId?: string; description: string; qty: string; unit: string; unitPrice: string; unitCost: string; discountPct: string; campaign?: string };
 
 export function QuotationDialog({ open, onOpenChange, dealId, companyId, quotation, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; dealId?: string; companyId?: string; quotation?: Quotation; onSaved?: (id: string) => void }) {
   const data = useData();
@@ -75,7 +76,8 @@ export function QuotationDialog({ open, onOpenChange, dealId, companyId, quotati
   const addProduct = (id: string) => {
     const p = data.products.find((x) => x.id === id);
     if (!p) return;
-    setLines((ls) => [...ls, { productId: p.id, description: p.name, qty: "1", unit: p.unit, unitPrice: String(p.price), unitCost: String(p.cost), discountPct: "0" }]);
+    const cp = activeCampaign(data, p.id);
+    setLines((ls) => [...ls, { productId: p.id, description: p.name, qty: "1", unit: p.unit, unitPrice: String(p.price), unitCost: String(p.cost), discountPct: String(cp?.discountPct ?? 0), campaign: cp ? `${cp.code} ${cp.name}` : undefined }]);
     setPick("");
   };
   const upd = (i: number, patch: Partial<Line>) => setLines((ls) => ls.map((l, k) => (k === i ? { ...l, ...patch } : l)));
@@ -194,6 +196,7 @@ export function QuotationDialog({ open, onOpenChange, dealId, companyId, quotati
                       <Input value={l.description} onChange={(e) => upd(i, { description: e.target.value })} className="h-8" />
                       <div className="mt-0.5 text-[10.5px] text-slate-500">
                         {p ? `${p.sku} · ${ITEM_TYPE[p.type].label}` : "รายการกำหนดเอง"}
+                        {l.campaign && <span className="ml-1 font-medium text-ink" data-testid="campaign-applied">· โปรโมชั่น {l.campaign}</span>}
                         {st && <span className={cn("ml-1", st.available < (Number(l.qty) || 0) ? "font-semibold text-red-600" : "")}>· พร้อมขาย {st.available} (กำลังเข้า {st.incoming})</span>}
                       </div>
                       </div>

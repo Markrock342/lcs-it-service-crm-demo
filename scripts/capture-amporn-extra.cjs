@@ -34,6 +34,15 @@ const OUT = process.argv[3] || path.join(__dirname, "..", "docs", "manual", "sho
   await shot("/users/", "x-07-users");
   await shot("/integration/", "x-08-integration-config", async () => { await p.getByRole("tab", { name: "การเชื่อมต่อ & Mapping" }).click(); await p.waitForTimeout(400); });
   await shot("/settings/", "x-09-settings");
+  // WINSpeed-equivalent accounting screens
+  await login("ADMIN");
+  await shot("/sales-docs/?tab=cash", "x-16-cash-sale");
+  await shot("/payables/?tab=prepare", "x-17-payables");
+  await shot("/petty-cash/", "x-18-petty-cash");
+  await shot("/accounting/?tab=pl", "x-19-profit-loss");
+  await shot("/accounting/?tab=journal", "x-20-journal");
+  await shot("/budget/", "x-21-budget");
+  await shot("/inventory/?tab=card", "x-22-stock-card");
   // LCS Command navigation: command palette, split view, notifications, mobile
   await login("CEO");
   await shot("/dashboard/", "x-10-command-palette", async () => {
@@ -56,7 +65,7 @@ const OUT = process.argv[3] || path.join(__dirname, "..", "docs", "manual", "sho
   await p.setViewportSize({ width: 390, height: 844 });
   await shot("/dashboard/", "x-13-mobile-dashboard");
   await shot("/dashboard/", "x-14-mobile-menu", async () => {
-    await p.locator("nav[aria-label='เมนูหลัก'] button").nth(1).click();
+    await p.locator('[data-testid="mobile-menu"]').click();
     await p.waitForTimeout(400);
   });
   await p.setViewportSize({ width: 1440, height: 900 });

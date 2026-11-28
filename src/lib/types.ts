@@ -263,6 +263,197 @@ export interface CRMData {
   approvals: Approval[];
   audit: AuditLog[];
   integration: IntegrationState;
+  // ===== Accounting (WINSpeed-equivalent) =====
+  acct: AcctData;
+}
+
+// ============================================================
+// Accounting / finance operations (WINSpeed-equivalent, demo)
+// ============================================================
+export type AccountType = "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE";
+export interface Account {
+  code: string;
+  name: string;
+  type: AccountType;
+  group: string;
+}
+export interface Branch {
+  id: string;
+  code: string; // 00000 = สำนักงานใหญ่
+  name: string;
+}
+export interface BankAccount {
+  id: string;
+  bank: string;
+  branch: string;
+  accountNo: string;
+  name: string;
+  glAccount: string;
+}
+export type ChequeStatus = "RECEIVED" | "DEPOSITED" | "CLEARED" | "BOUNCED" | "ISSUED" | "VOID";
+export interface Cheque {
+  id: string;
+  no: string; // internal doc no
+  direction: "IN" | "OUT";
+  chequeNo: string;
+  bank: string;
+  chequeDate: string;
+  amount: number;
+  partyId: string; // customer or supplier
+  status: ChequeStatus;
+  bankId?: string; // deposit-to (IN) / drawn-on (OUT)
+  receiptId?: string;
+  paymentId?: string;
+  history: { at: string; by: string; status: ChequeStatus; note?: string }[];
+  createdAt: string;
+}
+export interface Deposit {
+  id: string;
+  no: string;
+  customerId: string;
+  soId?: string;
+  date: string;
+  subtotal: number;
+  vat: number;
+  total: number;
+  method: string;
+  bankId?: string;
+  applied: number; // gross amount applied to invoices
+  by: string;
+  createdAt: string;
+}
+export interface ReturnLine {
+  productId: string;
+  qty: number;
+  unitPrice: number;
+  warehouseId: string;
+}
+export interface SalesReturn {
+  id: string;
+  no: string;
+  invoiceId: string;
+  customerId: string;
+  date: string;
+  lines: ReturnLine[];
+  subtotal: number;
+  vat: number;
+  total: number;
+  reason: string;
+  by: string;
+  branchId?: string;
+}
+export interface PurchaseReturn {
+  id: string;
+  no: string;
+  supplierInvoiceId: string;
+  supplierId: string;
+  date: string;
+  lines: ReturnLine[]; // unitPrice = unit cost
+  subtotal: number;
+  vat: number;
+  total: number;
+  reason: string;
+  by: string;
+}
+export interface PettyCashTxn {
+  id: string;
+  no: string;
+  date: string;
+  kind: "EXPENSE" | "REPLENISH";
+  account: string; // expense GL (EXPENSE)
+  description: string;
+  amount: number; // net (EXPENSE) / replenish amount
+  vat: number;
+  department?: string;
+  by: string;
+  replenishId?: string; // EXPENSE → which replenish covered it
+}
+export interface Advance {
+  id: string;
+  no: string;
+  employeeId: string;
+  date: string;
+  amount: number;
+  purpose: string;
+  status: "OPEN" | "CLEARED";
+  clearedAt?: string;
+  expenses: { account: string; amount: number; vat: number; note: string }[];
+  returned: number;
+  by: string;
+}
+export interface JournalLine {
+  account: string;
+  dr: number;
+  cr: number;
+  memo?: string;
+}
+export interface ManualJV {
+  id: string;
+  no: string;
+  date: string;
+  memo: string;
+  lines: JournalLine[];
+  by: string;
+  branchId?: string;
+  createdAt: string;
+}
+export interface Budget {
+  id: string;
+  year: number;
+  department: string;
+  kind: "PURCHASE" | "EXPENSE";
+  account?: string; // EXPENSE budgets
+  amount: number;
+}
+export interface Campaign {
+  id: string;
+  code: string;
+  name: string;
+  start: string;
+  end: string;
+  category?: string;
+  productIds?: string[];
+  discountPct: number;
+  active: boolean;
+}
+export interface CostAdjustment {
+  id: string;
+  no: string;
+  date: string;
+  productId: string;
+  newUnitCost: number;
+  reason: string;
+  by: string;
+}
+export interface DocNote {
+  id: string;
+  docId: string;
+  at: string;
+  by: string;
+  kind: "NOTE" | "ACTIVITY" | "ATTACHMENT";
+  text: string;
+  dueDate?: string;
+  done?: boolean;
+  fileName?: string;
+}
+export interface AcctData {
+  costMethod: "FIFO" | "AVERAGE";
+  closedPeriods: string[]; // yyyy-mm
+  branches: Branch[];
+  banks: BankAccount[];
+  cheques: Cheque[];
+  deposits: Deposit[];
+  salesReturns: SalesReturn[];
+  purchaseReturns: PurchaseReturn[];
+  pettyFund: { limit: number; openedAt: string };
+  petty: PettyCashTxn[];
+  advances: Advance[];
+  jvs: ManualJV[];
+  budgets: Budget[];
+  campaigns: Campaign[];
+  costAdjustments: CostAdjustment[];
+  notes: DocNote[];
+  openingCash: number;
 }
 
 // ============================================================
@@ -339,6 +530,8 @@ export interface Supplier {
   contactName: string;
   phone: string;
   email: string;
+  /** บุคคลธรรมดา → ภ.ง.ด.3 (otherwise นิติบุคคล → ภ.ง.ด.53) */
+  individual?: boolean;
   termDays: number;
   leadTimeDays: number;
   brands: string[];
@@ -380,7 +573,7 @@ export interface StockBalance {
   onHand: number;
 }
 
-export type MoveType = "GR" | "ISSUE" | "DELIVERY" | "TRANSFER_OUT" | "TRANSFER_IN" | "ADJUST" | "COUNT" | "OPENING";
+export type MoveType = "GR" | "ISSUE" | "DELIVERY" | "TRANSFER_OUT" | "TRANSFER_IN" | "ADJUST" | "COUNT" | "OPENING" | "RETURN_IN" | "RETURN_OUT";
 export interface StockMove {
   id: string;
   at: string;
@@ -394,6 +587,8 @@ export interface StockMove {
   refNo?: string;
   by: string;
   note?: string;
+  /** unit cost known at movement time (GR / opening / cost adjustment) */
+  unitCost?: number;
 }
 
 export type SerialStatus = "IN_STOCK" | "DELIVERED" | "RMA";
@@ -414,7 +609,7 @@ export interface SerialItem {
   ticketIds: string[];
 }
 
-export type DocType = "OPP" | "QT" | "CPO" | "SO" | "PR" | "PO" | "GR" | "SINV" | "APPAY" | "DN" | "INV" | "RC" | "CN" | "DBN" | "PJ" | "LIC" | "ADJ";
+export type DocType = "OPP" | "QT" | "CPO" | "SO" | "PR" | "PO" | "GR" | "SINV" | "APPAY" | "DN" | "INV" | "RC" | "CN" | "DBN" | "PJ" | "LIC" | "ADJ" | "DEP" | "SR" | "PRT" | "CHQ" | "PC" | "ADV" | "JV" | "CADJ" | "WHT";
 
 export interface CustomerPO {
   id: string;
@@ -463,6 +658,7 @@ export interface SalesOrder {
   projectId?: string;
   note?: string;
   createdAt: string;
+  branchId?: string;
 }
 
 export type PRStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "CONVERTED";
@@ -511,6 +707,8 @@ export interface SupplierPO {
   buyerId: string;
   note?: string;
   createdAt: string;
+  branchId?: string;
+  department?: string;
 }
 
 export interface GRLine {
@@ -546,6 +744,9 @@ export interface SupplierInvoice {
   paid: number;
   status: BillStatus;
   createdAt: string;
+  /** รับวางบิล (bill acceptance) */
+  billedAt?: string;
+  billNo?: string;
 }
 export interface APPayment {
   id: string;
@@ -557,6 +758,13 @@ export interface APPayment {
   method: string;
   ref?: string;
   by: string;
+  /** withholding tax deducted (ภาษีหัก ณ ที่จ่าย) */
+  wht?: number;
+  whtPct?: number;
+  whtNo?: string;
+  chequeId?: string;
+  bankId?: string;
+  voided?: boolean;
 }
 
 export interface DNLine {
@@ -607,6 +815,12 @@ export interface Invoice {
   note?: string;
   by: string;
   createdAt: string;
+  branchId?: string;
+  /** ขายสด (cash sale) vs ขายเชื่อ (credit sale) */
+  kind?: "CREDIT" | "CASH";
+  depositApplied?: number;
+  depositIds?: string[];
+  etax?: { status: "PENDING" | "SENT"; sentAt?: string; ref?: string };
 }
 export interface Receipt {
   id: string;
@@ -619,6 +833,9 @@ export interface Receipt {
   method: string;
   ref?: string;
   by: string;
+  chequeId?: string;
+  bankId?: string;
+  bounced?: boolean;
 }
 export interface AdjustNote {
   id: string;

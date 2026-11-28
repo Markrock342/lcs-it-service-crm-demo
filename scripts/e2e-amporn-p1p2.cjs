@@ -320,8 +320,13 @@ const KEY = "amporn-erp-crm-data";
   await go("/dashboard/");
   await page.locator('[data-testid="lang-toggle"]').click();
   await page.waitForTimeout(300);
-  const aside = (await page.locator("aside").innerText()).toLowerCase();
-  assert(aside.includes("overview") && aside.includes("purchasing & warehouse") && !aside.includes("ภาพรวม"), "สลับภาษาเป็น English (เมนูและกลุ่มเมนู)");
+  // Odoo-style shell: app name + menu bar in the top navbar, app names in the launcher
+  const navEn = ((await page.locator('[data-testid="app-title"]').innerText()) + " " + (await page.locator('[data-testid="app-nav"]').innerText())).toLowerCase();
+  assert(navEn.includes("overview") && navEn.includes("executive dashboard") && !navEn.includes("ภาพรวม"), "สลับภาษาเป็น English (เมนูของแอป)");
+  await go("/apps/");
+  const launcherEn = (await page.locator('[data-testid="app-launcher"]').innerText()).toLowerCase();
+  assert(launcherEn.includes("overview") && launcherEn.includes("purchase") && launcherEn.includes("inventory") && !launcherEn.includes("ภาพรวม") && !launcherEn.includes("คลังสินค้า"), "สลับภาษาเป็น English (ชื่อแอปและกลุ่มเมนู)");
+  await go("/dashboard/");
   await shot("p2-15-english");
   await page.locator('[data-testid="lang-toggle"]').click();
 

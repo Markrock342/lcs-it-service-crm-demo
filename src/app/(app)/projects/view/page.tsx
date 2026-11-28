@@ -13,6 +13,7 @@ import { Checkbox, EmptyState } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
+import { FormStatus } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { Gantt } from "@/components/erp/gantt";
 import { AuditTrail } from "@/components/erp/audit-trail";
@@ -56,6 +57,7 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Projects", href: "/projects/" }, { label: pj.no }]} />
+      <FormStatus type="PJ" id={pj.id} />
       <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
         <div>
           <div className="flex items-center gap-2">

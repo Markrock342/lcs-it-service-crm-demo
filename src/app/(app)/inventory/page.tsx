@@ -8,6 +8,8 @@ import { useData } from "@/store/crm-store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GraphPivot, useControlPanel } from "@/components/ui/control-panel";
+import { StockCardTab } from "@/components/erp/stock-card";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { matches, SearchInput, Toolbar } from "@/components/ui/toolbar";
 import { Select } from "@/components/ui/select";
@@ -47,7 +49,7 @@ function Inner() {
   const showCost = cap("VIEW_COST");
   const canEdit = access("inventory", "edit");
 
-  const rows = React.useMemo(
+  const rows0 = React.useMemo(
     () =>
       data.products
         .filter((p) => isStockProduct(p))
@@ -55,10 +57,39 @@ function Inner() {
           const s = stockInfo(data, p.id, wh || undefined);
           return { p, ...s, value: s.onHand * p.cost, lowFlag: s.available <= p.reorderPoint };
         })
-        .filter((r) => (!cat || r.p.category === cat) && (!low || r.lowFlag) && matches(q, r.p.sku, r.p.name, r.p.brand, r.p.model)),
-    [data, cat, wh, low, q],
+        .filter((r) => (!cat || r.p.category === cat) && (!low || r.lowFlag)),
+    [data, cat, wh, low],
   );
-  type Row = (typeof rows)[number];
+  const allRows = rows0;
+  type SRow = (typeof allRows)[number];
+  const stCp = useControlPanel<SRow>({
+    id: "stock",
+    rows: allRows,
+    search: (r) => [r.p.sku, r.p.name, r.p.brand, r.p.model],
+    searchPlaceholder: "ค้นหา SKU ชื่อ แบรนด์",
+    filters: [
+      { key: "low", label: "ต่ำกว่าจุดสั่งซื้อ", group: "low", test: (r: SRow) => r.lowFlag },
+      { key: "reserved", label: "มีการจอง", group: "res", test: (r: SRow) => r.reserved > 0 },
+      { key: "incoming", label: "มีของกำลังเข้า", group: "inc", test: (r: SRow) => r.incoming > 0 },
+      { key: "serial", label: "ติดตาม Serial", group: "serial", test: (r: SRow) => r.p.serialTracked },
+    ],
+    groupBys: [
+      { key: "category", label: "หมวดสินค้า", get: (r) => r.p.category },
+      { key: "brand", label: "แบรนด์", get: (r) => r.p.brand },
+      { key: "supplier", label: "ผู้ขายหลัก", get: (r) => L.supName(r.p.supplierId ?? "") },
+    ],
+    measures: [
+      { key: "onhand", label: "คงคลัง", get: (r) => r.onHand },
+      ...(showCost ? [{ key: "value", label: "มูลค่า", money: true, get: (r: SRow) => r.value }] : []),
+    ],
+    views: ["list", "graph", "pivot"],
+    actions: <Button variant="outline" size="sm" onClick={() => downloadCSV("inventory.csv", [["SKU", "Name", "On hand", "Reserved", "Incoming", "Available", ...(showCost ? ["Value"] : [])], ...stCp.rows.map((r) => [r.p.sku, r.p.name, r.onHand, r.reserved, r.incoming, r.available, ...(showCost ? [r.value] : [])])])}>Export CSV</Button>,
+  });
+  React.useEffect(() => {
+    if (q && !stCp.q) stCp.setQ(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  type Row = (typeof rows0)[number];
   const allStock = data.products.filter((p) => isStockProduct(p)).map((p) => ({ p, ...stockInfo(data, p.id) }));
   const valuation = allStock.reduce((a, r) => a + r.onHand * r.p.cost, 0);
   const lowCount = allStock.filter((r) => r.available <= r.p.reorderPoint).length;
@@ -134,19 +165,26 @@ function Inner() {
           <TabsTrigger value="stock">ยอดคงคลัง</TabsTrigger>
           <TabsTrigger value="moves">ความเคลื่อนไหว</TabsTrigger>
           <TabsTrigger value="serials">Serial Number</TabsTrigger>
+          <TabsTrigger value="card">บัตรสต๊อก / ต้นทุน</TabsTrigger>
           <TabsTrigger value="products">Product Master</TabsTrigger>
           <TabsTrigger value="wh">คลังสินค้า</TabsTrigger>
         </TabsList>
         <Card className="mt-3">
-          <Toolbar>
+          {tab === "stock" && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-3 pt-2.5">
+              <Select className="w-48" value={wh} onChange={setWh} allowEmpty emptyLabel="ทุกคลัง" options={data.warehouses.map((w) => ({ value: w.id, label: `${w.code} · ${w.name}` }))} />
+              <Select className="w-48" value={cat} onChange={setCat} allowEmpty emptyLabel="ทุกหมวด" options={data.settings.categories.map((c) => ({ value: c, label: c }))} />
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600"><Checkbox checked={low} onCheckedChange={setLow} /> เฉพาะใกล้หมด</label>
+            </div>
+          )}
+          {tab === "stock" && stCp.panel}
+          {tab !== "stock" && tab !== "card" && <Toolbar>
             <SearchInput value={q} onChange={setQ} placeholder={tab === "serials" ? "ค้นหา Serial / SO / ลูกค้า" : "ค้นหา SKU ชื่อ แบรนด์"} />
             {tab !== "products" && <Select className="w-48" value={wh} onChange={setWh} allowEmpty emptyLabel="ทุกคลัง" options={data.warehouses.map((w) => ({ value: w.id, label: `${w.code} · ${w.name}` }))} />}
-            {tab === "stock" && <Select className="w-48" value={cat} onChange={setCat} allowEmpty emptyLabel="ทุกหมวด" options={data.settings.categories.map((c) => ({ value: c, label: c }))} />}
-            {tab === "stock" && <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600"><Checkbox checked={low} onCheckedChange={setLow} /> เฉพาะใกล้หมด</label>}
-            {tab === "stock" && <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCSV("inventory.csv", [["SKU", "Name", "On hand", "Reserved", "Incoming", "Available", ...(showCost ? ["Value"] : [])], ...rows.map((r) => [r.p.sku, r.p.name, r.onHand, r.reserved, r.incoming, r.available, ...(showCost ? [r.value] : [])])])}>Export CSV</Button>}
             {tab === "products" && canEdit && <Button size="sm" className="ml-auto" onClick={() => setProd({ type: "HARDWARE", vat: true, warrantyMonths: 12, unit: "ชิ้น" })}><Plus /> เพิ่มสินค้า</Button>}
-          </Toolbar>
-          <TabsContent value="stock" className="mt-0"><DataTable columns={stockCols} data={rows} onRowClick={(r) => router.push(`/inventory/product/?id=${r.p.id}`)} /></TabsContent>
+          </Toolbar>}
+          <TabsContent value="stock" className="mt-0">{stCp.view === "list" ? <DataTable columns={stockCols} data={stCp.rows} groupBy={stCp.groupBy} onRowClick={(r) => router.push(`/inventory/product/?id=${r.p.id}`)} /> : <GraphPivot rows={stCp.rows} view={stCp.view as "graph" | "pivot"} groupBy={stCp.groupBy} groupBys={[{ key: "category", label: "หมวดสินค้า", get: (r: SRow) => r.p.category }]} measures={[{ key: "onhand", label: "คงคลัง", get: (r: SRow) => r.onHand }, ...(showCost ? [{ key: "value", label: "มูลค่า", money: true, get: (r: SRow) => r.value }] : [])]} />}</TabsContent>
+          <TabsContent value="card" className="mt-0"><StockCardTab /></TabsContent>
           <TabsContent value="moves" className="mt-0"><DataTable columns={moveCols} data={data.moves.filter((m) => (!wh || m.warehouseId === wh) && matches(q, L.product.get(m.productId)?.sku, L.product.get(m.productId)?.name, m.refNo))} pageSize={20} /></TabsContent>
           <TabsContent value="serials" className="mt-0"><DataTable columns={serialCols} data={serialRows} onRowClick={(s) => router.push(`/inventory/serial/?sn=${encodeURIComponent(s.sn)}`)} /></TabsContent>
           <TabsContent value="products" className="mt-0"><DataTable columns={prodCols} data={data.products.filter((p) => matches(q, p.sku, p.name, p.brand))} onRowClick={(p) => router.push(`/inventory/product/?id=${p.id}`)} /></TabsContent>

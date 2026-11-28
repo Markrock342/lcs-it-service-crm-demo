@@ -7,6 +7,8 @@ import { useCRM, useData } from "@/store/crm-store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GraphPivot, useControlPanel } from "@/components/ui/control-panel";
+import { useBranch } from "@/lib/branch";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
 import { matches, SearchInput, Toolbar } from "@/components/ui/toolbar";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -44,6 +46,27 @@ function Inner() {
   const [q, setQ] = React.useState("");
   const [prOpen, setPrOpen] = React.useState(false);
   const [supOpen, setSupOpen] = React.useState<Partial<Supplier> | null>(null);
+  const branch = useBranch((s) => s.branch);
+  const poCp = useControlPanel<SupplierPO>({
+    id: "supplier-po",
+    rows: data.pos.filter((p) => !branch || (p.branchId ?? "HQ") === branch),
+    search: (p) => [p.no, L.supName(p.supplierId), ...p.lines.map((l) => L.product.get(l.productId)?.sku)],
+    searchPlaceholder: "ค้นหาเลขที่ ผู้ขาย สินค้า",
+    filters: [
+      ...(Object.keys(PO_STATUS) as SupplierPO["status"][]).map((st) => ({ key: st, label: PO_STATUS[st].label, group: "status", test: (p: SupplierPO) => p.status === st })),
+      { key: "late", label: "เลยกำหนดรับ", group: "late", test: (p: SupplierPO) => ["APPROVED", "PARTIAL"].includes(p.status) && p.expectedDate < todayISO() },
+      { key: "cashp", label: "ซื้อสด", group: "kind", test: (p: SupplierPO) => (p.note ?? "").includes("ซื้อสด") },
+    ],
+    groupBys: [
+      { key: "supplier", label: "ผู้ขาย", get: (p) => L.supName(p.supplierId) },
+      { key: "status", label: "สถานะ", get: (p) => PO_STATUS[p.status].label },
+      { key: "branch", label: "สาขา", get: (p) => data.acct.branches.find((b) => b.id === (p.branchId ?? "HQ"))?.name ?? "" },
+      { key: "month", label: "เดือน", get: (p) => p.date.slice(0, 7) },
+    ],
+    measures: [{ key: "total", label: "มูลค่า (รวม VAT)", money: true, get: (p) => poTotals(p).total }],
+    views: ["list", "graph", "pivot"],
+    actions: <Button variant="outline" size="sm" onClick={() => downloadCSV("supplier-po.csv", [["PO", "Supplier", "Date", "Expected", "Total", "Status"], ...poCp.rows.map((p) => [p.no, L.supName(p.supplierId), p.date, p.expectedDate, poTotals(p).total, PO_STATUS[p.status].label])])}>Export CSV</Button>,
+  });
   const openPO = data.pos.filter((p) => ["APPROVED", "PARTIAL"].includes(p.status));
   const ap = data.supplierInvoices.filter((s) => s.status !== "PAID" && s.status !== "CANCELLED");
 
@@ -116,13 +139,16 @@ function Inner() {
         </TabsList>
         <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="PO" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
         <Card className="mt-3">
-          <Toolbar>
-            <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเลขที่ ผู้ขาย สินค้า" />
-            {tab === "po" && <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCSV("supplier-po.csv", [["PO", "Supplier", "Date", "Expected", "Total", "Status"], ...data.pos.map((p) => [p.no, L.supName(p.supplierId), p.date, p.expectedDate, poTotals(p).total, PO_STATUS[p.status].label])])}>Export CSV</Button>}
-            {tab === "sup" && access("procurement", "edit") && <Button size="sm" className="ml-auto" onClick={() => setSupOpen({ termDays: 30, leadTimeDays: 7, brands: [] })}><Plus /> เพิ่มผู้ขาย</Button>}
-          </Toolbar>
+          {tab === "po" ? (
+            poCp.panel
+          ) : (
+            <Toolbar>
+              <SearchInput value={q} onChange={setQ} placeholder="ค้นหาเลขที่ ผู้ขาย สินค้า" />
+              {tab === "sup" && access("procurement", "edit") && <Button size="sm" className="ml-auto" onClick={() => setSupOpen({ termDays: 30, leadTimeDays: 7, brands: [] })}><Plus /> เพิ่มผู้ขาย</Button>}
+            </Toolbar>
+          )}
           <TabsContent value="pr" className="mt-0"><DataTable columns={prCols} data={data.prs.filter((p) => matches(q, p.no, p.reason))} onRowClick={(p) => router.push(docHref.PR(p.id))} emptyTitle="ยังไม่มีใบขอซื้อ" emptyDescription="สร้างจากหน้า Sales Order ที่มีสินค้าขาด หรือกดปุ่มสร้างใบขอซื้อ" /></TabsContent>
-          <TabsContent value="po" className="mt-0"><DataTable columns={poCols} data={data.pos.filter((p) => matches(q, p.no, L.supName(p.supplierId), ...p.lines.map((l) => L.product.get(l.productId)?.sku)))} onRowClick={(p) => pk.open(p.id, docHref.PO(p.id), router.push)} rowClassName={(p) => pk.rowClass(p.id)} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
+          <TabsContent value="po" className="mt-0">{poCp.view === "list" ? <DataTable columns={poCols} data={poCp.rows} groupBy={poCp.groupBy} onRowClick={(p) => pk.open(p.id, docHref.PO(p.id), router.push)} rowClassName={(p) => pk.rowClass(p.id)} initialSort={[{ id: "date", desc: true }]} /> : <GraphPivot rows={poCp.rows} view={poCp.view as "graph" | "pivot"} groupBy={poCp.groupBy} groupBys={[{ key: "supplier", label: "ผู้ขาย", get: (p: SupplierPO) => L.supName(p.supplierId) }]} measures={[{ key: "total", label: "มูลค่า (รวม VAT)", money: true, get: (p: SupplierPO) => poTotals(p).total }]} />}</TabsContent>
           <TabsContent value="gr" className="mt-0"><DataTable columns={grCols} data={data.grs.filter((g) => matches(q, g.no, L.supName(g.supplierId)))} initialSort={[{ id: "date", desc: true }]} /></TabsContent>
           <TabsContent value="ap" className="mt-0"><DataTable columns={siCols} data={data.supplierInvoices.filter((s) => matches(q, s.no, L.supName(s.supplierId)))} initialSort={[{ id: "dueDate", desc: true }]} /></TabsContent>
           <TabsContent value="sup" className="mt-0"><DataTable columns={supCols} data={data.suppliers.filter((s) => matches(q, s.name, s.code, ...s.brands))} /></TabsContent>

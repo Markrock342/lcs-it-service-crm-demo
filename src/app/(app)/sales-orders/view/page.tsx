@@ -16,6 +16,7 @@ import { Select } from "@/components/ui/select";
 import { Checkbox, EmptyState } from "@/components/ui/misc";
 import { EntityLink, companyHref } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
+import { FormStatus } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { PrintDoc } from "@/components/erp/print-doc";
@@ -67,6 +68,7 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Sales Orders", href: "/sales-orders/" }, { label: so.no }]} />
+      <FormStatus type="SO" id={so.id} />
       <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -326,8 +328,11 @@ function InvoiceDialog({ open, onClose, so }: { open: boolean; onClose: () => vo
   const [qty, setQty] = React.useState<Record<string, string>>({});
   const [wht, setWht] = React.useState("0");
   const [due, setDue] = React.useState("30");
+  const [deps, setDeps] = React.useState<string[]>([]);
+  const openDeps = (data.acct?.deposits ?? []).filter((x) => x.customerId === so.customerId && x.total - x.applied > 0.01);
   React.useEffect(() => {
     if (!open) return;
+    setDeps([]);
     const q: Record<string, string> = {};
     so.lines.forEach((l) => (q[l.id] = String(invoiceableQty(data, so, l.id))));
     setQty(q);
@@ -336,7 +341,7 @@ function InvoiceDialog({ open, onClose, so }: { open: boolean; onClose: () => vo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const submit = () => {
-    const r = exec((d, c) => erp.createInvoice(d, so.id, { lines: so.lines.map((l) => ({ soLineId: l.id, qty: Number(qty[l.id]) || 0 })), dueDays: Number(due) || 30, whtPct: Number(wht) || 0 }, c));
+    const r = exec((d, c) => erp.createInvoice(d, so.id, { lines: so.lines.map((l) => ({ soLineId: l.id, qty: Number(qty[l.id]) || 0 })), dueDays: Number(due) || 30, whtPct: Number(wht) || 0, depositIds: deps.length ? deps : undefined }, c));
     if (r.ok) {
       onClose();
       router.push(docHref.INV(r.value));
@@ -373,6 +378,17 @@ function InvoiceDialog({ open, onClose, so }: { open: boolean; onClose: () => vo
             <Select value={wht} onChange={setWht} options={["0", "1", "3", "5"].map((x) => ({ value: x, label: `${x}%` }))} />
           </Field>
         </div>
+        {openDeps.length > 0 && (
+          <div className="mt-3 rounded-[4px] border border-hairline p-2.5" data-testid="deposit-apply">
+            <div className="mb-1 text-[12.5px] font-medium text-ink">หักเงินมัดจำที่รับไว้</div>
+            {openDeps.map((x) => (
+              <label key={x.id} className="flex cursor-pointer items-center gap-2 py-0.5 text-[12.5px]">
+                <input type="checkbox" checked={deps.includes(x.id)} onChange={(e) => setDeps(e.target.checked ? [...deps, x.id] : deps.filter((y) => y !== x.id))} data-deposit={x.no} />
+                <span className="docno">{x.no}</span> · {fmtDate(x.date)} · คงเหลือหักได้ {fmtTHB(x.total - x.applied)}
+              </label>
+            ))}
+          </div>
+        )}
         <p className="mt-2 text-[11px] text-slate-500">เอกสาร Demo — รูปแบบใบกำกับภาษีจริงต้องตรวจสอบกับผู้ทำบัญชีและตัวอย่างเอกสารของบริษัท</p>
       </DialogContent>
     </Dialog>

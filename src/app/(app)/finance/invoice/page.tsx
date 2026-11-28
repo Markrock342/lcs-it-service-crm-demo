@@ -4,6 +4,7 @@ import * as React from "react";
 import { FileMinus2, FilePlus2, Printer, Wallet } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
 import * as erp from "@/services/erp-service";
+import * as acct from "@/services/acct-service";
 import { docTotals } from "@/services/erp-domain";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/misc";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
+import { FormStatus } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { PrintDoc } from "@/components/erp/print-doc";
@@ -37,6 +39,7 @@ function Inner() {
   const L = useLookup();
   const { access } = useAuth();
   const [dlg, setDlg] = React.useState<null | "rc" | "CN" | "DBN">(null);
+  const [xml, setXml] = React.useState(false);
   const [doc, setDoc] = React.useState<"INV" | "RC" | "BN">("INV");
   const inv = data.invoices.find((x) => x.id === id);
   if (!id) return null;
@@ -52,6 +55,7 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Finance", href: "/finance/" }, { label: inv.no }]} />
+      <FormStatus type="INV" id={inv.id} />
       <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex items-center gap-2">
@@ -62,6 +66,8 @@ function Inner() {
         </div>
         <div className="flex flex-wrap gap-2">
           {canFin && out > 0.01 && <Button size="sm" variant="success" onClick={() => setDlg("rc")}><Wallet /> รับชำระเงิน</Button>}
+          {canFin && inv.etax?.status !== "SENT" && <Button size="sm" variant="outline" onClick={() => exec((d, c) => acct.sendETax(d, inv.id, c))} data-testid="etax-send">ส่ง e-Tax (จำลอง)</Button>}
+          <Button size="sm" variant="ghost" onClick={() => setXml(true)}>XML e-Tax</Button>
           {canFin && <Button size="sm" variant="outline" onClick={() => setDlg("CN")}><FileMinus2 /> ใบลดหนี้</Button>}
           {canFin && <Button size="sm" variant="outline" onClick={() => setDlg("DBN")}><FilePlus2 /> ใบเพิ่มหนี้</Button>}
           <Select size="sm" className="w-48" value={doc} onChange={(v) => setDoc(v as "INV" | "RC" | "BN")} options={[{ value: "INV", label: "ใบแจ้งหนี้/ใบกำกับภาษี" }, { value: "BN", label: "ใบวางบิล (Billing Note)" }, ...(rcs.length ? [{ value: "RC", label: "ใบเสร็จรับเงิน (ล่าสุด)" }] : [])]} />
@@ -130,17 +136,45 @@ function Inner() {
           <AuditTrail docIds={[inv.id, ...rcs.map((r) => r.id), ...notes.map((n) => n.id)]} />
         </div>
       </div>
+      <Dialog open={xml} onOpenChange={setXml}>
+        <DialogContent size="lg" title={`e-Tax Invoice XML (จำลอง) — ${inv.no}`} description="ตัวอย่างโครงสร้างข้อมูลเพื่อแสดงแนวคิดเท่านั้น ไม่ใช่ไฟล์ที่ส่งกรมสรรพากรได้จริง การเชื่อมต่อจริงต้องผ่านผู้ให้บริการที่ได้รับอนุญาตและตรวจสอบกับผู้ทำบัญชี">
+          <div className="mb-2 text-[12.5px] text-slate-600">สถานะ: <b>{inv.etax?.status === "SENT" ? `ส่งแล้ว (${inv.etax.ref})` : "รอส่ง"}</b></div>
+          <pre className="max-h-[420px] overflow-auto rounded-[4px] border border-hairline bg-paper-2 p-3 text-[11.5px] leading-relaxed">{`<?xml version="1.0" encoding="UTF-8"?>
+<!-- DEMO ONLY — simulated e-Tax Invoice structure -->
+<TaxInvoice>
+  <DocumentNo>${inv.no}</DocumentNo>
+  <IssueDate>${inv.date}</IssueDate>
+  <Seller>
+    <Name>${data.settings.companyNameTh}</Name>
+    <TaxID>${data.settings.taxId}</TaxID>
+    <Branch>${data.acct.branches.find((b) => b.id === (inv.branchId ?? "HQ"))?.code}</Branch>
+  </Seller>
+  <Buyer>
+    <Name>${co?.name ?? ""}</Name>
+    <TaxID>${co?.taxId ?? ""}</TaxID>
+  </Buyer>
+${inv.lines.map((l) => `  <Line><Description>${l.description}</Description><Quantity>${l.qty}</Quantity><UnitPrice>${l.unitPrice}</UnitPrice></Line>`).join("\n")}
+  <TaxBasisAmount>${inv.subtotal}</TaxBasisAmount>
+  <VATRate>${inv.vatPct}</VATRate>
+  <VATAmount>${inv.vat}</VATAmount>
+  <GrandTotal>${inv.total}</GrandTotal>
+</TaxInvoice>`}</pre>
+        </DialogContent>
+      </Dialog>
       <ReceiptDialog open={dlg === "rc"} onClose={() => setDlg(null)} outstanding={out} onSubmit={(i) => exec((d, c) => erp.recordReceipt(d, inv.id, i, c)).ok && setDlg(null)} />
       <NoteDialog kind={dlg === "CN" || dlg === "DBN" ? dlg : null} onClose={() => setDlg(null)} onSubmit={(kind, amount, reason) => exec((d, c) => erp.createAdjNote(d, inv.id, { kind, amount, reason }, c)).ok && setDlg(null)} />
     </div>
   );
 }
 
-function ReceiptDialog({ open, onClose, outstanding, onSubmit }: { open: boolean; onClose: () => void; outstanding: number; onSubmit: (i: { amount: number; wht: number; method: string; ref?: string }) => void }) {
+function ReceiptDialog({ open, onClose, outstanding, onSubmit }: { open: boolean; onClose: () => void; outstanding: number; onSubmit: (i: { amount: number; wht: number; method: string; ref?: string; bankId?: string; cheque?: { chequeNo: string; bank: string; chequeDate: string } }) => void }) {
+  const banks = useData().acct.banks;
   const [amt, setAmt] = React.useState("");
   const [wht, setWht] = React.useState("0");
   const [method, setMethod] = React.useState("โอนเงิน");
   const [ref, setRef] = React.useState("");
+  const [bankId, setBankId] = React.useState(banks[0]?.id ?? "");
+  const [chq, setChq] = React.useState({ chequeNo: "", bank: "ธนาคารไทยพาณิชย์", chequeDate: new Date().toISOString().slice(0, 10) });
   React.useEffect(() => {
     if (open) {
       setAmt(String(Math.round(outstanding * 100) / 100));
@@ -150,12 +184,21 @@ function ReceiptDialog({ open, onClose, outstanding, onSubmit }: { open: boolean
   }, [open, outstanding]);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent title="รับชำระเงิน" description={`ยอดคงค้าง ${fmt(outstanding, 2)} บาท — รับบางส่วนได้`} footer={<><Button variant="outline" onClick={onClose}>ยกเลิก</Button><Button onClick={() => onSubmit({ amount: Number(amt) || 0, wht: Number(wht) || 0, method, ref })}>บันทึกรับชำระ</Button></>}>
+      <DialogContent title="รับชำระเงิน" description={`ยอดคงค้าง ${fmt(outstanding, 2)} บาท — รับบางส่วนได้`} footer={<><Button variant="outline" onClick={onClose}>ยกเลิก</Button><Button onClick={() => onSubmit({ amount: Number(amt) || 0, wht: Number(wht) || 0, method, ref, bankId: method === "เงินสด" ? undefined : bankId, cheque: method === "เช็ค" ? chq : undefined })}>บันทึกรับชำระ</Button></>}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="จำนวนเงินที่ได้รับ"><Input type="number" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="จำนวนเงินที่ได้รับ" /></Field>
           <Field label="ภาษีหัก ณ ที่จ่าย (บาท)"><Input type="number" value={wht} onChange={(e) => setWht(e.target.value)} /></Field>
           <Field label="วิธีชำระ"><Select value={method} onChange={setMethod} options={["โอนเงิน", "เช็ค", "เงินสด", "บัตรเครดิต"].map((x) => ({ value: x, label: x }))} /></Field>
           <Field label="เลขที่อ้างอิง"><Input value={ref} onChange={(e) => setRef(e.target.value)} /></Field>
+          {method !== "เงินสด" && <Field label={method === "เช็ค" ? "นำฝากเข้าบัญชี" : "เข้าบัญชีธนาคาร"} className="sm:col-span-2"><Select value={bankId} onChange={setBankId} options={banks.map((b) => ({ value: b.id, label: `${b.bank} · ${b.name} · ${b.accountNo}` }))} /></Field>}
+          {method === "เช็ค" && (
+            <>
+              <Field label="เลขที่เช็ค"><Input value={chq.chequeNo} onChange={(e) => setChq({ ...chq, chequeNo: e.target.value })} aria-label="เลขที่เช็ค" /></Field>
+              <Field label="ธนาคารผู้ออกเช็ค"><Input value={chq.bank} onChange={(e) => setChq({ ...chq, bank: e.target.value })} /></Field>
+              <Field label="วันที่หน้าเช็ค"><Input type="date" value={chq.chequeDate} onChange={(e) => setChq({ ...chq, chequeDate: e.target.value })} /></Field>
+              <p className="self-end text-[11.5px] text-slate-500">ระบบบันทึกเป็นเช็ครับในมือ — นำฝากและบันทึกเช็คผ่าน/เช็คคืนได้ที่เมนูเช็คและธนาคาร</p>
+            </>
+          )}
         </div>
       </DialogContent>
     </Dialog>

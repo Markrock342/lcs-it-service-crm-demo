@@ -25,6 +25,7 @@ export function DataTable<T>({
   initialSort,
   rowClassName,
   dense,
+  groupBy,
 }: {
   columns: ColumnDef<T, any>[];
   data: T[];
@@ -35,7 +36,10 @@ export function DataTable<T>({
   initialSort?: SortingState;
   rowClassName?: (row: T) => string | undefined;
   dense?: boolean;
+  /** Odoo-style grouping: rows grouped under collapsible headers with per-group subtotals (column meta.sum) */
+  groupBy?: { label: string; get: (row: T) => string };
 }) {
+  const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>({});
   const [sorting, setSorting] = React.useState<SortingState>(initialSort ?? []);
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize });
   const table = useReactTable({
@@ -60,8 +64,36 @@ export function DataTable<T>({
   const from = total === 0 ? 0 : pageIndex * ps + 1;
   const to = Math.min(total, (pageIndex + 1) * ps);
 
+  const mobile = useIsMobile();
+  const cols0 = table.getVisibleLeafColumns();
+
   return (
     <div className="min-w-0">
+      {mobile && !groupBy ? (
+        // Mobile: each record as a card (first column = title, the rest as label/value pairs)
+        <div className="divide-y divide-hairline" data-testid="mobile-cards">
+          {table.getRowModel().rows.map((row) => {
+            const cells = row.getVisibleCells();
+            return (
+              <div key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined} className={cn("px-3 py-2.5", onRowClick && "cursor-pointer active:bg-paper-2", rowClassName?.(row.original))} data-testid="mobile-card">
+                <div className="mb-1 text-[13.5px] font-medium text-ink">{flexRender(cells[0].column.columnDef.cell, cells[0].getContext())}</div>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[12.5px]">
+                  {cells.slice(1).map((cell, i) => {
+                    const h = cols0[i + 1]?.columnDef.header;
+                    return (
+                      <React.Fragment key={cell.id}>
+                        <dt className="text-slate-500">{typeof h === "string" ? h : ""}</dt>
+                        <dd className="min-w-0 text-right text-slate-700 [&_*]:!min-w-0">{flexRender(cell.column.columnDef.cell, cell.getContext())}</dd>
+                      </React.Fragment>
+                    );
+                  })}
+                </dl>
+              </div>
+            );
+          })}
+          {total === 0 && <EmptyState title={emptyTitle ?? "ไม่พบข้อมูลตามเงื่อนไข"} description={emptyDescription ?? "ลองเปลี่ยนคำค้นหาหรือตัวกรอง"} />}
+        </div>
+      ) : (
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <thead>
@@ -88,7 +120,58 @@ export function DataTable<T>({
             ))}
           </thead>
           <tbody>
-            {table.getRowModel().rows.map((row) => (
+            {groupBy &&
+              (() => {
+                const all = table.getSortedRowModel().rows;
+                const groups = new Map<string, typeof all>();
+                for (const r of all) {
+                  const k = groupBy.get(r.original) || "ไม่ระบุ";
+                  groups.set(k, [...(groups.get(k) ?? []), r]);
+                }
+                const cols = table.getVisibleLeafColumns();
+                return [...groups.entries()].map(([k, rows]) => {
+                  const open = openGroups[k] ?? false;
+                  return (
+                    <React.Fragment key={"g-" + k}>
+                      <tr className="cursor-pointer border-b border-hairline bg-paper-2/60 hover:bg-paper-2" onClick={() => setOpenGroups((o) => ({ ...o, [k]: !open }))} data-group={k}>
+                        {cols.map((c, ci) => {
+                          const meta = c.columnDef.meta as { align?: string; sum?: (r: T) => number; fmt?: (n: number) => string } | undefined;
+                          if (ci === 0)
+                            return (
+                              <td key={c.id} className="whitespace-nowrap px-3 py-2 text-[13px] font-semibold text-ink">
+                                <span className="mr-1 inline-block w-3 text-slate-500">{open ? "▾" : "▸"}</span>
+                                {k} <span className="font-normal text-slate-500">({rows.length})</span>
+                              </td>
+                            );
+                          if (meta?.sum) {
+                            const v = rows.reduce((a, r) => a + (meta.sum!(r.original) || 0), 0);
+                            return (
+                              <td key={c.id} className="whitespace-nowrap px-3 py-2 text-right text-[13px] font-semibold tabular-nums text-ink">
+                                {meta.fmt ? meta.fmt(v) : v.toLocaleString("en-US", { maximumFractionDigits: 2 })}
+                              </td>
+                            );
+                          }
+                          return <td key={c.id} />;
+                        })}
+                      </tr>
+                      {open &&
+                        rows.map((row) => (
+                          <tr key={row.id} onClick={onRowClick ? () => onRowClick(row.original) : undefined} className={cn("border-b border-hairline/60", onRowClick && "cursor-pointer hover:bg-blue-50/50", rowClassName?.(row.original))}>
+                            {row.getVisibleCells().map((cell) => {
+                              const meta = cell.column.columnDef.meta as { align?: "right" | "center"; className?: string } | undefined;
+                              return (
+                                <td key={cell.id} className={cn("px-3 align-middle text-slate-700", dense ? "py-1.5" : "py-2.5", meta?.align === "right" && "text-right tabular-nums", meta?.align === "center" && "text-center", meta?.className)}>
+                                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                    </React.Fragment>
+                  );
+                });
+              })()}
+            {!groupBy && table.getRowModel().rows.map((row) => (
               <tr
                 key={row.id}
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}
@@ -108,11 +191,18 @@ export function DataTable<T>({
         </table>
         {total === 0 && <EmptyState title={emptyTitle ?? "ไม่พบข้อมูลตามเงื่อนไข"} description={emptyDescription ?? "ลองเปลี่ยนคำค้นหาหรือตัวกรอง"} />}
       </div>
-      {total > 0 && (
+      )}
+      {total > 0 && groupBy && (
+        <div className="flex items-center justify-between border-t border-hairline/70 px-3 py-2 text-xs text-slate-500">
+          <span>จัดกลุ่มตาม {groupBy.label} · {total.toLocaleString()} รายการ</span>
+          <span>คลิกหัวกลุ่มเพื่อเปิด/ปิด</span>
+        </div>
+      )}
+      {total > 0 && !groupBy && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline/70 px-3 py-2 text-xs text-slate-500">
           <div className="flex items-center gap-2">
-            <span>
-              แสดง {from}–{to} จาก {total.toLocaleString()} รายการ
+            <span className="tabular-nums" data-testid="pager">
+              {from}-{to} / {total.toLocaleString()}
             </span>
             <select value={ps} onChange={(e) => table.setPageSize(Number(e.target.value))} className="h-7 cursor-pointer rounded border border-slate-200 bg-white px-1 text-xs" aria-label="จำนวนต่อหน้า">
               {[10, 20, 50, 100].map((n) => (
@@ -151,4 +241,16 @@ function PgBtn({ children, onClick, disabled, label }: { children: React.ReactNo
       {children}
     </button>
   );
+}
+
+function useIsMobile() {
+  const [m, setM] = React.useState(false);
+  React.useEffect(() => {
+    const q = window.matchMedia("(max-width: 767px)");
+    const on = () => setM(q.matches);
+    on();
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return m;
 }

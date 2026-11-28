@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/misc";
 import { QuoteBadge, EntityLink, companyHref, dealHref } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
 import { QuotationDialog } from "@/components/forms/erp-quote-form";
+import { FormStatus } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { PrintDoc } from "@/components/erp/print-doc";
@@ -58,6 +59,7 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Quotations", href: "/quotations/" }, { label: q.no }]} />
+      <FormStatus type="QT" id={q.id} />
       <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex flex-wrap items-center gap-2">

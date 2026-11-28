@@ -18,6 +18,7 @@ export type ModuleKey =
   | "reports"
   | "settings"
   | "integration"
+  | "accounting"
   | "users";
 export type Access = "none" | "view" | "edit";
 
@@ -39,6 +40,7 @@ export const MODULE_LABEL: Record<ModuleKey, string> = {
   reports: "Reports",
   settings: "Settings & Master Data",
   integration: "WINSpeed Integration",
+  accounting: "Accounting (GL / Tax / Cheque / Petty cash)",
   users: "Users & Roles",
 };
 
@@ -48,16 +50,16 @@ const E = "edit" as const;
 
 // prettier-ignore
 export const PERMISSIONS: Record<RoleKey, Record<ModuleKey, Access>> = {
-  CEO:           { dashboard: V, approvals: E, deals: V, customers: V, quotations: V, salesorders: V, procurement: V, inventory: V, projects: V, licenses: V, finance: V, contracts: V, tickets: V, activities: V, reports: V, settings: V, integration: V, users: N },
-  SALES_MANAGER: { dashboard: V, approvals: E, deals: E, customers: E, quotations: E, salesorders: E, procurement: V, inventory: V, projects: V, licenses: E, finance: V, contracts: E, tickets: V, activities: E, reports: V, settings: N, integration: N, users: N },
-  SALES:         { dashboard: V, approvals: V, deals: E, customers: E, quotations: E, salesorders: E, procurement: N, inventory: V, projects: V, licenses: V, finance: N, contracts: V, tickets: V, activities: E, reports: V, settings: N, integration: N, users: N },
-  PURCHASING:    { dashboard: V, approvals: V, deals: N, customers: V, quotations: N, salesorders: V, procurement: E, inventory: V, projects: N, licenses: N, finance: N, contracts: N, tickets: N, activities: E, reports: V, settings: N, integration: V, users: N },
-  WAREHOUSE:     { dashboard: V, approvals: V, deals: N, customers: V, quotations: N, salesorders: V, procurement: V, inventory: E, projects: V, licenses: N, finance: N, contracts: N, tickets: N, activities: E, reports: V, settings: N, integration: N, users: N },
-  PM:            { dashboard: V, approvals: V, deals: V, customers: V, quotations: N, salesorders: V, procurement: V, inventory: V, projects: E, licenses: V, finance: N, contracts: V, tickets: V, activities: E, reports: V, settings: N, integration: N, users: N },
-  TECHNICIAN:    { dashboard: V, approvals: N, deals: N, customers: V, quotations: N, salesorders: N, procurement: N, inventory: V, projects: E, licenses: N, finance: N, contracts: N, tickets: E, activities: E, reports: N, settings: N, integration: N, users: N },
-  ACCOUNTING:    { dashboard: V, approvals: V, deals: N, customers: V, quotations: V, salesorders: V, procurement: V, inventory: V, projects: V, licenses: V, finance: E, contracts: V, tickets: N, activities: E, reports: V, settings: V, integration: E, users: N },
-  SERVICE:       { dashboard: V, approvals: N, deals: N, customers: V, quotations: N, salesorders: V, procurement: N, inventory: V, projects: V, licenses: E, finance: N, contracts: E, tickets: E, activities: E, reports: V, settings: N, integration: N, users: N },
-  ADMIN:         { dashboard: V, approvals: E, deals: E, customers: E, quotations: E, salesorders: E, procurement: E, inventory: E, projects: E, licenses: E, finance: E, contracts: E, tickets: E, activities: E, reports: V, settings: E, integration: E, users: E },
+  CEO:           { dashboard: V, approvals: E, deals: V, customers: V, quotations: V, salesorders: V, procurement: V, inventory: V, projects: V, licenses: V, finance: V, contracts: V, tickets: V, activities: V, reports: V, settings: V, integration: V, accounting: V, users: N },
+  SALES_MANAGER: { dashboard: V, approvals: E, deals: E, customers: E, quotations: E, salesorders: E, procurement: V, inventory: V, projects: V, licenses: E, finance: V, contracts: E, tickets: V, activities: E, reports: V, settings: N, integration: N, accounting: N, users: N },
+  SALES:         { dashboard: V, approvals: V, deals: E, customers: E, quotations: E, salesorders: E, procurement: N, inventory: V, projects: V, licenses: V, finance: N, contracts: V, tickets: V, activities: E, reports: V, settings: N, integration: N, accounting: N, users: N },
+  PURCHASING:    { dashboard: V, approvals: V, deals: N, customers: V, quotations: N, salesorders: V, procurement: E, inventory: V, projects: N, licenses: N, finance: N, contracts: N, tickets: N, activities: E, reports: V, settings: N, integration: V, accounting: V, users: N },
+  WAREHOUSE:     { dashboard: V, approvals: V, deals: N, customers: V, quotations: N, salesorders: V, procurement: V, inventory: E, projects: V, licenses: N, finance: N, contracts: N, tickets: N, activities: E, reports: V, settings: N, integration: N, accounting: N, users: N },
+  PM:            { dashboard: V, approvals: V, deals: V, customers: V, quotations: N, salesorders: V, procurement: V, inventory: V, projects: E, licenses: V, finance: N, contracts: V, tickets: V, activities: E, reports: V, settings: N, integration: N, accounting: N, users: N },
+  TECHNICIAN:    { dashboard: V, approvals: N, deals: N, customers: V, quotations: N, salesorders: N, procurement: N, inventory: V, projects: E, licenses: N, finance: N, contracts: N, tickets: E, activities: E, reports: N, settings: N, integration: N, accounting: N, users: N },
+  ACCOUNTING:    { dashboard: V, approvals: V, deals: N, customers: V, quotations: V, salesorders: V, procurement: V, inventory: V, projects: V, licenses: V, finance: E, contracts: V, tickets: N, activities: E, reports: V, settings: V, integration: E, accounting: E, users: N },
+  SERVICE:       { dashboard: V, approvals: N, deals: N, customers: V, quotations: N, salesorders: V, procurement: N, inventory: V, projects: V, licenses: E, finance: N, contracts: E, tickets: E, activities: E, reports: V, settings: N, integration: N, accounting: N, users: N },
+  ADMIN:         { dashboard: V, approvals: E, deals: E, customers: E, quotations: E, salesorders: E, procurement: E, inventory: E, projects: E, licenses: E, finance: E, contracts: E, tickets: E, activities: E, reports: V, settings: E, integration: E, accounting: E, users: E },
 };
 
 /** Fine-grained capabilities (sensitive data & approvals) */

@@ -1,0 +1,190 @@
+// Application launcher definitions (app → menus), Odoo-style navigation.
+import {
+  ArrowLeftRight,
+  BadgeCheck,
+  BarChart3,
+  BookOpen,
+  Boxes,
+  FolderKanban,
+  Handshake,
+  Headset,
+  KeyRound,
+  Landmark,
+  LayoutDashboard,
+  Receipt,
+  Settings,
+  ShoppingCart,
+  Truck,
+} from "lucide-react";
+import type { ModuleKey } from "@/lib/permissions";
+
+export interface AppMenuItem {
+  label: string;
+  en: string;
+  href: string;
+  module: ModuleKey;
+}
+export interface AppSection {
+  label: string;
+  en: string;
+  items: AppMenuItem[];
+}
+export interface AppDef {
+  key: string;
+  name: string;
+  en: string;
+  icon: typeof LayoutDashboard;
+  /** path prefixes that belong to this app (first match wins) */
+  paths: string[];
+  sections: AppSection[];
+}
+
+const I = (label: string, en: string, href: string, module: ModuleKey): AppMenuItem => ({ label, en, href, module });
+
+export const APPS: AppDef[] = [
+  {
+    key: "dashboard",
+    name: "ภาพรวม",
+    en: "Overview",
+    icon: LayoutDashboard,
+    paths: ["/dashboard/"],
+    sections: [{ label: "ภาพรวม", en: "Overview", items: [I("ภาพรวมธุรกิจ", "Executive Dashboard", "/dashboard/", "dashboard"), I("รายการรออนุมัติ", "Approvals", "/approvals/", "approvals")] }],
+  },
+  {
+    key: "crm",
+    name: "CRM",
+    en: "CRM",
+    icon: Handshake,
+    paths: ["/deals/", "/customers/", "/activities/"],
+    sections: [
+      { label: "การขาย", en: "Sales", items: [I("โอกาสการขาย", "Leads & Opportunities", "/deals/", "deals"), I("ลูกค้าและผู้ติดต่อ", "Customers", "/customers/", "customers")] },
+      { label: "กิจกรรม", en: "Activities", items: [I("กิจกรรมและงาน", "Activities & Tasks", "/activities/", "activities")] },
+    ],
+  },
+  {
+    key: "sales",
+    name: "ขาย",
+    en: "Sales",
+    icon: ShoppingCart,
+    paths: ["/quotations/", "/sales-orders/", "/sales-docs/"],
+    sections: [
+      { label: "เอกสารขาย", en: "Orders", items: [I("ใบเสนอราคา", "Quotations", "/quotations/", "quotations"), I("ใบสั่งขาย / PO ลูกค้า", "Sales Orders", "/sales-orders/", "salesorders")] },
+      { label: "ขายและรับเงิน", en: "Sales documents", items: [I("ขายสด", "Cash Sale", "/sales-docs/?tab=cash", "finance"), I("รับเงินมัดจำ", "Deposits", "/sales-docs/?tab=deposit", "finance"), I("รับคืนสินค้า / ลดหนี้", "Sales Returns", "/sales-docs/?tab=return", "finance")] },
+    ],
+  },
+  {
+    key: "purchase",
+    name: "ซื้อ",
+    en: "Purchase",
+    icon: Truck,
+    paths: ["/procurement/", "/purchase-docs/"],
+    sections: [
+      { label: "จัดซื้อ", en: "Purchasing", items: [I("ใบขอซื้อ / ใบสั่งซื้อ / รับสินค้า", "Requisitions & POs", "/procurement/", "procurement")] },
+      { label: "เอกสารซื้อ", en: "Purchase documents", items: [I("ซื้อสด", "Cash Purchase", "/purchase-docs/?tab=cash", "procurement"), I("ส่งคืนสินค้า", "Purchase Returns", "/purchase-docs/?tab=return", "procurement")] },
+    ],
+  },
+  {
+    key: "inventory",
+    name: "คลังสินค้า",
+    en: "Inventory",
+    icon: Boxes,
+    paths: ["/inventory/"],
+    sections: [{ label: "คลังสินค้า", en: "Inventory", items: [I("สินค้าคงคลัง / Serial", "Stock & Serials", "/inventory/", "inventory"), I("บัตรสต๊อกและต้นทุน", "Stock Card & Costing", "/inventory/?tab=card", "inventory")] }],
+  },
+  {
+    key: "ar",
+    name: "ลูกหนี้",
+    en: "Receivables",
+    icon: Receipt,
+    paths: ["/finance/"],
+    sections: [{ label: "ลูกหนี้", en: "Receivables", items: [I("ใบแจ้งหนี้ / ใบกำกับภาษี", "Invoices", "/finance/", "finance"), I("ใบเสร็จรับเงิน", "Receipts", "/finance/?tab=rc", "finance"), I("อายุลูกหนี้", "AR Aging", "/finance/?tab=aging", "finance"), I("ใบลดหนี้ / เพิ่มหนี้", "Credit / Debit Notes", "/finance/?tab=notes", "finance")] }],
+  },
+  {
+    key: "ap",
+    name: "เจ้าหนี้",
+    en: "Payables",
+    icon: Receipt,
+    paths: ["/payables/"],
+    sections: [{ label: "เจ้าหนี้", en: "Payables", items: [I("รับวางบิล / เตรียมจ่าย / จ่ายชำระ", "Bills & Payments", "/payables/", "finance"), I("เจ้าหนี้คงค้าง", "AP Balance", "/finance/?tab=ap", "finance")] }],
+  },
+  {
+    key: "banking",
+    name: "เช็คและธนาคาร",
+    en: "Cheque & Bank",
+    icon: Landmark,
+    paths: ["/banking/", "/petty-cash/"],
+    sections: [{ label: "การเงิน", en: "Treasury", items: [I("เช็ครับ / เช็คจ่าย / บัญชีธนาคาร", "Cheques & Bank", "/banking/", "accounting"), I("เงินสดย่อย / เงินทดรองจ่าย", "Petty Cash & Advance", "/petty-cash/", "accounting")] }],
+  },
+  {
+    key: "accounting",
+    name: "บัญชี",
+    en: "Accounting",
+    icon: BookOpen,
+    paths: ["/accounting/", "/tax/", "/budget/"],
+    sections: [
+      { label: "บัญชีแยกประเภท", en: "Ledger", items: [I("สมุดรายวัน / แยกประเภท / งบการเงิน", "Journal & Statements", "/accounting/", "accounting"), I("ภาษีซื้อ-ขาย / หัก ณ ที่จ่าย", "VAT & WHT", "/tax/", "accounting")] },
+      { label: "ควบคุม", en: "Control", items: [I("งบประมาณ / โปรโมชั่น", "Budget & Campaigns", "/budget/", "accounting")] },
+    ],
+  },
+  {
+    key: "projects",
+    name: "โครงการ",
+    en: "Projects",
+    icon: FolderKanban,
+    paths: ["/projects/"],
+    sections: [{ label: "โครงการ", en: "Projects", items: [I("โครงการติดตั้ง", "Projects", "/projects/", "projects")] }],
+  },
+  {
+    key: "service",
+    name: "บริการ",
+    en: "Service",
+    icon: Headset,
+    paths: ["/tickets/", "/contracts/"],
+    sections: [{ label: "บริการหลังการขาย", en: "After-sales", items: [I("งานบริการ / ประกัน", "Service Tickets", "/tickets/", "tickets"), I("สัญญาบริการ / MA", "Service Contracts", "/contracts/", "contracts")] }],
+  },
+  {
+    key: "licenses",
+    name: "License",
+    en: "Licenses",
+    icon: KeyRound,
+    paths: ["/licenses/"],
+    sections: [{ label: "License", en: "Licenses", items: [I("License / Subscription", "Software Licenses", "/licenses/", "licenses")] }],
+  },
+  {
+    key: "approvals",
+    name: "อนุมัติ",
+    en: "Approvals",
+    icon: BadgeCheck,
+    paths: ["/approvals/"],
+    sections: [{ label: "อนุมัติ", en: "Approvals", items: [I("รายการรออนุมัติ", "Approval Center", "/approvals/", "approvals")] }],
+  },
+  {
+    key: "reports",
+    name: "รายงาน",
+    en: "Reports",
+    icon: BarChart3,
+    paths: ["/reports/"],
+    sections: [{ label: "รายงาน", en: "Reports", items: [I("รายงานทั้งหมด", "All Reports", "/reports/", "reports")] }],
+  },
+  {
+    key: "integration",
+    name: "WINSpeed Integration",
+    en: "WINSpeed Integration",
+    icon: ArrowLeftRight,
+    paths: ["/integration/"],
+    sections: [{ label: "เชื่อมต่อข้อมูล", en: "Data exchange", items: [I("นำเข้า / ส่งออกข้อมูล (Demo)", "Import / Export (Demo)", "/integration/", "integration")] }],
+  },
+  {
+    key: "settings",
+    name: "ตั้งค่า",
+    en: "Settings",
+    icon: Settings,
+    paths: ["/settings/", "/users/"],
+    sections: [{ label: "ตั้งค่า", en: "Configuration", items: [I("ข้อมูลหลัก / เทมเพลต", "Master Data & Templates", "/settings/", "settings"), I("ผู้ใช้และสิทธิ์", "Users & Roles", "/users/", "users")] }],
+  },
+];
+
+export function appForPath(path: string): AppDef | undefined {
+  const p = path.endsWith("/") ? path : path + "/";
+  return APPS.find((a) => a.paths.some((x) => p.startsWith(x)));
+}

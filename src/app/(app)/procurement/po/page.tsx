@@ -5,6 +5,7 @@ import { CheckCircle2, CreditCard, PackagePlus, Printer, ReceiptText, XCircle } 
 import { useCRM, useData } from "@/store/crm-store";
 import * as erp from "@/services/erp-service";
 import { poTotals } from "@/services/erp-domain";
+import { purchaseBudgetStatus } from "@/services/acct-domain";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -14,6 +15,7 @@ import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/misc";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
+import { FormStatus } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { PrintDoc } from "@/components/erp/print-doc";
@@ -57,6 +59,15 @@ function Inner() {
   return (
     <div>
       <Breadcrumb items={[{ label: "Procurement", href: "/procurement/?tab=po" }, { label: po.no }]} />
+      <FormStatus type="PO" id={po.id} />
+      {(() => {
+        const bs = purchaseBudgetStatus(data, po.department ?? "จัดซื้อ", Number(po.date.slice(0, 4)));
+        return bs && bs.used > bs.amount && po.status !== "CANCELLED" ? (
+          <div className="mb-3 rounded-[4px] border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900" data-testid="budget-warning">
+            งบจัดซื้อแผนก{po.department ?? "จัดซื้อ"} ปี {bs.year + 543} ใช้ไป {fmtTHB(bs.used)} จากงบ {fmtTHB(bs.amount)} ({bs.pct.toFixed(0)}%) — เกินงบประมาณ ต้องได้รับการอนุมัติ
+          </div>
+        ) : null;
+      })()}
       <div data-testid="doc-actionbar" className="sticky top-14 z-10 -mx-3 mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-hairline bg-paper/90 px-3 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 print:hidden">
         <div>
           <div className="flex items-center gap-2">
@@ -139,7 +150,7 @@ function Inner() {
       </div>
       <GRDialog open={dlg === "gr"} onClose={close} po={po} />
       <SIDialog open={dlg === "si"} onClose={close} onSubmit={(no, date) => exec((d, c) => erp.recordSupplierInvoice(d, po.id, { no, date }, c)).ok && close()} />
-      <PayDialog open={dlg === "pay"} onClose={close} outstanding={unpaid ? unpaid.total - unpaid.paid : 0} onSubmit={(amount, method) => unpaid && exec((d, c) => erp.paySupplier(d, unpaid.id, { amount, method }, c)).ok && close()} />
+      <PayDialog open={dlg === "pay"} onClose={close} outstanding={unpaid ? unpaid.total - unpaid.paid : 0} base={unpaid ? unpaid.subtotal * ((unpaid.total - unpaid.paid) / (unpaid.total || 1)) : 0} onSubmit={(i) => unpaid && exec((d, c) => erp.paySupplier(d, unpaid.id, i, c)).ok && close()} />
       <ReasonDialog open={dlg === "reject"} onClose={close} title="ไม่อนุมัติใบสั่งซื้อ" onSubmit={(r) => approval && exec((d, c) => erp.decideApproval(d, approval.id, false, r, c)).ok && close()} />
     </div>
   );

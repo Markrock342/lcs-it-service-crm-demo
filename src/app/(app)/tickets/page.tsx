@@ -7,8 +7,9 @@ import { useData } from "@/store/crm-store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/misc";
+import { GraphPivot, useControlPanel } from "@/components/ui/control-panel";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
-import { matches, SearchInput, Toolbar } from "@/components/ui/toolbar";
+import { Toolbar } from "@/components/ui/toolbar";
 import { Select } from "@/components/ui/select";
 import { KpiCard, PageHeader } from "@/components/shared/page";
 import { CardHeader } from "@/components/ui/card";
@@ -60,7 +61,7 @@ function TicketsInner() {
   const pk = usePeek();
   const sp = useSearchParams();
   const { access, user } = useAuth();
-  const [q, setQ] = React.useState("");
+  const [q] = React.useState("");
   const [status, setStatus] = React.useState("");
   const [prio, setPrio] = React.useState("");
   const [assignee, setAssignee] = React.useState("");
@@ -88,8 +89,30 @@ function TicketsInner() {
     if (assignee && t.assigneeId !== assignee) return false;
     if (mine && user && t.assigneeId !== user.id && t.status !== "NEW") return false;
     if (slaOnly && !["BREACHED", "AT_RISK"].includes(slaState(t))) return false;
-    return matches(q, t.no, t.subject, L.coName(t.companyId), t.category);
+    return true;
   });
+  const tkCp = useControlPanel<Ticket>({
+    id: "tickets",
+    rows,
+    search: (t) => [t.no, t.subject, L.coName(t.companyId), t.category],
+    searchPlaceholder: "ค้นหา Ticket หัวข้อ ลูกค้า",
+    filters: [
+      { key: "breach", label: "เกิน SLA", group: "sla", test: (t: Ticket) => slaState(t) === "BREACHED" },
+      { key: "risk", label: "ใกล้เกิน SLA", group: "sla", test: (t: Ticket) => slaState(t) === "AT_RISK" },
+      { key: "warranty", label: "เคลมประกัน", group: "w", test: (t: Ticket) => !!t.warrantyClaim },
+      { key: "rma", label: "มี RMA", group: "rma", test: (t: Ticket) => !!t.rma },
+    ],
+    groupBys: [
+      { key: "status", label: "สถานะ", get: (t) => TICKET_STATUS[t.status].label },
+      { key: "priority", label: "ความเร่งด่วน", get: (t) => t.priority },
+      { key: "assignee", label: "ผู้รับผิดชอบ", get: (t) => L.empName(t.assigneeId) },
+      { key: "customer", label: "ลูกค้า", get: (t) => L.coName(t.companyId) },
+      { key: "category", label: "หมวดปัญหา", get: (t) => t.category },
+    ],
+    measures: [{ key: "count", label: "จำนวน Ticket", get: () => 1 }],
+    views: ["list", "graph", "pivot"],
+  });
+  void q;
   const openT = data.tickets.filter(isOpenTicket);
   const perf = React.useMemo(() => serviceStats(data), [data]);
 
@@ -147,8 +170,8 @@ function TicketsInner() {
       </Card>
       <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="TICKET" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
       <Card>
+        {tkCp.panel}
         <Toolbar>
-          <SearchInput value={q} onChange={setQ} placeholder="ค้นหา Ticket หัวข้อ ลูกค้า" />
           <Select className="w-40" value={status} onChange={setStatus} allowEmpty emptyLabel="ทุกสถานะ" options={(Object.keys(TICKET_STATUS) as TicketStatus[]).map((s) => ({ value: s, label: TICKET_STATUS[s].label }))} />
           <Select className="w-36" value={prio} onChange={setPrio} allowEmpty emptyLabel="ทุกระดับ" options={(Object.keys(PRIORITY) as TicketPriority[]).map((s) => ({ value: s, label: PRIORITY[s].label }))} />
           <Select className="w-44" value={assignee} onChange={setAssignee} allowEmpty emptyLabel="ผู้รับผิดชอบทุกคน" options={data.employees.filter((e) => e.role === "SERVICE").map((e) => ({ value: e.id, label: e.name }))} />
@@ -163,11 +186,15 @@ function TicketsInner() {
               ล้างตัวกรอง SLA
             </Button>
           )}
-          <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCSV("tickets.csv", [["No", "Subject", "Customer", "Category", "Priority", "Status", "Assignee", "Created", "SLA due", "SLA"], ...rows.map((t) => [t.no, t.subject, L.coName(t.companyId), t.category, t.priority, TICKET_STATUS[t.status].label, L.empName(t.assigneeId), t.createdAt, t.slaDueAt, slaState(t)])])}>
+          <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCSV("tickets.csv", [["No", "Subject", "Customer", "Category", "Priority", "Status", "Assignee", "Created", "SLA due", "SLA"], ...tkCp.rows.map((t) => [t.no, t.subject, L.coName(t.companyId), t.category, t.priority, TICKET_STATUS[t.status].label, L.empName(t.assigneeId), t.createdAt, t.slaDueAt, slaState(t)])])}>
             Export CSV
           </Button>
         </Toolbar>
-        <DataTable columns={cols} data={rows} onRowClick={(t) => pk.open(t.id, ticketHref(t.id), router.push)} initialSort={[{ id: "slaDueAt", desc: false }]} rowClassName={(t) => pk.rowClass(t.id) ?? (slaState(t) === "BREACHED" ? "bg-red-50/40" : undefined)} />
+        {tkCp.view === "list" ? (
+          <DataTable columns={cols} data={tkCp.rows} groupBy={tkCp.groupBy} onRowClick={(t) => pk.open(t.id, ticketHref(t.id), router.push)} initialSort={[{ id: "slaDueAt", desc: false }]} rowClassName={(t) => pk.rowClass(t.id) ?? (slaState(t) === "BREACHED" ? "bg-red-50/40" : undefined)} />
+        ) : (
+          <GraphPivot rows={tkCp.rows} view={tkCp.view as "graph" | "pivot"} groupBy={tkCp.groupBy} groupBys={[{ key: "status", label: "สถานะ", get: (t: Ticket) => TICKET_STATUS[t.status].label }]} measures={[{ key: "count", label: "จำนวน Ticket", get: () => 1 }]} />
+        )}
       </Card>
       </SplitView>
       <TicketDialog open={open} onOpenChange={setOpen} onSaved={(id) => router.push(ticketHref(id))} />

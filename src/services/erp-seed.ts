@@ -30,6 +30,7 @@ import type {
   Deal,
 } from "@/lib/types";
 import { createCrmBase, DATA_VERSION } from "./mock-seed";
+import { seedAccounting } from "./acct-seed";
 import { docTotals } from "./erp-domain";
 
 export type ERPKeys =
@@ -55,7 +56,7 @@ export type ERPKeys =
   | "licenses"
   | "approvals"
   | "audit"
-  | "integration";
+  | "integration" | "acct";
 
 export { DATA_VERSION };
 
@@ -99,7 +100,7 @@ export const DEFAULT_SETTINGS: ERPSettings = {
   departments: ["บริหาร", "ฝ่ายขาย", "จัดซื้อ", "คลังสินค้า", "ฝ่ายโครงการ", "ฝ่ายบริการ", "บัญชีและการเงิน", "IT"],
   categories: ["Computer & Notebook", "Monitor & Peripheral", "Printer & Scanner", "Server & Storage", "Network", "Security / Firewall", "CCTV", "Software License", "Cloud Subscription", "Power & Accessory", "Service"],
   brands: ["HP", "Dell", "Lenovo", "Canon", "Cisco", "Microsoft", "Fortinet", "Hikvision", "ASUS", "Synology", "APC", "Logitech", "Kingston"],
-  numbering: { QT: "QT", SO: "SO", PR: "PR", PO: "PO", GR: "GR", DN: "DN", INV: "IV", RC: "RC", CN: "CN", DBN: "DB", PJ: "PJ", LIC: "LC", APPAY: "PV" },
+  numbering: { QT: "QT", SO: "SO", PR: "PR", PO: "PO", GR: "GR", DN: "DN", INV: "IV", RC: "RC", CN: "CN", DBN: "DB", PJ: "PJ", LIC: "LC", APPAY: "PV", DEP: "DP", SR: "SR", PRT: "PT", CHQ: "CQ", PC: "PC", ADV: "AV", JV: "JV", CADJ: "CA", WHT: "WT" },
   template: { accent: "#1d4ed8", showSignature: true, footerNote: "เอกสารนี้จัดทำจากระบบ Demo — รูปแบบจริงจะปรับตามตัวอย่างเอกสาร PO / Invoice ของบริษัท", showLogoText: true, customFields: ["โครงการ", "อ้างอิงลูกค้า"], showTaxId: true, showBank: true, showDiscountCol: true, showApproval: true, signatureLabels: [] },
 };
 
@@ -950,7 +951,7 @@ export function createSeedData(base = new Date()): CRMData {
     A: activities.length + 10,
   });
 
-  return {
+  const out: CRMData = {
     ...crm,
     version: DATA_VERSION,
     deals: dealsArr,
@@ -987,5 +988,8 @@ export function createSeedData(base = new Date()): CRMData {
         { id: "IL002", at: at(-3, 16), by: "E08", direction: "EXPORT", entity: "SALES", fileName: "amporn_sales_export.csv", total: 31, inserted: 31, updated: 0, skipped: 0, errors: [], status: "SUCCESS" },
       ],
     },
+    acct: undefined as unknown as CRMData["acct"],
   };
+  seedAccounting(out, { day, at, no, int });
+  return out;
 }

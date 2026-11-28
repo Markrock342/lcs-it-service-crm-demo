@@ -3,26 +3,20 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Grip,
+  Menu,
   Building2,
   ChevronDown,
   Command,
-  Handshake,
   Languages,
-  LayoutDashboard,
   LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
   RefreshCcw,
   Rows3,
   Rows4,
   Search,
-  Settings2,
   ShieldAlert,
   MessageSquare,
-  Truck,
   UserCog,
-  Wallet,
-  Wrench,
   X,
 } from "lucide-react";
 import { useLang, useT } from "@/lib/i18n";
@@ -39,34 +33,9 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown";
 import { Skeleton, TooltipProvider } from "@/components/ui/misc";
-import { NAV, moduleForPath } from "./nav";
-
-const GROUPS: { key: string; short: string; icon: typeof LayoutDashboard }[] = [
-  { key: "ภาพรวม", short: "ภาพรวม", icon: LayoutDashboard },
-  { key: "CRM & การขาย", short: "ขาย", icon: Handshake },
-  { key: "จัดซื้อและคลัง", short: "คลัง", icon: Truck },
-  { key: "โครงการและบริการ", short: "บริการ", icon: Wrench },
-  { key: "การเงิน", short: "การเงิน", icon: Wallet },
-  { key: "ระบบ", short: "ระบบ", icon: Settings2 },
-];
-const SHORT_EN: Record<string, string> = { ภาพรวม: "Home", ขาย: "Sales", คลัง: "Supply", บริการ: "Service", การเงิน: "Finance", ระบบ: "System" };
-
-function useSubnavPref() {
-  const [open, setOpen] = React.useState(true);
-  React.useEffect(() => {
-    try {
-      const v = localStorage.getItem("amporn-erp-subnav");
-      if (v === "0") setOpen(false);
-    } catch {}
-  }, []);
-  const set = (v: boolean) => {
-    setOpen(v);
-    try {
-      localStorage.setItem("amporn-erp-subnav", v ? "1" : "0");
-    } catch {}
-  };
-  return [open, set] as const;
-}
+import { moduleForPath } from "./nav";
+import { APPS, appForPath } from "./apps";
+import { useBranch } from "@/lib/branch";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -76,12 +45,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const resetDemo = useCRM((s) => s.resetDemo);
   const employees = useCRM((s) => s.data.employees);
   const pendingApprovals = useCRM((s) => s.data.approvals.filter((a) => a.status === "PENDING").length);
+  const branches = useCRM((s) => s.data.acct?.branches ?? []);
+  const { branch, setBranch } = useBranch();
   const { session, hydrated: sessHydrated, logout, login } = useSession();
   const [mobileGroup, setMobileGroup] = React.useState<string | null>(null);
   const [resetOpen, setResetOpen] = React.useState(false);
   const [cmdOpen, setCmdOpen] = React.useState(false);
   const [aiOpen, setAiOpen] = React.useState(false);
-  const [subnav, setSubnav] = useSubnavPref();
   const [, force] = React.useState(0);
   const { lang, setLang } = useLang();
   const { density, setDensity } = useDensity();
@@ -114,12 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const user = employees.find((e) => e.id === session.userId);
   const mod = moduleForPath(path);
   const allowed = !mod || canAccess(session.role, mod, "view");
-  const nav = NAV.filter((n) => canAccess(session.role, n.module, "view"));
-  const groups = GROUPS.filter((g) => nav.some((n) => n.group === g.key));
   const p = path.endsWith("/") ? path : path + "/";
-  const activeItem = nav.find((n) => p.startsWith(n.href));
-  const activeGroup = activeItem?.group ?? groups[0]?.key;
-  const groupItems = nav.filter((n) => n.group === activeGroup);
 
   const switchRole = (role: RoleKey) => {
     const emp = employees.find((e) => e.role === role);
@@ -128,219 +93,201 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push(HOME_BY_ROLE[role]);
   };
 
-  const itemLink = (n: (typeof NAV)[number], onDark = false) => {
-    const active = p.startsWith(n.href);
-    const Icon = n.icon;
-    const badge = n.module === "approvals" && pendingApprovals > 0 ? pendingApprovals : null;
-    return (
-      <Link
-        key={n.href}
-        href={n.href}
-        className={cn(
-          "group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px]",
-          onDark ? (active ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5 hover:text-white") : active ? "bg-white text-ink ring-1 ring-hairline" : "text-slate-600 hover:bg-white/70 hover:text-ink",
-        )}
-      >
-        {active && <span className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-blue-500" />}
-        <Icon className={cn("size-4 shrink-0", active ? "text-blue-600" : "text-slate-400 group-hover:text-slate-600", onDark && (active ? "text-teal-300" : "text-slate-400 group-hover:text-white"))} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium leading-tight">{lang === "th" ? n.th : n.label}</span>
-          {lang === "th" && <span className={cn("block truncate text-[10.5px] leading-tight", onDark ? "text-slate-500" : "text-slate-400")}>{n.label}</span>}
-        </span>
-        {badge && <span className="num rounded-full bg-blue-600 px-1.5 text-[10px] font-semibold text-white">{badge}</span>}
-      </Link>
-    );
+  const app = appForPath(path) ?? APPS[0];
+  const visibleApps = APPS.filter((a) => a.sections.some((sec) => sec.items.some((it) => canAccess(session.role, it.module, "view"))));
+  const sections = app.sections.map((sec) => ({ ...sec, items: sec.items.filter((it) => canAccess(session.role, it.module, "view")) })).filter((sec) => sec.items.length);
+  const L = (th: string, en: string) => (lang === "th" ? th : en);
+  const curHref = typeof window !== "undefined" ? window.location.pathname + window.location.search : path;
+  const isActive = (href: string) => {
+    const [hp, hq] = href.split("?");
+    if (!p.startsWith(hp)) return false;
+    if (hq) return curHref.includes(hq);
+    return !app.sections.some((sec) => sec.items.some((it) => it.href !== href && it.href.startsWith(hp) && it.href.includes("?") && curHref.includes(it.href.split("?")[1])));
   };
 
   return (
     <TooltipProvider>
-      <div className="flex min-h-screen">
-        {/* ---------- Desktop: icon rail + contextual sub-navigation ---------- */}
-        <aside className="fixed inset-y-0 left-0 z-30 hidden md:flex print:hidden">
-          <div className="flex w-16 flex-col items-center bg-navy-900 py-3">
-            <Link href={HOME_BY_ROLE[session.role]} className="mb-4 flex size-10 items-center justify-center rounded-[4px] bg-white text-[11px] font-bold text-navy-900" title="AMPORN ERP & CRM">
-              AIS
-            </Link>
-            <nav className="flex flex-1 flex-col items-center gap-1">
-              {groups.map((g) => {
-                const Icon = g.icon;
-                const active = g.key === activeGroup;
-                const first = nav.find((n) => n.group === g.key)!;
-                return (
-                  <Link
-                    key={g.key}
-                    href={first.href}
-                    onClick={() => !subnav && setSubnav(true)}
-                    className={cn("relative flex w-14 flex-col items-center gap-0.5 rounded-md py-2 text-[10px] font-medium", active ? "bg-white/10 text-white" : "text-slate-400 hover:bg-white/5 hover:text-white")}
-                    data-rail-group={g.key}
-                  >
-                    {active && <span className="absolute left-[-4px] top-2 bottom-2 w-[3px] rounded-r bg-teal-400" />}
-                    <Icon className={cn("size-[18px]", active && "text-teal-300")} />
-                    <span className="leading-none">{lang === "th" ? g.short : SHORT_EN[g.short]}</span>
-                    <span className="sr-only">{t(g.key)}</span>
+      <div className="flex min-h-screen flex-col">
+        {/* ---------- Top navigation bar (app switcher + app menus) ---------- */}
+        <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-navy-950 bg-navy-900 px-2 text-slate-200 sm:px-3 print:hidden">
+          <Link href="/apps/" className="flex size-9 shrink-0 items-center justify-center rounded-[4px] hover:bg-white/10" title={L("แอปทั้งหมด", "All apps")} data-testid="apps-button" aria-label={L("แอปทั้งหมด", "All apps")}>
+            <Grip className="size-[18px]" />
+          </Link>
+          <button className="flex size-9 items-center justify-center rounded-[4px] hover:bg-white/10 md:hidden" onClick={() => setMobileGroup(mobileGroup ? null : "menu")} aria-label="เมนู" data-testid="mobile-menu">
+            <Menu className="size-[18px]" />
+          </button>
+          <Link href={sections[0]?.items[0]?.href ?? "/apps/"} className="mr-2 truncate px-1.5 text-[14.5px] font-semibold text-white" data-testid="app-title">
+            {L(app.name, app.en)}
+          </Link>
+          <nav className="hidden min-w-0 items-center gap-0.5 md:flex" data-testid="app-nav" aria-label={L("เมนูแอป", "App menu")}>
+            {sections.map((sec) =>
+              sec.items.length === 1 && sections.length > 1 ? (
+                <Link key={sec.label} href={sec.items[0].href} className={cn("rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-white/10", isActive(sec.items[0].href) && "bg-white/15 text-white")}>
+                  {L(sec.items[0].label, sec.items[0].en)}
+                </Link>
+              ) : sections.length === 1 ? (
+                sec.items.map((it) => (
+                  <Link key={it.href} href={it.href} className={cn("rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-white/10", isActive(it.href) && "bg-white/15 text-white")}>
+                    {L(it.label, it.en)}
                   </Link>
-                );
-              })}
-            </nav>
-            <button
-              onClick={() => setSubnav(!subnav)}
-              className="mt-2 flex size-9 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-white/5 hover:text-white"
-              aria-label={subnav ? "ซ่อนเมนูย่อย" : "แสดงเมนูย่อย"}
-              title={subnav ? "ซ่อนเมนูย่อย" : "แสดงเมนูย่อย"}
-            >
-              {subnav ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
-            </button>
-          </div>
-          {subnav && (
-            <div className="flex w-[220px] flex-col border-r border-hairline bg-paper-2/70">
-              <div className="flex h-14 items-center border-b border-hairline px-4">
-                <div className="min-w-0 leading-tight">
-                  <div className="truncate text-[13px] font-semibold tracking-tight text-ink">AMPORN ERP &amp; CRM</div>
-                  <div className="truncate text-[10.5px] text-slate-500">Intelligent IT Business Platform</div>
-                </div>
-              </div>
-              <div className="flex-1 overflow-y-auto px-3 py-4">
-                <div className="eyebrow mb-2 px-1">{t(activeGroup)}</div>
-                <div className="space-y-0.5">{groupItems.map((n) => itemLink(n))}</div>
-              </div>
-              <div className="border-t border-hairline px-4 py-3 text-[10.5px] leading-relaxed text-slate-500">
-                <div className="font-medium text-slate-600">Powered by Limit Code Studio</div>
-                <div>Demo Prototype · ข้อมูลสมมติ</div>
-              </div>
-            </div>
-          )}
-        </aside>
-
-        <div className={cn("flex min-w-0 flex-1 flex-col pb-16 md:pb-0 print:pl-0", subnav ? "md:pl-[284px]" : "md:pl-16")}>
-          {/* ---------- Top bar ---------- */}
-          <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-hairline bg-paper px-3 sm:px-5 print:hidden">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-md bg-navy-900 text-[10px] font-bold text-white md:hidden">AIS</span>
-              <div className="hidden min-w-0 items-center gap-2 rounded-md border border-hairline bg-white px-2.5 py-1.5 lg:flex" title="Workspace">
-                <Building2 className="size-3.5 text-slate-400" />
-                <span className="truncate text-[12px] font-medium text-ink">Amporn Inter Systems</span>
-                <span className="text-[11px] text-slate-500">(Demo)</span>
-              </div>
-            </div>
+                ))
+              ) : (
+                <DropdownMenu key={sec.label}>
+                  <DropdownMenuTrigger asChild>
+                    <button className={cn("flex cursor-pointer items-center gap-1 rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-white/10", sec.items.some((it) => isActive(it.href)) && "bg-white/15 text-white")}>
+                      {L(sec.label, sec.en)} <ChevronDown className="size-3.5 opacity-70" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-64">
+                    {sec.items.map((it) => (
+                      <DropdownMenuItem key={it.href} onSelect={() => router.push(it.href)} className={isActive(it.href) ? "bg-blue-50" : ""}>
+                        <span className="flex-1">{L(it.label, it.en)}</span>
+                        {it.module === "approvals" && pendingApprovals > 0 && <span className="num rounded-full bg-blue-600 px-1.5 text-[10px] font-semibold text-white">{pendingApprovals}</span>}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ),
+            )}
+          </nav>
+          <div className="ml-auto flex items-center gap-0.5">
             <button
               onClick={() => setCmdOpen(true)}
-              className="group ml-1 flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-md border border-hairline bg-white px-3 text-left text-[13px] text-slate-400 hover:border-slate-300 md:max-w-md"
+              className="flex h-8 cursor-pointer items-center gap-2 rounded-[4px] px-2 text-[12.5px] text-slate-300 hover:bg-white/10 lg:w-64 lg:border lg:border-white/15 lg:bg-white/5"
               data-testid="command-trigger"
+              aria-label={t("ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}
             >
               <Search className="size-4 shrink-0" />
-              <span className="truncate">{t("ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}</span>
-              <span className="ml-auto hidden items-center gap-0.5 rounded border border-hairline bg-paper px-1.5 py-0.5 text-[10px] text-slate-500 sm:flex">
+              <span className="hidden truncate lg:inline">{t("ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}</span>
+              <span className="ml-auto hidden items-center gap-0.5 text-[10px] text-slate-400 lg:flex">
                 <Command className="size-3" />K
               </span>
             </button>
-            <div className="ml-auto flex items-center gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setAiOpen(true)} data-testid="ai-button">
-                <MessageSquare />
-                <span className="hidden lg:inline">{t("AI ผู้ช่วย")}</span>
-              </Button>
-              <Notifications />
-              <button
-                onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}
-                className="hidden size-9 cursor-pointer items-center justify-center rounded-md text-slate-500 hover:bg-paper-2 hover:text-ink sm:flex"
-                aria-label="ความหนาแน่นของตาราง"
-                title={density === "compact" ? "มุมมองตาราง: กระชับ (คลิกเพื่อเปลี่ยนเป็นปกติ)" : "มุมมองตาราง: ปกติ (คลิกเพื่อเปลี่ยนเป็นกระชับ)"}
-                data-testid="density-toggle"
-              >
-                {density === "compact" ? <Rows4 className="size-4" /> : <Rows3 className="size-4" />}
-              </button>
-              <Button variant="ghost" size="sm" onClick={() => setLang(lang === "th" ? "en" : "th")} aria-label={t("ภาษา")} data-testid="lang-toggle" className="px-2">
-                <Languages /> <span className="num text-[11px]">{lang === "th" ? "EN" : "TH"}</span>
-              </Button>
-              <span className="hidden items-center gap-1.5 px-1 text-[11px] text-slate-500 2xl:flex" title="ข้อมูลใช้ร่วมกันทุกแผนก (Shared Mock State)">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
-                {lastSync ? timeAgo(lastSync) : "Synced"}
-              </span>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="ml-1 flex cursor-pointer items-center gap-2 rounded-md py-1 pl-1 pr-1.5 hover:bg-paper-2" data-testid="user-menu">
-                    <div className="flex size-8 items-center justify-center rounded-full bg-navy-900 text-[11px] font-semibold text-white ring-2 ring-white">{user?.nickname.slice(0, 2)}</div>
-                    <div className="hidden text-left leading-tight xl:block">
-                      <div className="max-w-[140px] truncate text-[12px] font-semibold text-ink">{user?.name}</div>
-                      <div className="text-[10.5px] text-slate-500">{ROLE_LABEL[session.role]}</div>
-                    </div>
-                    <ChevronDown className="size-3.5 text-slate-400" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-64">
-                  <DropdownMenuLabel>{t("สลับบทบาท (Demo Role Simulation)")}</DropdownMenuLabel>
-                  {(Object.keys(ROLE_LABEL) as RoleKey[]).map((r) => (
-                    <DropdownMenuItem key={r} onSelect={() => switchRole(r)} className={r === session.role ? "bg-blue-50" : ""}>
-                      <UserCog />
-                      <span className="flex-1">{ROLE_LABEL[r]}</span>
-                      {r === session.role && <span className="text-[10px] font-semibold text-blue-700">{t("ใช้งานอยู่")}</span>}
-                    </DropdownMenuItem>
-                  ))}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => setResetOpen(true)}>
-                    <RefreshCcw />
-                    Reset Demo Data
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    destructive
-                    onSelect={() => {
-                      logout();
-                      router.replace("/login");
-                    }}
-                  >
-                    <LogOut />
-                    {t("ออกจากระบบ")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </header>
-
-          <main className="min-w-0 flex-1 px-3 py-5 sm:px-6 lg:px-8 print:p-0">
-            {allowed ? (
-              children
-            ) : (
-              <div className="mx-auto mt-16 max-w-md rounded-md border border-hairline bg-white p-6 text-center">
-                <ShieldAlert className="mx-auto size-8 text-amber-500" />
-                <h2 className="mt-3 text-base font-semibold text-ink">{t("ไม่มีสิทธิ์เข้าถึงโมดูลนี้")}</h2>
-                <p className="mt-1 text-sm text-slate-500">บทบาท {ROLE_LABEL[session.role]} ไม่ได้รับสิทธิ์ให้เข้าถึงหน้านี้ แต่ละแผนกเห็นเฉพาะข้อมูลที่จำเป็นต่องาน</p>
-                <Button className="mt-4" onClick={() => router.push(HOME_BY_ROLE[session.role])}>
-                  {t("กลับหน้าหลัก")}
-                </Button>
-              </div>
-            )}
-          </main>
-        </div>
-
-        {/* ---------- Mobile: bottom tab bar + group sheet ---------- */}
-        <nav className="fixed inset-x-0 bottom-0 z-30 flex h-16 items-stretch border-t border-white/10 bg-navy-900 px-1 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden" aria-label="เมนูหลัก">
-          {groups.slice(0, 5).map((g) => {
-            const Icon = g.icon;
-            const active = g.key === activeGroup;
-            return (
-              <button key={g.key} onClick={() => setMobileGroup(mobileGroup === g.key ? null : g.key)} className={cn("flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-medium", active ? "text-white" : "text-slate-400")}>
-                <Icon className={cn("size-5", active && "text-teal-300")} />
-                {lang === "th" ? g.short : SHORT_EN[g.short]}
-              </button>
-            );
-          })}
-          {groups.length > 5 && (
-            <button onClick={() => setMobileGroup(mobileGroup === "__more" ? null : "__more")} className="flex flex-1 cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-medium text-slate-400">
-              <Settings2 className="size-5" />
-              {lang === "th" ? "เพิ่มเติม" : "More"}
+            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2 text-[12.5px] text-slate-300 hover:bg-white/10" title={t("AI ผู้ช่วย")}>
+              <MessageSquare className="size-4" />
+              <span className="hidden xl:inline">{t("AI ผู้ช่วย")}</span>
             </button>
+            <div className="[&_button]:text-slate-300 [&_button:hover]:bg-white/10">
+              <Notifications />
+            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2 text-[12px] text-slate-300 hover:bg-white/10 sm:flex" data-testid="branch-switcher" title={L("สาขา", "Branch")}>
+                  <Building2 className="size-4" />
+                  <span className="hidden max-w-[150px] truncate lg:inline">{branch ? branches.find((b) => b.id === branch)?.name : L("ทุกสาขา (รวม)", "All branches")}</span>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-60">
+                <DropdownMenuLabel>Amporn Inter Systems (Demo)</DropdownMenuLabel>
+                <DropdownMenuItem onSelect={() => setBranch("")} className={!branch ? "bg-blue-50" : ""}>
+                  {L("ทุกสาขา (รายงานรวม)", "All branches (combined)")}
+                </DropdownMenuItem>
+                {branches.map((b) => (
+                  <DropdownMenuItem key={b.id} onSelect={() => setBranch(b.id)} className={branch === b.id ? "bg-blue-50" : ""} data-branch={b.id}>
+                    <span className="flex-1">{b.name}</span>
+                    <span className="num text-[11px] text-slate-500">{b.code}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <button
+              onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}
+              className="hidden size-8 cursor-pointer items-center justify-center rounded-[4px] text-slate-300 hover:bg-white/10 sm:flex"
+              aria-label="ความหนาแน่นของตาราง"
+              title={density === "compact" ? "มุมมองตาราง: กระชับ (คลิกเพื่อเปลี่ยนเป็นปกติ)" : "มุมมองตาราง: ปกติ (คลิกเพื่อเปลี่ยนเป็นกระชับ)"}
+              data-testid="density-toggle"
+            >
+              {density === "compact" ? <Rows4 className="size-4" /> : <Rows3 className="size-4" />}
+            </button>
+            <button onClick={() => setLang(lang === "th" ? "en" : "th")} aria-label={t("ภาษา")} data-testid="lang-toggle" className="flex h-8 cursor-pointer items-center gap-1 rounded-[4px] px-2 text-slate-300 hover:bg-white/10">
+              <Languages className="size-4" /> <span className="num text-[11px]">{lang === "th" ? "EN" : "TH"}</span>
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="ml-1 flex cursor-pointer items-center gap-2 rounded-[4px] py-1 pl-1 pr-1.5 hover:bg-white/10" data-testid="user-menu">
+                  <div className="flex size-7 items-center justify-center rounded-full bg-white text-[11px] font-semibold text-navy-900">{user?.nickname.slice(0, 2)}</div>
+                  <div className="hidden text-left leading-tight xl:block">
+                    <div className="max-w-[140px] truncate text-[12px] font-medium text-white">{user?.name}</div>
+                    <div className="text-[10.5px] text-slate-400">{ROLE_LABEL[session.role]}</div>
+                  </div>
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-64">
+                <DropdownMenuLabel>{t("สลับบทบาท (Demo Role Simulation)")}</DropdownMenuLabel>
+                {(Object.keys(ROLE_LABEL) as RoleKey[]).map((r) => (
+                  <DropdownMenuItem key={r} onSelect={() => switchRole(r)} className={r === session.role ? "bg-blue-50" : ""}>
+                    <UserCog />
+                    <span className="flex-1">{ROLE_LABEL[r]}</span>
+                    {r === session.role && <span className="text-[10px] font-semibold text-blue-700">{t("ใช้งานอยู่")}</span>}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setResetOpen(true)}>
+                  <RefreshCcw />
+                  Reset Demo Data
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  destructive
+                  onSelect={() => {
+                    logout();
+                    router.replace("/login");
+                  }}
+                >
+                  <LogOut />
+                  {t("ออกจากระบบ")}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </header>
+
+        <main className="min-w-0 flex-1 px-3 py-4 sm:px-5 lg:px-6 print:p-0">
+          {allowed ? (
+            children
+          ) : (
+            <div className="mx-auto mt-16 max-w-md rounded-md border border-hairline bg-white p-6 text-center">
+              <ShieldAlert className="mx-auto size-8 text-amber-500" />
+              <h2 className="mt-3 text-base font-semibold text-ink">{t("ไม่มีสิทธิ์เข้าถึงโมดูลนี้")}</h2>
+              <p className="mt-1 text-sm text-slate-500">บทบาท {ROLE_LABEL[session.role]} ไม่ได้รับสิทธิ์ให้เข้าถึงหน้านี้ แต่ละแผนกเห็นเฉพาะข้อมูลที่จำเป็นต่องาน</p>
+              <Button className="mt-4" onClick={() => router.push(HOME_BY_ROLE[session.role])}>
+                {t("กลับหน้าหลัก")}
+              </Button>
+            </div>
           )}
-        </nav>
+        </main>
+        <footer className="border-t border-hairline px-5 py-2 text-[11px] text-slate-500 print:hidden">Powered by Limit Code Studio · Demo Prototype · ข้อมูลสมมติ{lastSync ? ` · ซิงก์ ${timeAgo(lastSync)}` : ""}</footer>
+
+        {/* ---------- Mobile: app menu sheet ---------- */}
         {mobileGroup && (
           <div className="fixed inset-0 z-40 md:hidden">
             <div className="absolute inset-0 bg-navy-950/50" onClick={() => setMobileGroup(null)} />
-            <div className="lcs-in absolute inset-x-0 bottom-16 max-h-[70vh] overflow-y-auto rounded-t-2xl bg-navy-900 p-3 shadow-2xl">
+            <div className="lcs-in absolute inset-x-0 top-12 max-h-[80vh] overflow-y-auto border-b border-hairline bg-white p-3 shadow-lg" data-testid="mobile-app-menu">
               <div className="mb-2 flex items-center justify-between px-1">
-                <div className="eyebrow !text-slate-400">{mobileGroup === "__more" ? "เมนูเพิ่มเติม" : t(mobileGroup)}</div>
-                <button onClick={() => setMobileGroup(null)} className="cursor-pointer rounded p-1 text-slate-400" aria-label="ปิดเมนู">
+                <div className="text-[13px] font-semibold text-ink">{L(app.name, app.en)}</div>
+                <button onClick={() => setMobileGroup(null)} className="cursor-pointer rounded p-1 text-slate-500" aria-label="ปิดเมนู">
                   <X className="size-4" />
                 </button>
               </div>
-              <div className="space-y-0.5">{nav.filter((n) => (mobileGroup === "__more" ? groups.slice(5).some((g) => g.key === n.group) : n.group === mobileGroup)).map((n) => itemLink(n, true))}</div>
+              {sections.map((sec) => (
+                <div key={sec.label} className="mb-2">
+                  <div className="px-2 pb-1 text-[11.5px] font-medium text-slate-500">{L(sec.label, sec.en)}</div>
+                  {sec.items.map((it) => (
+                    <Link key={it.href} href={it.href} onClick={() => setMobileGroup(null)} className={cn("block rounded-[4px] px-2 py-2 text-[13.5px]", isActive(it.href) ? "bg-blue-50 text-ink" : "text-slate-700")}>
+                      {L(it.label, it.en)}
+                    </Link>
+                  ))}
+                </div>
+              ))}
+              <div className="mt-2 border-t border-hairline pt-2">
+                <div className="px-2 pb-1 text-[11.5px] font-medium text-slate-500">{L("แอปทั้งหมด", "All apps")}</div>
+                <div className="grid grid-cols-3 gap-1">
+                  {visibleApps.map((a) => (
+                    <Link key={a.key} href={a.sections.flatMap((s) => s.items).find((it) => canAccess(session.role, it.module, "view"))!.href} onClick={() => setMobileGroup(null)} className="rounded-[4px] px-2 py-2 text-[12.5px] text-slate-700 hover:bg-paper-2">
+                      {L(a.name, a.en)}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -362,9 +309,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 function ShellSkeleton() {
   return (
-    <div className="flex min-h-screen bg-paper">
-      <div className="hidden w-16 bg-navy-900 md:block" />
-      <div className="hidden w-[220px] border-r border-hairline bg-paper-2/70 md:block" />
+    <div className="flex min-h-screen flex-col bg-paper">
+      <div className="h-12 bg-navy-900" />
       <div className="flex-1 p-8">
         <Skeleton className="h-3 w-32" />
         <Skeleton className="mt-3 h-7 w-72" />

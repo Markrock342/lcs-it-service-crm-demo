@@ -6,9 +6,10 @@ import { useData } from "@/store/crm-store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { GraphPivot, useControlPanel } from "@/components/ui/control-panel";
+import { useBranch } from "@/lib/branch";
 import { DataTable, type ColumnDef } from "@/components/ui/data-table";
-import { DateRange, matches, SearchInput, Toolbar } from "@/components/ui/toolbar";
-import { Select } from "@/components/ui/select";
+import { matches } from "@/components/ui/toolbar";
 import { KpiCard, PageHeader, DemoNote } from "@/components/shared/page";
 import { EntityLink, companyHref } from "@/components/shared/status";
 import { useLookup } from "@/components/shared/hooks";
@@ -34,17 +35,43 @@ function Inner() {
   const pk = usePeek();
   const sp = useSearchParams();
   const [tab, setTab] = React.useState(sp.get("tab") ?? "so");
-  const [q, setQ] = React.useState("");
-  const [status, setStatus] = React.useState("");
-  const [range, setRange] = React.useState({ from: "", to: "" });
-  const rows = data.salesOrders.filter((s) => (!status || s.status === status) && (!range.from || s.date >= range.from) && (!range.to || s.date <= range.to) && matches(q, s.no, L.coName(s.customerId), data.customerPOs.find((c) => c.id === s.customerPoId)?.poNumber));
+  const branch = useBranch((s) => s.branch);
+  const brName = (id?: string) => data.acct.branches.find((b) => b.id === (id ?? "HQ"))?.name ?? "สำนักงานใหญ่";
+  const cp = useControlPanel<SalesOrder>({
+    id: "sales-orders",
+    rows: data.salesOrders.filter((s) => !branch || (s.branchId ?? "HQ") === branch),
+    search: (s) => [s.no, L.coName(s.customerId), data.customerPOs.find((c) => c.id === s.customerPoId)?.poNumber],
+    searchPlaceholder: "ค้นหา SO ลูกค้า เลข PO ลูกค้า",
+    filters: [
+      ...(Object.keys(SO_STATUS) as SOStatus[]).map((st) => ({ key: st, label: SO_STATUS[st].label, group: "status", test: (s: SalesOrder) => s.status === st })),
+      { key: "short", label: "มีสินค้าขาด", group: "short", test: (s: SalesOrder) => soLineShortage(data, s).length > 0 && !["CANCELLED", "CLOSED"].includes(s.status) },
+      { key: "cash", label: "ขายสด", group: "kind", test: (s: SalesOrder) => s.paymentTerm === "เงินสด" },
+    ],
+    groupBys: [
+      { key: "status", label: "สถานะ", get: (s) => SO_STATUS[s.status].label },
+      { key: "customer", label: "ลูกค้า", get: (s) => L.coName(s.customerId) },
+      { key: "sales", label: "พนักงานขาย", get: (s) => L.empName(s.salesId) },
+      { key: "branch", label: "สาขา", get: (s) => brName(s.branchId) },
+      { key: "month", label: "เดือน", get: (s) => s.date.slice(0, 7) },
+    ],
+    measures: [{ key: "total", label: "มูลค่า (รวม VAT)", money: true, get: (s) => soTotals(s).total }],
+    views: ["list", "graph", "pivot"],
+    actions: (
+      <Button variant="outline" size="sm" onClick={() => downloadCSV("sales-orders.csv", [["SO", "Customer", "Customer PO", "Date", "Total", "Status", "Branch"], ...cp.rows.map((s) => [s.no, L.coName(s.customerId), data.customerPOs.find((c) => c.id === s.customerPoId)?.poNumber, s.date, soTotals(s).total, SO_STATUS[s.status].label, brName(s.branchId)])])}>
+        Export CSV
+      </Button>
+    ),
+  });
+  const rows = cp.rows;
+  const q = cp.q;
+  const setStatus = (st: string) => cp.setActive([st]);
   const open = data.salesOrders.filter((s) => ["OPEN", "PARTIAL"].includes(s.status));
   const short = data.salesOrders.filter((s) => !["CANCELLED", "CLOSED"].includes(s.status) && soLineShortage(data, s).length > 0);
   const cols: ColumnDef<SalesOrder, any>[] = [
     { accessorKey: "no", header: "เลขที่ SO", cell: ({ row }) => <EntityLink href={docHref.SO(row.original.id)} className="whitespace-nowrap">{row.original.no}</EntityLink> },
     { id: "cust", header: "ลูกค้า", accessorFn: (s) => L.coName(s.customerId), cell: ({ row }) => <div className="min-w-[200px]"><EntityLink href={companyHref(row.original.customerId)}>{L.coName(row.original.customerId)}</EntityLink><div className="text-[11px] text-slate-500">PO ลูกค้า: {data.customerPOs.find((c) => c.id === row.original.customerPoId)?.poNumber ?? "-"}</div></div> },
     { accessorKey: "date", header: "วันที่", cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{fmtDate(getValue() as string)}</span> },
-    { id: "total", header: "มูลค่า (รวม VAT)", meta: { align: "right" }, accessorFn: (s) => soTotals(s).total, cell: ({ getValue }) => <span className="whitespace-nowrap">{fmtTHB(getValue() as number)}</span> },
+    { id: "total", header: "มูลค่า (รวม VAT)", meta: { align: "right", sum: (s: SalesOrder) => soTotals(s).total, fmt: fmtTHB }, accessorFn: (s) => soTotals(s).total, cell: ({ getValue }) => <span className="whitespace-nowrap">{fmtTHB(getValue() as number)}</span> },
     { id: "prog", header: "ส่งของ / แจ้งหนี้", accessorFn: (s) => s.lines.reduce((a, l) => a + l.deliveredQty, 0), cell: ({ row }) => { const s = row.original; const q2 = s.lines.reduce((a, l) => a + l.qty, 0); return <span className="whitespace-nowrap text-xs">ส่ง {s.lines.reduce((a, l) => a + l.deliveredQty, 0)}/{q2} · แจ้งหนี้ {s.lines.reduce((a, l) => a + l.invoicedQty, 0)}/{q2}</span>; } },
     { id: "short", header: "สินค้าขาด", accessorFn: (s) => soLineShortage(data, s).length, cell: ({ getValue, row }) => (getValue() as number) > 0 && !["CANCELLED", "CLOSED"].includes(row.original.status) ? <span className="text-xs font-semibold text-red-600">{getValue() as number} รายการ</span> : <span className="text-xs text-slate-400">-</span> },
     { id: "sales", header: "พนักงานขาย", accessorFn: (s) => L.empName(s.salesId), cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{getValue() as string}</span> },
@@ -76,15 +103,12 @@ function Inner() {
         <TabsContent value="so">
           <SplitView peek={pk.peek} pane={pk.peek && <DocPeek type="SO" id={pk.peek} onClose={() => pk.setPeek(null)} />}>
           <Card>
-            <Toolbar>
-              <SearchInput value={q} onChange={setQ} placeholder="ค้นหา SO ลูกค้า เลข PO ลูกค้า" />
-              <Select className="w-44" value={status} onChange={setStatus} allowEmpty emptyLabel="ทุกสถานะ" options={(Object.keys(SO_STATUS) as SOStatus[]).map((s) => ({ value: s, label: SO_STATUS[s].label }))} />
-              <DateRange from={range.from} to={range.to} onChange={(from, to) => setRange({ from, to })} />
-              <Button variant="outline" size="sm" className="ml-auto" onClick={() => downloadCSV("sales-orders.csv", [["SO", "Customer", "Customer PO", "Date", "Total", "Status"], ...rows.map((s) => [s.no, L.coName(s.customerId), data.customerPOs.find((c) => c.id === s.customerPoId)?.poNumber, s.date, soTotals(s).total, SO_STATUS[s.status].label])])}>
-                Export CSV
-              </Button>
-            </Toolbar>
-            <DataTable columns={cols} data={rows} onRowClick={(s) => pk.open(s.id, docHref.SO(s.id), router.push)} rowClassName={(s) => pk.rowClass(s.id)} initialSort={[{ id: "date", desc: true }]} />
+            {cp.panel}
+            {cp.view === "list" ? (
+              <DataTable columns={cols} data={rows} groupBy={cp.groupBy} onRowClick={(s) => pk.open(s.id, docHref.SO(s.id), router.push)} rowClassName={(s) => pk.rowClass(s.id)} initialSort={[{ id: "date", desc: true }]} />
+            ) : (
+              <GraphPivot rows={rows} view={cp.view as "graph" | "pivot"} groupBy={cp.groupBy} groupBys={[{ key: "status", label: "สถานะ", get: (s: SalesOrder) => SO_STATUS[s.status].label }]} measures={[{ key: "total", label: "มูลค่า (รวม VAT)", money: true, get: (s: SalesOrder) => soTotals(s).total }]} />
+            )}
           </Card>
           </SplitView>
         </TabsContent>
