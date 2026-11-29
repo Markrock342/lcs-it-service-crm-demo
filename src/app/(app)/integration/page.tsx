@@ -98,7 +98,7 @@ export default function IntegrationPage() {
     if (kind === "FINANCE") rows = [["Type", "DocNo", "Date", "PartyCode", "Amount", "WHT", "Method", "RefDoc"], ...data.receipts.map((r) => ["RECEIPT", r.no, r.date, data.companies.find((c) => c.id === r.customerId)?.code, r.amount, r.wht, r.method, data.invoices.find((i) => i.id === r.invoiceId)?.no]), ...data.apPayments.map((p) => ["PAYMENT", p.no, p.date, data.suppliers.find((s) => s.id === p.supplierId)?.code, p.amount, 0, p.method, data.supplierInvoices.find((s) => s.id === p.supplierInvoiceId)?.no])];
     if (kind === "CUSTOMER") rows = [["CustCode", "CustName", "TaxID", "Branch", "Address", "Tel", "CreditLimit", "CreditDays"], ...data.companies.map((c) => [c.code, c.name, c.taxId, c.branch, c.billingAddress, c.phone, c.creditLimit, c.creditTermDays])];
     if (kind === "PRODUCT") rows = [["GoodCode", "GoodName", "Brand", "Category", "Unit", "Cost", "Price"], ...data.products.map((p) => [p.sku, p.name, p.brand, p.category, p.unit, p.cost, p.price])];
-    const name = `amporn_${kind.toLowerCase()}_${todayISO()}.${fmt}`;
+    const name = `${process.env.NEXT_PUBLIC_EDITION === "generic" ? "erp" : "amporn"}_${kind.toLowerCase()}_${todayISO()}.${fmt}`;
     if (fmt === "csv") downloadCSV(name, rows);
     else await downloadXLSX(name, rows, kind);
     exec((d, c) => erp.logExport(d, kind, name, rows.length - 1, c));

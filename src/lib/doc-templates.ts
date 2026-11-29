@@ -1,7 +1,6 @@
 // Document text templates — layout follows the client's sample documents
 // (Quotation form + Tax Invoice / Delivery Order form). Every text is editable in Settings.
 import type { ERPSettings } from "@/lib/types";
-import { GENERIC } from "@/lib/brand";
 
 export type DocKind = "QT" | "SO" | "PR" | "PO" | "INV" | "DN" | "RC" | "BN";
 export type DocLayout = "form" | "taxinvoice";
@@ -58,7 +57,7 @@ export const DEFAULT_DOC_TEXTS: Record<DocKind, DocText> = {
     titleTh: "ใบเสนอราคา",
     titleEn: "QUOTATION",
     intro: "We would like to quote you our best price for the following items :-",
-    slogan: GENERIC ? "THANK YOU FOR YOUR BUSINESS" : "THANKS FOR CALLING AMPORN",
+    slogan: process.env.NEXT_PUBLIC_EDITION === "generic" ? "THANK YOU FOR YOUR BUSINESS" : "THANKS FOR CALLING AMPORN",
     signatures: ["Approved By", "Sales", "Sales Manager"],
   },
   SO: {

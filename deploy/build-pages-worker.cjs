@@ -2,7 +2,8 @@
 // with all files embedded. Used because direct asset upload is unavailable
 // from the build environment. Deploy: upload deploy/_worker.js as the only file.
 const fs = require("fs"), path = require("path");
-const root = path.join(__dirname, "..", "out");
+// usage: node deploy/build-pages-worker.cjs [inputDir=out] [output=deploy/_worker.js]
+const root = path.resolve(process.argv[2] || path.join(__dirname, "..", "out"));
 const types = { html: "text/html; charset=utf-8", js: "application/javascript", css: "text/css", json: "application/json", svg: "image/svg+xml", png: "image/png", jpg: "image/jpeg", ico: "image/x-icon", woff2: "font/woff2", woff: "font/woff", txt: "text/plain; charset=utf-8", webmanifest: "application/manifest+json" };
 const text = new Set(["html", "js", "css", "json", "svg", "txt", "webmanifest"]);
 const files = {};
@@ -31,6 +32,6 @@ export default {
     return new Response(file[1] ? dec(file[2]) : file[2], { status: nf ? 404 : 200, headers: { "content-type": file[0], "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", "x-robots-tag": "noindex", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" } });
   },
 };`;
-const dest = path.join(__dirname, "_worker.js");
+const dest = path.resolve(process.argv[3] || path.join(__dirname, "_worker.js"));
 fs.writeFileSync(dest, out);
 console.log("wrote", dest, (out.length / 1e6).toFixed(2), "MB", Object.keys(files).length, "files");

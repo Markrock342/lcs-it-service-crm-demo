@@ -6,6 +6,7 @@ import { CATEGORY_KEYS, DEAL_SOURCES, LOST_REASONS, PRIORITY, SLA, STAGE } from 
 import type { ERPKeys } from "./erp-seed";
 import type { Activity, ActivityKind, CatalogItem, Company, Contact, Contract, CRMData, Deal, DealStage, Employee, Quotation, ServiceCategory, SlaLevel, Task, TaskType, Ticket, TicketPriority, TicketStatus } from "@/lib/types";
 import { quoteTotals } from "./domain";
+const MAIL_DOMAIN = process.env.NEXT_PUBLIC_EDITION === "generic" ? "sample-demo.example" : "amporn-demo.example";
 
 export const DATA_VERSION = 15;
 
@@ -22,19 +23,19 @@ function rng(seed: number) {
 const z = (n: number, l = 2) => String(n).padStart(l, "0");
 
 export const EMPLOYEES: Employee[] = [
-  { id: "E01", name: "สมบัติ ธนากรวงศ์", nickname: "บัติ", role: "CEO", position: "Managing Director", email: "md@amporn-demo.example", department: "บริหาร" },
-  { id: "E02", name: "ปิยะนุช แสงทอง", nickname: "นุช", role: "SALES_MANAGER", position: "Sales Manager", email: "piyanuch@amporn-demo.example", department: "ฝ่ายขาย" },
-  { id: "E03", name: "กิตติพัฒน์ บุญมา", nickname: "กิต", role: "SALES", position: "Sales Executive", email: "kittipat@amporn-demo.example", department: "ฝ่ายขาย" },
-  { id: "E04", name: "วรรณิษา จันทร์เพ็ญ", nickname: "วรรณ", role: "SALES", position: "Key Account Executive", email: "wannisa@amporn-demo.example", department: "ฝ่ายขาย" },
-  { id: "E05", name: "ศุภชัย ทองดี", nickname: "ชัย", role: "SERVICE", position: "Service Officer", email: "supachai@amporn-demo.example", department: "ฝ่ายบริการ" },
-  { id: "E06", name: "ณัฐวุฒิ ศรีอ่อน", nickname: "ณัฐ", role: "TECHNICIAN", position: "IT Technician", email: "nattawut@amporn-demo.example", department: "ฝ่ายบริการ" },
-  { id: "E07", name: "อรอนงค์ มีชัย", nickname: "อร", role: "TECHNICIAN", position: "Network Engineer", email: "onanong@amporn-demo.example", department: "ฝ่ายโครงการ" },
-  { id: "E08", name: "ภูริ สายสุวรรณ", nickname: "ภูริ", role: "ADMIN", position: "System Administrator", email: "admin@amporn-demo.example", department: "IT" },
-  { id: "E09", name: "ชลธิชา พรหมมา", nickname: "ชล", role: "PURCHASING", position: "Purchasing Officer", email: "purchasing@amporn-demo.example", department: "จัดซื้อ" },
-  { id: "E10", name: "สมพงษ์ ใจงาม", nickname: "พงษ์", role: "WAREHOUSE", position: "Warehouse Officer", email: "warehouse@amporn-demo.example", department: "คลังสินค้า" },
-  { id: "E11", name: "ธีรวัฒน์ เกียรติไพบูลย์", nickname: "ธีร์", role: "PM", position: "Project Manager", email: "pm@amporn-demo.example", department: "ฝ่ายโครงการ" },
-  { id: "E12", name: "มณีรัตน์ ศรีวงศ์", nickname: "มณี", role: "ACCOUNTING", position: "Accounting Officer", email: "accounting@amporn-demo.example", department: "บัญชีและการเงิน" },
-  { id: "E13", name: "วีรยุทธ แก้วมณี", nickname: "ยุทธ", role: "TECHNICIAN", position: "CCTV & Security Technician", email: "weerayut@amporn-demo.example", department: "ฝ่ายโครงการ" },
+  { id: "E01", name: "สมบัติ ธนากรวงศ์", nickname: "บัติ", role: "CEO", position: "Managing Director", email: `md@${MAIL_DOMAIN}`, department: "บริหาร" },
+  { id: "E02", name: "ปิยะนุช แสงทอง", nickname: "นุช", role: "SALES_MANAGER", position: "Sales Manager", email: `piyanuch@${MAIL_DOMAIN}`, department: "ฝ่ายขาย" },
+  { id: "E03", name: "กิตติพัฒน์ บุญมา", nickname: "กิต", role: "SALES", position: "Sales Executive", email: `kittipat@${MAIL_DOMAIN}`, department: "ฝ่ายขาย" },
+  { id: "E04", name: "วรรณิษา จันทร์เพ็ญ", nickname: "วรรณ", role: "SALES", position: "Key Account Executive", email: `wannisa@${MAIL_DOMAIN}`, department: "ฝ่ายขาย" },
+  { id: "E05", name: "ศุภชัย ทองดี", nickname: "ชัย", role: "SERVICE", position: "Service Officer", email: `supachai@${MAIL_DOMAIN}`, department: "ฝ่ายบริการ" },
+  { id: "E06", name: "ณัฐวุฒิ ศรีอ่อน", nickname: "ณัฐ", role: "TECHNICIAN", position: "IT Technician", email: `nattawut@${MAIL_DOMAIN}`, department: "ฝ่ายบริการ" },
+  { id: "E07", name: "อรอนงค์ มีชัย", nickname: "อร", role: "TECHNICIAN", position: "Network Engineer", email: `onanong@${MAIL_DOMAIN}`, department: "ฝ่ายโครงการ" },
+  { id: "E08", name: "ภูริ สายสุวรรณ", nickname: "ภูริ", role: "ADMIN", position: "System Administrator", email: `admin@${MAIL_DOMAIN}`, department: "IT" },
+  { id: "E09", name: "ชลธิชา พรหมมา", nickname: "ชล", role: "PURCHASING", position: "Purchasing Officer", email: `purchasing@${MAIL_DOMAIN}`, department: "จัดซื้อ" },
+  { id: "E10", name: "สมพงษ์ ใจงาม", nickname: "พงษ์", role: "WAREHOUSE", position: "Warehouse Officer", email: `warehouse@${MAIL_DOMAIN}`, department: "คลังสินค้า" },
+  { id: "E11", name: "ธีรวัฒน์ เกียรติไพบูลย์", nickname: "ธีร์", role: "PM", position: "Project Manager", email: `pm@${MAIL_DOMAIN}`, department: "ฝ่ายโครงการ" },
+  { id: "E12", name: "มณีรัตน์ ศรีวงศ์", nickname: "มณี", role: "ACCOUNTING", position: "Accounting Officer", email: `accounting@${MAIL_DOMAIN}`, department: "บัญชีและการเงิน" },
+  { id: "E13", name: "วีรยุทธ แก้วมณี", nickname: "ยุทธ", role: "TECHNICIAN", position: "CCTV & Security Technician", email: `weerayut@${MAIL_DOMAIN}`, department: "ฝ่ายโครงการ" },
 ];
 
 const INDUSTRY: Record<string, string> = {

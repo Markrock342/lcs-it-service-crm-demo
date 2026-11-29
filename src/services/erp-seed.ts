@@ -32,7 +32,7 @@ import type {
 import { createCrmBase, DATA_VERSION } from "./mock-seed";
 import { seedAccounting } from "./acct-seed";
 import { docTotals } from "./erp-domain";
-import { APP_NAME, GENERIC, HOUSE_BRAND } from "@/lib/brand";
+import { APP_NAME, HOUSE_BRAND } from "@/lib/brand";
 
 export type ERPKeys =
   | "settings"
@@ -81,7 +81,7 @@ export const SCENARIO = {
   qty: [20, 20, 16, 4, 1],
 };
 
-const COMPANY = GENERIC
+const COMPANY = process.env.NEXT_PUBLIC_EDITION === "generic"
   ? {
       companyNameTh: "บริษัท ตัวอย่าง ไอที โซลูชั่น จำกัด",
       companyNameEn: "SAMPLE IT SOLUTIONS Co.,Ltd.",
@@ -105,7 +105,7 @@ const COMPANY = GENERIC
 
 export const DEFAULT_SETTINGS: ERPSettings = {
   ...COMPANY,
-  bankInfo: GENERIC ? "ธนาคารตัวอย่าง เลขที่บัญชี 000-0-00000-0" : "รอข้อมูลจากลูกค้า (บัญชีรับชำระเงิน)",
+  bankInfo: process.env.NEXT_PUBLIC_EDITION === "generic" ? "ธนาคารตัวอย่าง เลขที่บัญชี 000-0-00000-0" : "รอข้อมูลจากลูกค้า (บัญชีรับชำระเงิน)",
   vatPct: 7,
   whtPct: 3,
   marginThresholdPct: 20,
@@ -255,7 +255,7 @@ const CATALOG: P[] = [
   ["SV-MA-NET-1Y", "สัญญา MA ระบบ Network และ CCTV (รายปี)", `${HOUSE_BRAND} Service`, "MA Network", "Service", "MAINT", 36000, "งาน", 0],
   ["SV-PJ-MGMT", "ค่าบริหารโครงการและออกแบบระบบ", `${HOUSE_BRAND} Service`, "Project Management", "Service", "PROJECT", 15000, "งาน", 0],
   ["SV-DATA-MIG", "บริการย้ายข้อมูลและระบบอีเมล", `${HOUSE_BRAND} Service`, "Data Migration", "Service", "PROJECT", 18000, "งาน", 0],
-  ["BD-PC-SET", "ชุดคอมพิวเตอร์สำนักงานพร้อมติดตั้ง (PC + จอ + UPS)", "AMPORN Bundle", "Office PC Set", "Computer & Notebook", "BUNDLE", 23500, "ชุด", 36],
+  ["BD-PC-SET", "ชุดคอมพิวเตอร์สำนักงานพร้อมติดตั้ง (PC + จอ + UPS)", `${HOUSE_BRAND} Bundle`, "Office PC Set", "Computer & Notebook", "BUNDLE", 23500, "ชุด", 36],
 ];
 
 // Variant generator to reach a realistic catalog size (~150 SKUs)
@@ -1003,7 +1003,7 @@ export function createSeedData(base = new Date()): CRMData {
       mappings: {},
       logs: [
         { id: "IL001", at: at(-6, 9), by: "E08", direction: "IMPORT", entity: "CUSTOMER", fileName: "winspeed_customers_sample.csv", total: 42, inserted: 0, updated: 40, skipped: 2, errors: [{ row: 17, message: "ไม่มีเลขประจำตัวผู้เสียภาษี" }, { row: 33, message: "รหัสลูกค้าซ้ำ" }], status: "PARTIAL" },
-        { id: "IL002", at: at(-3, 16), by: "E08", direction: "EXPORT", entity: "SALES", fileName: "amporn_sales_export.csv", total: 31, inserted: 31, updated: 0, skipped: 0, errors: [], status: "SUCCESS" },
+        { id: "IL002", at: at(-3, 16), by: "E08", direction: "EXPORT", entity: "SALES", fileName: `${HOUSE_BRAND.toLowerCase().replace(/[^a-z]/g, "")}_sales_export.csv`, total: 31, inserted: 31, updated: 0, skipped: 0, errors: [], status: "SUCCESS" },
       ],
     },
     acct: undefined as unknown as CRMData["acct"],

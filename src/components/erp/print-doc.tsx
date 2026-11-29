@@ -4,7 +4,6 @@ import { useData } from "@/store/crm-store";
 import { fmt, fmtDate } from "@/lib/utils";
 import { bahtText, DOC_LAYOUT, fillCompany, getDocText, type DocKind, type DocText } from "@/lib/doc-templates";
 import type { ERPSettings } from "@/lib/types";
-import { GENERIC } from "@/lib/brand";
 
 export interface PrintLine {
   no: number;
@@ -289,7 +288,7 @@ const splitLabel = (k: string) => {
 };
 
 function LogoImg({ s, w, style, watermark }: { s: ERPSettings; w: number; style?: React.CSSProperties; watermark?: boolean }) {
-  const src = s.template.logoDataUrl || (s.template.showLogoText && !GENERIC ? "/amporn-logo.png" : "");
+  const src = s.template.logoDataUrl || (s.template.showLogoText && process.env.NEXT_PUBLIC_EDITION !== "generic" ? "/amporn-logo.png" : "");
   if (!src) return watermark ? null : <Logo s={s} size="lg" />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="โลโก้บริษัท" style={{ width: w, height: "auto", display: "block", ...style }} data-testid={watermark ? "doc-watermark" : s.template.logoDataUrl ? "doc-logo" : "doc-logo-default"} />;
