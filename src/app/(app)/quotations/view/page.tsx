@@ -132,9 +132,9 @@ function Inner() {
           party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch, contact: L.ctName(q.contactId), code: co?.code, tel: co?.phone }}
           meta={[
             ["Salesman", L.empName(q.createdBy)],
-            ["Delivery", q.deliveryTerm ?? "-"],
+            ["Delivery Date", q.deliveryTerm ?? "-"],
             ["Credit Day", q.paymentTerm ?? "-"],
-            ["Quotation Valid", `ถึง ${fmtDate(q.validUntil)}`],
+            ["Quotation Valid (Days)", `${Math.max(0, Math.round((new Date(q.validUntil).getTime() - new Date(q.issueDate).getTime()) / 864e5))}    Days`],
           ]}
           lines={q.lines.map((l, i) => ({ no: i + 1, image: l.productId ? productImage(L.product.get(l.productId)) : undefined, code: L.product.get(l.productId ?? "")?.sku, description: l.description, qty: l.qty, unit: l.unit, unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - (l.discountPct ?? 0) / 100) }))}
           totals={[

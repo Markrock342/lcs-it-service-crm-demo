@@ -236,7 +236,35 @@ button[role="combobox"]:focus-visible {
   }
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 0;
+  }
+  body:not(:has([data-testid="print-doc"])) {
+    padding: 14mm;
+  }
+  /* printing a document: only the A4 sheet, full page, nothing else from the screen */
+  html:has([data-testid="print-doc"]),
+  body:has([data-testid="print-doc"]) {
+    height: 297mm;
+    overflow: hidden;
+  }
+  body:has([data-testid="print-doc"]) * {
+    visibility: hidden;
+  }
+  body:has([data-testid="print-doc"]) [data-testid="print-doc"],
+  body:has([data-testid="print-doc"]) [data-testid="print-doc"] * {
+    visibility: visible;
+  }
+  [data-testid="print-doc"] {
+    position: fixed !important;
+    left: 0;
+    top: 0;
+    width: 210mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    overflow: visible !important;
   }
 }
 

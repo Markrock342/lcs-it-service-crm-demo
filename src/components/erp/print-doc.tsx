@@ -53,7 +53,7 @@ export function PrintDoc(p: PrintDocProps) {
   const props = { p, s, dt, sigs, showPrices, grand };
   return (
     <div className="relative mx-auto w-full max-w-[calc(210mm+2px)] overflow-x-auto rounded-sm border border-slate-300 bg-white text-slate-900 shadow-sm print:max-w-none print:overflow-visible print:border-0 print:shadow-none" data-testid="print-doc" data-layout={layout}>
-      <div className={layout === "form" ? "min-w-[720px] p-7 print:min-w-0 print:p-0" : "w-[794px] print:w-auto"} style={{ fontSize: 11.5 }}>
+      <div className="w-[794px] print:w-auto" style={{ fontSize: 11.5 }}>
         {layout === "form" ? <FormLayout {...props} /> : <TaxInvoiceLayout {...props} />}
       </div>
     </div>
@@ -103,163 +103,7 @@ function Logo({ s, size = "md" }: { s: ERPSettings; size?: "md" | "lg" }) {
 }
 
 
-const cell = "border border-slate-800 px-1.5 py-1";
-const thc = "border border-slate-800 px-1.5 py-1 text-center font-semibold";
 
-// =====================================================================
-// Layout A — Quotation form (QT / SO / PR / PO)
-// =====================================================================
-function FormLayout({ p, s, dt, sigs, showPrices, grand }: LP) {
-  const meta = p.meta;
-  const filler = Math.max(0, 300 - p.lines.length * 26);
-  const tot = p.totals ?? [];
-  return (
-    <div>
-      <div className="flex items-start gap-4">
-        <div className="w-32 shrink-0 pt-1">
-          <Logo s={s} />
-        </div>
-        <div className="flex-1 text-center">
-          <div className="text-[19px] font-bold">{s.companyNameTh}</div>
-          <div className="mt-0.5 text-[10.5px]">(สำนักงานใหญ่) {s.address}</div>
-          <div className="text-[10.5px]">
-            โทร. {s.phone}
-            {s.fax ? ` โทรสาร ${s.fax}` : ""}
-            {(s.template.showTaxId ?? true) && ` เลขประจำตัวผู้เสียภาษี ${s.taxId}`}
-          </div>
-        </div>
-        <div className="w-20 shrink-0 text-right text-[11px]">หน้า 1 / 1</div>
-      </div>
-
-      <div className="mt-3 flex items-center">
-        <div className="w-60" />
-        <div className="flex-1 text-center">
-          <div className="text-[28px] font-extrabold leading-tight tracking-wide">{dt.titleEn}</div>
-          <div className="text-[12px]">{dt.titleTh}</div>
-        </div>
-        <table className="w-60 border-collapse text-[11.5px]">
-          <tbody>
-            <tr>
-              <td className={`${cell} w-20 font-semibold`}>Doc. No.</td>
-              <td className={cell}>{p.docNo}</td>
-            </tr>
-            <tr>
-              <td className={`${cell} font-semibold`}>Date</td>
-              <td className={cell}>{fmtThaiNumDate(p.date)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div className="mt-2 grid grid-cols-[1.35fr_1fr] gap-1.5">
-        <div className="rounded-sm border border-slate-800 px-2.5 py-1.5">
-          <KV k={p.party.label === "ผู้ขาย" ? "Supplier" : "Company Name"} v={p.party.name} />
-          <KV k={p.party.label === "ผู้ขาย" ? "Supplier Code" : "Cust. Code"} v={p.party.code ?? "-"} />
-          <KV k="Contact Per." v={p.party.contact ?? "-"} />
-          <div className="grid grid-cols-2">
-            <KV k="Tel." v={p.party.tel ?? "-"} />
-            <KV k="Fax." v={p.party.fax ?? "-"} />
-          </div>
-        </div>
-        <div className="rounded-sm border border-slate-800 px-2.5 py-1.5">
-          {meta.slice(0, 5).map(([k, v]) => (
-            <KV key={k} k={k} v={v} />
-          ))}
-        </div>
-      </div>
-
-      {dt.intro && <div className="mt-2 text-[11.5px]">{dt.intro}</div>}
-
-      <table className="mt-1.5 w-full border-collapse text-[11.5px]">
-        <thead>
-          <tr>
-            <th className={`${thc} w-9`}>No.</th>
-            <th className={`${thc} w-24`}>Goods Code</th>
-            <th className={thc}>Items</th>
-            <th className={`${thc} w-12`}>Qty.</th>
-            <th className={`${thc} w-12`}>Unit</th>
-            {showPrices && <th className={`${thc} w-20`}>Price/Unit</th>}
-            {showPrices && (s.template.showDiscountCol ?? true) && <th className={`${thc} w-14`}>Discount</th>}
-            {showPrices && <th className={`${thc} w-24`}>Amount</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {p.lines.map((l) => (
-            <tr key={l.no} className="align-top">
-              <td className="border-x border-slate-800 px-1.5 py-1 text-center">{l.no}</td>
-              <td className="border-x border-slate-800 px-1.5 py-1">{l.code ?? ""}</td>
-              <td className="border-x border-slate-800 px-1.5 py-1">
-                <div className="flex gap-2">
-                  {s.template.showProductImages && l.image && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={l.image} alt="" className="size-8 shrink-0 border border-slate-300 object-cover" />
-                  )}
-                  <div>
-                    <div>{l.description}</div>
-                    {l.sub && <div className="pl-3 text-[10.5px] text-slate-600">{l.sub}</div>}
-                  </div>
-                </div>
-              </td>
-              <td className="border-x border-slate-800 px-1.5 py-1 text-right tabular-nums">{fmt(l.qty, 2)}</td>
-              <td className="border-x border-slate-800 px-1.5 py-1 text-center">{l.unit}</td>
-              {showPrices && <td className="border-x border-slate-800 px-1.5 py-1 text-right tabular-nums">{fmt(l.unitPrice ?? 0, 2)}</td>}
-              {showPrices && (s.template.showDiscountCol ?? true) && <td className="border-x border-slate-800 px-1.5 py-1 text-right tabular-nums">{l.discountPct ? `${l.discountPct}%` : ""}</td>}
-              {showPrices && <td className="border-x border-slate-800 px-1.5 py-1 text-right tabular-nums">{fmt(l.amount ?? 0, 2)}</td>}
-            </tr>
-          ))}
-          <tr style={{ height: filler }}>
-            {Array.from({ length: showPrices ? ((s.template.showDiscountCol ?? true) ? 8 : 7) : 5 }).map((_, i) => (
-              <td key={i} className="border-x border-b border-slate-800" />
-            ))}
-          </tr>
-        </tbody>
-      </table>
-
-      <div className="grid grid-cols-[1fr_15.5rem] border-x border-b border-slate-800">
-        <div className="flex flex-col border-r border-slate-800 px-2 py-1">
-          <div className="font-semibold">Remark</div>
-          <div className="whitespace-pre-line text-[11px]">{[dt.remark, p.notes].filter(Boolean).join("\n")}</div>
-          {dt.slogan && <div className="mt-auto pt-2 text-center text-[17px] font-extrabold tracking-wide">{dt.slogan}</div>}
-          {showPrices && <div className="mt-1 border-t border-slate-800 pt-1 text-center text-[11.5px]">({p.amountInWords ?? bahtText(grand)})</div>}
-        </div>
-        {showPrices ? (
-          <table className="w-full border-collapse text-[11.5px]">
-            <tbody>
-              {tot.map(([k, v, strong]) => (
-                <tr key={k}>
-                  <td className={`border-b border-slate-800 px-2 py-1 font-semibold ${strong ? "" : ""}`}>{k}</td>
-                  <td className="border-b border-l border-slate-800 px-2 py-1 text-right tabular-nums">{fmt(v, 2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : (
-          <div />
-        )}
-      </div>
-
-      {(s.template.showBank ?? true) && <div className="mt-1 text-[10.5px] text-slate-600">ข้อมูลการชำระเงิน: {s.bankInfo}</div>}
-      {(s.template.showApproval ?? true) && p.approval && <div className="text-[10.5px] text-slate-600">การอนุมัติ: {p.approval}</div>}
-
-      {s.template.showSignature && sigs.length > 0 && (
-        <div className="mt-2 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(4, sigs.length)}, minmax(0, 1fr))` }}>
-          {sigs.map((sg) => (
-            <div key={sg} className="rounded-sm border border-slate-800 px-3 pb-2 pt-10 text-center">
-              <div className="mx-auto mb-1 w-4/5 border-b border-slate-800" />
-              <div className="font-semibold">{sg}</div>
-              <div className="text-[10.5px]">Date ____/____/________</div>
-            </div>
-          ))}
-        </div>
-      )}
-      <Footer s={s} />
-    </div>
-  );
-}
-
-// =====================================================================
-// Layout B — Tax invoice / Delivery order (INV / DN / RC / BN)
-// =====================================================================
 // ---------------------------------------------------------------------
 // Layout B — Tax invoice / delivery order, measured from the client's own
 // printed form (A4 scan, 2409 px wide @300dpi). u(n) converts scan px → CSS px.
@@ -628,23 +472,275 @@ function TaxInvoiceLayout({ p, s, dt, sigs, showPrices, grand }: LP) {
   );
 }
 
-function KV({ k, v }: { k: string; v: React.ReactNode }) {
+// =====================================================================
+// Layout A — Quotation form (QT / SO / PR / PO). Positions, lines and boxes are
+// taken from the client's own quotation PDF (A4, 595.32 × 841.92 pt). pt(n) → CSS px.
+// =====================================================================
+const pt = (n: number) => (n * 4) / 3;
+const QF = '"Taviraj", "Times New Roman", serif';
+const QT_TITLE = 'Arial, "Helvetica Neue", sans-serif';
+const QBLUE = "#0000ff";
+const QLINE = `1px solid ${INK}`;
+const QBL = `1px solid ${QBLUE}`;
+const QR = 6;
+const QSIZE = 11.5; // body text (matches the width of the original 12.96 pt Angsana)
+
+function Abs({ x, y, w, h, style, children, className }: { x: number; y: number; w?: number; h?: number; style?: React.CSSProperties; children?: React.ReactNode; className?: string }) {
   return (
-    <div className="flex gap-2 py-[1px] text-[11.5px]">
-      <span className="w-28 shrink-0 font-semibold">{k}</span>
-      <span>{v}</span>
+    <div className={className} style={{ position: "absolute", left: pt(x), top: pt(y), width: w !== undefined ? pt(w) : undefined, height: h !== undefined ? pt(h) : undefined, ...style }}>
+      {children}
     </div>
   );
 }
 
-function Footer({ s }: { s: ERPSettings }) {
+function FormLayout({ p, s, dt, sigs, showPrices, grand }: LP) {
+  const isSup = p.party.label === "ผู้ขาย";
+  const isReq = p.party.label === "ผู้ขอซื้อ";
+  const leftRows: [string, React.ReactNode][] = [
+    [isSup ? "Supplier" : isReq ? "Requester" : "Company Name", p.party.name],
+    [isSup ? "Supplier Code" : isReq ? "Ref. SO" : "Cust. Code", p.party.code ?? ""],
+    [isReq ? "Reason" : "Contact Per.", p.party.contact ?? ""],
+  ];
+  const meta = p.meta.slice(0, 4);
+  const showDisc = showPrices && (s.template.showDiscountCol ?? true);
+  // column edges (pt) from the original form
+  const X = showPrices ? [23.2, 59.2, 124.4, 327.7, 367.4, 408.0, 474.0, 512.2, 573.5] : [23.2, 59.2, 124.4, 492.8, 532.5, 573.5];
+  const heads = showPrices ? ["No.", "Goods Code", "Items", "Qty.", "Unit", "Price/Unit", "Discount", "Amount"] : ["No.", "Goods Code", "Items", "Qty.", "Unit"];
+  const LH = 13.45; // line pitch (pt)
+  const rowLines = (l: PrintLine) => 1 + (l.sub ? l.sub.split("\n").length : 0);
+  const used = p.lines.reduce((a, l) => a + rowLines(l) * LH + 4, 0);
+  const bodyH = Math.max(593 - 278.8, used + 10);
+  const shift = bodyH - (593 - 278.8); // extra height pushes the lower part down
+
+  // totals → Total / Discount / Amount After Discount / VAT / Total Amount
+  const tot = p.totals ?? [];
+  const find = (re: RegExp) => tot.find(([k]) => re.test(k));
+  const vatRow = find(/VAT|ภาษีมูลค่าเพิ่ม/);
+  const discRow = find(/ส่วนลด|Discount/i);
+  const grossRow = find(/รวมเป็นเงิน|Total$|SUB TOTAL/i);
+  const vi = vatRow ? tot.indexOf(vatRow) : -1;
+  const net = vi > 0 ? tot[vi - 1][1] : undefined;
+  const totRows: [string, React.ReactNode, React.ReactNode?][] = vatRow
+    ? [
+        ["Total", fmt(grossRow?.[1] ?? net ?? 0, 2)],
+        ["Discount", discRow && discRow[1] ? fmt(discRow[1], 2) : ""],
+        ["Amount After Discount", fmt(net ?? 0, 2)],
+        ["VAT", fmt(vatRow[1], 2), vatRow[0].match(/[\d.]+%/)?.[0] ?? `${s.vatPct}%`],
+        ["Total Amount", fmt(grand, 2)],
+      ]
+    : [["Total", ""], ["Discount", ""], ["Amount After Discount", ""], ["VAT", ""], ["Total Amount", fmt(grand, 2)]];
+  const rowTop = [593, 611.8, 630.5, 648.5, 668, 687.4];
+  const sigBoxes: [number, number][] = [
+    [23.2, 204.5],
+    [210.0, 391.3],
+    [395.2, 573.5],
+  ];
+  const sg = [0, 1, 2].map((i) => sigs[i] ?? "");
+  const salesName = (() => {
+    const v = p.meta.find(([k]) => k === "Salesman")?.[1];
+    return typeof v === "string" ? v.split(" ")[0] : "";
+  })();
+  const txt: React.CSSProperties = { fontFamily: QF, fontSize: QSIZE, lineHeight: `${pt(LH)}px`, whiteSpace: "nowrap" };
+  const bold: React.CSSProperties = { ...txt, fontWeight: 700, fontSize: 10.8 };
+
   return (
-    <div className="mt-2 flex justify-between text-[9.5px] text-slate-500">
-      <span>{s.template.footerNote}</span>
-      <span className="font-semibold text-amber-700">DEMO</span>
+    <div style={{ position: "relative", width: 794, minHeight: 1123 + pt(Math.max(0, shift)), fontFamily: QF, color: INK }}>
+      {/* header */}
+      <Abs x={520} y={27.6} w={50.6} style={{ ...txt, fontSize: 10.6, textAlign: "right" }}>หน้า 1 / 1</Abs>
+      <Abs x={26.2} y={40.4}>
+        <LogoImg s={s} w={pt(73.4)} />
+      </Abs>
+      <Abs x={0} y={44.1} w={595.32} style={{ textAlign: "center", fontWeight: 700, fontSize: 19, lineHeight: `${pt(22)}px` }}>
+        {s.companyNameTh}
+      </Abs>
+      <Abs x={0} y={68.1} w={595.32} style={{ textAlign: "center", fontSize: 12.4, lineHeight: `${pt(14)}px`, whiteSpace: "nowrap" }}>
+        (สำนักงานใหญ่) {s.address.replace(/ถนน/g, "ถ.").replace(/ตำบล/g, "ต.").replace(/อำเภอ/g, "อ.").replace(/จังหวัด/g, "จ.").replace(/\. /g, ".")}
+      </Abs>
+      <Abs x={0} y={89.1} w={595.32} style={{ textAlign: "center", fontSize: 12.4, lineHeight: `${pt(14)}px`, whiteSpace: "nowrap" }}>
+        โทร. {s.phone}
+        {s.fax ? ` โทรสาร ${s.fax}` : ""}
+        {(s.template.showTaxId ?? true) && ` เลขประจำตัวผู้เสียภาษี ${s.taxId}`}
+      </Abs>
+
+      {/* title + doc no/date */}
+      <Abs x={140} y={121.5} w={311.4} style={{ textAlign: "center", fontFamily: QT_TITLE, fontWeight: 700, fontSize: 32.6, lineHeight: `${pt(26)}px` }}>
+        {dt.titleEn.toUpperCase()}
+      </Abs>
+      <Abs x={429.7} y={120} w={573.6 - 429.7} h={157.3 - 120} style={{ border: QLINE, borderRadius: QR }}>
+        <div style={{ position: "absolute", left: pt(486 - 429.7) - 1, top: 0, bottom: 0, borderLeft: QBL }} />
+      </Abs>
+      <Abs x={429.7} y={125.8} w={56.3} style={{ ...bold, textAlign: "center" }}>
+        Doc. No.
+      </Abs>
+      <Abs x={429.7} y={144.5} w={56.3} style={{ ...bold, textAlign: "center" }}>
+        Date
+      </Abs>
+      <Abs x={492.7} y={124.3} style={txt} className="docno-print">
+        {p.docNo}
+      </Abs>
+      <Abs x={492.7} y={143.1} style={txt}>
+        {fmtThaiNumDate(p.date)}
+      </Abs>
+
+      {/* party boxes */}
+      <Abs x={23.2} y={159.7} w={362.8 - 23.2} h={230 - 159.7} style={{ border: QLINE, borderRadius: QR }} />
+      <Abs x={366.7} y={159.7} w={574.3 - 366.7} h={230 - 159.7} style={{ border: QLINE, borderRadius: QR }} />
+      {leftRows.map(([k, v], i) => (
+        <React.Fragment key={k}>
+          <Abs x={31.4} y={164 + i * 17.6} style={bold}>
+            {k}
+          </Abs>
+          <Abs x={98.2} y={164.5 + i * 17.3} w={262} style={{ ...txt, overflow: "hidden", textOverflow: "ellipsis" }}>
+            {v}
+          </Abs>
+        </React.Fragment>
+      ))}
+      <Abs x={31.4} y={216.9} style={bold}>
+        Tel.
+      </Abs>
+      <Abs x={98.2} y={215.5} style={txt}>
+        {p.party.tel ?? ""}
+      </Abs>
+      <Abs x={229.4} y={215.8} style={bold}>
+        Fax.
+      </Abs>
+      <Abs x={264} y={216.3} style={txt}>
+        {p.party.fax ?? ""}
+      </Abs>
+      {meta.map(([k, v], i) => (
+        <React.Fragment key={k}>
+          <Abs x={372.7} y={165.2 + i * 16.75} style={bold}>
+            {k}
+          </Abs>
+          <Abs x={459} y={166 + i * 16.75} w={112} style={{ ...txt, overflow: "hidden", textOverflow: "ellipsis" }}>
+            {v}
+          </Abs>
+        </React.Fragment>
+      ))}
+      {dt.intro && (
+        <Abs x={27} y={238.1} style={{ ...txt, fontSize: 12.4 }}>
+          {dt.intro}
+        </Abs>
+      )}
+
+      {/* items */}
+      <Abs x={23.2} y={254.2} w={573.5 - 23.2} h={278.8 - 254.2} style={{ border: QLINE, borderRadius: `${QR}px ${QR}px 0 0`, background: "#fff" }} />
+      {heads.map((h, i) => (
+        <Abs key={h} x={X[i]} y={262.2} w={X[i + 1] - X[i]} style={{ ...bold, textAlign: "center" }}>
+          {h}
+        </Abs>
+      ))}
+      {/* column rules: outer edges + separators (blue), from the header down to the totals box */}
+      {X.map((x, i) => (
+        <div key={i} style={{ position: "absolute", left: pt(x) - (i === X.length - 1 ? 1 : 0), top: pt(i === 0 || i === X.length - 1 ? 278.8 : 254.2) + 1, height: pt(593 + shift) - pt(i === 0 || i === X.length - 1 ? 278.8 : 254.2) - 1, borderLeft: QBL }} />
+      ))}
+      <Abs x={0} y={279.8} w={595} h={bodyH} style={{ fontFamily: QF }}>
+        {(() => {
+          let y = 2.9;
+          return p.lines.map((l) => {
+            const top = y;
+            y += rowLines(l) * LH + 4;
+            const cell = (i: number, align: "left" | "right" | "center", pad: number, c: React.ReactNode) => (
+              <div style={{ ...txt, position: "absolute", left: pt(X[i]), width: pt(X[i + 1] - X[i]), top: pt(top), textAlign: align, padding: `0 ${pt(pad)}px`, boxSizing: "border-box", overflow: "hidden" }}>{c}</div>
+            );
+            return (
+              <React.Fragment key={l.no}>
+                {cell(0, "center", 0, l.no)}
+                {cell(1, "left", 3, l.code ?? "")}
+                <div style={{ ...txt, position: "absolute", left: pt(X[2] + 4.6), width: pt(X[3] - X[2] - 6), top: pt(top), overflow: "hidden", textOverflow: "ellipsis" }}>
+                  {l.description}
+                  {l.sub?.split("\n").map((sl, k) => (
+                    <div key={k} style={{ paddingLeft: pt(16.4), overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {sl}
+                    </div>
+                  ))}
+                </div>
+                {cell(3, "right", 3, fmt(l.qty, 2))}
+                {cell(4, "center", 0, l.unit)}
+                {showPrices && cell(5, "right", 3.9, fmt(l.unitPrice ?? 0, 2))}
+                {showDisc && cell(6, "right", 3.9, l.discountPct ? `${l.discountPct}%` : "")}
+                {showPrices && cell(7, "right", 4.6, fmt(l.amount ?? 0, 2))}
+              </React.Fragment>
+            );
+          });
+        })()}
+      </Abs>
+
+      {/* remark + totals */}
+      <div style={{ position: "absolute", left: 0, top: pt(shift), width: 794 }}>
+        <Abs x={23.2} y={593} w={573.5 - 23.2} h={687.4 - 593} style={{ border: QLINE, borderRadius: `0 0 ${QR}px ${QR}px`, background: "#fff" }} />
+        <Abs x={26.2} y={599.6} style={bold}>
+          Remark
+        </Abs>
+        <Abs x={26.2} y={613.5} w={378} style={{ ...txt, whiteSpace: "normal", color: INK }}>
+          {[dt.remark, p.notes].filter(Boolean).join(" · ")}
+        </Abs>
+        {dt.slogan && (
+          <Abs x={23.2} y={651.5} w={408 - 23.2} style={{ textAlign: "center", fontFamily: QT_TITLE, fontWeight: 700, fontSize: 18.9, lineHeight: `${pt(16)}px` }}>
+            {dt.slogan}
+          </Abs>
+        )}
+        <div style={{ position: "absolute", left: pt(23.2), width: pt(573.5 - 23.2), top: pt(668), borderTop: QBL }} />
+        {showPrices && (
+          <Abs x={23.2} y={673.9} w={408 - 23.2} style={{ ...txt, textAlign: "center" }}>
+            ({p.amountInWords ?? bahtText(grand)})
+          </Abs>
+        )}
+        <div style={{ position: "absolute", left: pt(408), top: pt(593), height: pt(687.4 - 593), borderLeft: QBL }} />
+        <div style={{ position: "absolute", left: pt(512.2), top: pt(593), height: pt(687.4 - 593), borderLeft: QBL }} />
+        {[611.8, 630.5, 648.5].map((y) => (
+          <div key={y} style={{ position: "absolute", left: pt(408), width: pt(573.5 - 408), top: pt(y), borderTop: QBL }} />
+        ))}
+        {totRows.map(([k, v, extra], i) => (
+          <React.Fragment key={k}>
+            <Abs x={413.2} y={rowTop[i] + 5.6} style={bold}>
+              {k}
+            </Abs>
+            {extra && (
+              <Abs x={468.7} y={rowTop[i] + 6.4} style={txt}>
+                {extra}
+              </Abs>
+            )}
+            <Abs x={512.2} y={rowTop[i] + 5.6} w={573.5 - 512.2} style={{ ...txt, textAlign: "right", paddingRight: pt(4.6), boxSizing: "border-box" }}>
+              {v}
+            </Abs>
+          </React.Fragment>
+        ))}
+
+        {/* signatures */}
+        {s.template.showSignature &&
+          sigBoxes.map(([a, b], i) => (
+            <React.Fragment key={i}>
+              <Abs x={a} y={695} w={b - a} h={784.9 - 695} style={{ border: QLINE, borderRadius: QR }} />
+              {sg[i] && (
+                <>
+                  {sg[i] === "Sales" && salesName && (
+                    <Abs x={a} y={733} w={b - a} style={{ ...txt, fontSize: 14, textAlign: "center" }}>
+                      {salesName}
+                    </Abs>
+                  )}
+                  <div style={{ position: "absolute", left: pt(a + (b - a - 117.7) / 2), width: pt(117.7), top: pt(749), borderTop: QBL }} />
+                  <Abs x={a} y={754.7} w={b - a} style={{ ...bold, fontSize: 10.6, textAlign: "center" }}>
+                    {sg[i]}
+                  </Abs>
+                  <Abs x={a} y={767.8} w={b - a} style={{ ...bold, fontSize: 10.6, textAlign: "center" }}>
+                    Date ____/____/________
+                  </Abs>
+                </>
+              )}
+            </React.Fragment>
+          ))}
+        <Abs x={23.2} y={792} w={550} style={{ fontFamily: FORM_FONT, fontSize: 8.6, color: "#888", whiteSpace: "nowrap", overflow: "hidden" }}>
+          {s.template.footerNote}
+          {(s.template.showBank ?? true) && ` · ข้อมูลการชำระเงิน: ${s.bankInfo}`}
+          {(s.template.showApproval ?? true) && p.approval && ` · การอนุมัติ: ${p.approval}`} · <b style={{ color: "#b45309" }}>DEMO</b>
+        </Abs>
+      </div>
     </div>
   );
 }
+
+
 
 /** dd/MM/yyyy (พ.ศ.) like the client's documents */
 export function fmtThaiNumDate(d?: string) {
