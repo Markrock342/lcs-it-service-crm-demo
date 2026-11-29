@@ -83,10 +83,12 @@ export const SCENARIO = {
 export const DEFAULT_SETTINGS: ERPSettings = {
   companyNameTh: "บริษัท อัมพรอินเตอร์ซิสเท็มส์ จำกัด",
   companyNameEn: "Amporn Inter Systems Co., Ltd.",
-  address: "รอข้อมูลจากลูกค้า (ที่อยู่สำหรับออกเอกสาร)",
-  taxId: "รอข้อมูลจากลูกค้า",
-  phone: "รอข้อมูลจากลูกค้า",
-  email: "รอข้อมูลจากลูกค้า",
+  address: "เลขที่ 59/99 ชั้น 1 หมู่ 1 ถนนโรจนะ ตำบลธนู อำเภออุทัย จังหวัดพระนครศรีอยุธยา 13000",
+  addressEn: "59/99 1st Floor, Moo 1, Rojana Rd., T.Thanu, A.U-thai, Ayutthaya 13000",
+  taxId: "0145541000016",
+  phone: "0-3534-6655",
+  fax: "0-3534-6644",
+  email: "info@amporninter.com",
   bankInfo: "รอข้อมูลจากลูกค้า (บัญชีรับชำระเงิน)",
   vatPct: 7,
   whtPct: 3,
@@ -101,7 +103,7 @@ export const DEFAULT_SETTINGS: ERPSettings = {
   categories: ["Computer & Notebook", "Monitor & Peripheral", "Printer & Scanner", "Server & Storage", "Network", "Security / Firewall", "CCTV", "Software License", "Cloud Subscription", "Power & Accessory", "Service"],
   brands: ["HP", "Dell", "Lenovo", "Canon", "Cisco", "Microsoft", "Fortinet", "Hikvision", "ASUS", "Synology", "APC", "Logitech", "Kingston"],
   numbering: { QT: "QT", SO: "SO", PR: "PR", PO: "PO", GR: "GR", DN: "DN", INV: "IV", RC: "RC", CN: "CN", DBN: "DB", PJ: "PJ", LIC: "LC", APPAY: "PV", DEP: "DP", SR: "SR", PRT: "PT", CHQ: "CQ", PC: "PC", ADV: "AV", JV: "JV", CADJ: "CA", WHT: "WT" },
-  template: { accent: "#1d4ed8", showSignature: true, footerNote: "เอกสารนี้จัดทำจากระบบ Demo — รูปแบบจริงจะปรับตามตัวอย่างเอกสาร PO / Invoice ของบริษัท", showLogoText: true, customFields: ["โครงการ", "อ้างอิงลูกค้า"], showTaxId: true, showBank: true, showDiscountCol: true, showApproval: true, signatureLabels: [] },
+  template: { accent: "#1d4ed8", showSignature: true, footerNote: "เอกสารจากระบบ AMPORN ERP & CRM (Demo)", showLogoText: true, customFields: ["โครงการ", "อ้างอิงลูกค้า"], showTaxId: true, showBank: true, showDiscountCol: true, showApproval: true, signatureLabels: [] },
 };
 
 const WAREHOUSES: Warehouse[] = [

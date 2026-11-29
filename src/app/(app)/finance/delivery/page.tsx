@@ -38,13 +38,15 @@ function Inner() {
       </div>
       <div className="mb-4 print:hidden"><DocumentFlow type="DN" id={dn.id} currentId={dn.id} /></div>
       <PrintDoc
+        kind="DN"
         titleTh="ใบส่งของ"
         titleEn="Delivery Note"
         docNo={dn.no}
         date={dn.date}
         showPrices={false}
-        party={{ label: "ส่งถึง", name: co?.name ?? "", address: co?.deliveryAddress, branch: co?.branch }}
-        meta={[["อ้างอิงใบสั่งขาย", so?.no ?? "-"], ["PO ลูกค้า", cpo?.poNumber ?? "-"], ["ผู้รับสินค้า", dn.receivedBy || "-"], ["วันที่ส่ง", fmtDate(dn.date)]]}
+        party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, branch: co?.branch, taxId: co?.taxId, code: co?.code, tel: co?.phone }}
+        deliverTo={{ name: co?.name, address: co?.deliveryAddress ?? co?.billingAddress }}
+        meta={[["เลขที่ใบสั่งซื้อ / CUSTOMER ORDER NO.", cpo?.poNumber ?? "-"], ["ใบสั่งขาย / SALES ORDER", so?.no ?? "-"], ["ผู้รับสินค้า / RECEIVED BY", dn.receivedBy || "-"], ["วันที่ส่ง / DELIVERY DATE", fmtDate(dn.date)]]}
         lines={dn.lines.map((l, i) => ({ no: i + 1, image: productImage(L.product.get(l.productId)), code: L.product.get(l.productId)?.sku, description: L.pName(l.productId), sub: l.serials.length ? `S/N: ${l.serials.join(", ")}` : undefined, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "" }))}
         signatures={["ผู้ส่งสินค้า", "ผู้รับสินค้า", "ผู้ตรวจสอบ"]}
       />

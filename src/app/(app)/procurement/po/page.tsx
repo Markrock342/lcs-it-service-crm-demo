@@ -6,7 +6,6 @@ import { useCRM, useData } from "@/store/crm-store";
 import * as erp from "@/services/erp-service";
 import { poTotals } from "@/services/erp-domain";
 import { purchaseBudgetStatus } from "@/services/acct-domain";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/label";
@@ -15,16 +14,17 @@ import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/misc";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
-import { OdooForm, SheetAlert } from "@/components/erp/form-view";
+import { FieldGroups, Notebook, SheetHead, OdooForm, SheetAlert } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
-import { AuditTrail } from "@/components/erp/audit-trail";
+import { AuditTrail, DocJournal } from "@/components/erp/audit-trail";
+import { Thumb } from "@/components/ui/thumb";
 import { PrintDoc } from "@/components/erp/print-doc";
 import { MapBadge } from "@/components/erp/tone-badge";
 import { PayDialog, ReasonDialog } from "@/components/erp/dialogs";
 import { BILL_STATUS, PO_STATUS } from "@/lib/constants";
 import { docHref } from "@/services/docflow";
 import type { SupplierPO } from "@/lib/types";
-import { fmtDate, fmtTHB } from "@/lib/utils";
+import { fmt, fmtDate, fmtTHB } from "@/lib/utils";
 import { todayISO } from "@/services/domain";
 
 export default function POPage() {
@@ -42,6 +42,7 @@ function Inner() {
   const L = useLookup();
   const { access, role } = useAuth();
   const [dlg, setDlg] = React.useState<null | "gr" | "si" | "pay" | "reject">(null);
+  const [print, setPrint] = React.useState(false);
   const close = () => setDlg(null);
   const po = data.pos.find((p) => p.id === id);
   if (!id) return null;
@@ -72,7 +73,8 @@ function Inner() {
           {["APPROVED", "PARTIAL"].includes(po.status) && canWh && <Button size="sm" onClick={() => setDlg("gr")}><PackagePlus /> รับสินค้าเข้าคลัง (GR)</Button>}
           {grs.length > 0 && (canFin || canBuy) && <Button size="sm" variant="outline" onClick={() => setDlg("si")}><ReceiptText /> บันทึกใบแจ้งหนี้ผู้ขาย</Button>}
           {unpaid && canFin && <Button size="sm" variant="outline" onClick={() => setDlg("pay")}><CreditCard /> จ่ายชำระผู้ขาย</Button>}
-          <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ PO</Button>
+          <Button size="sm" variant="outline" onClick={() => setPrint((v) => !v)}><Printer /> {print ? "กลับหน้าเอกสาร" : "ดูเอกสาร / พิมพ์"}</Button>
+          {print && <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ PO</Button>}
         </>}
       >
         {(() => {
@@ -83,72 +85,105 @@ function Inner() {
             </SheetAlert>
           ) : null;
         })()}
-        <div className="o-smart mb-4"><DocumentFlow type="PO" id={po.id} currentId={po.id} /></div>
-        <div className="mb-5"><div className="o-sheet-title">
-          <div className="flex items-center gap-2">
-            <h1 className="docno text-[22px] font-semibold text-ink">{po.no}</h1>
-            <MapBadge map={PO_STATUS} k={po.status} />
-            <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[11px] font-medium text-indigo-700">Supplier PO</span>
-          </div>
-          <p className="text-sm text-slate-600">
-            ถึง {sup?.name} · กำหนดส่ง {fmtDate(po.expectedDate)}
-            {po.soId && <> · สำหรับ <EntityLink href={docHref.SO(po.soId)}>{data.salesOrders.find((s) => s.id === po.soId)?.no}</EntityLink></>}
-          </p>
-        </div></div>
-
-      {po.status === "PENDING_APPROVAL" && (
-        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900 print:hidden">
-          รออนุมัติโดยผู้บริหาร — {approval?.reasons.join(" · ")}
-        </div>
-      )}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        {print && <div className="mb-6">
         <PrintDoc
+          kind="PO"
           titleTh="ใบสั่งซื้อ"
-          titleEn="Purchase Order (Supplier)"
+          titleEn="Purchase Order"
           docNo={po.no}
           date={po.date}
-          party={{ label: "ผู้ขาย", name: sup?.name ?? "", taxId: sup?.taxId, contact: `${sup?.contactName ?? ""} · ${sup?.phone ?? ""}` }}
-          meta={[["กำหนดส่ง", fmtDate(po.expectedDate)], ["เครดิต", `${sup?.termDays ?? 30} วัน`], ["ส่งที่", L.whName(po.lines[0]?.warehouseId)], ["ผู้สั่งซื้อ", L.empName(po.buyerId)]]}
+          party={{ label: "ผู้ขาย", name: sup?.name ?? "", taxId: sup?.taxId, contact: sup?.contactName, code: sup?.code, tel: sup?.phone }}
+          meta={[["Buyer", L.empName(po.buyerId)], ["Delivery Date", fmtDate(po.expectedDate)], ["Credit Day", `${sup?.termDays ?? 30} วัน`], ["Deliver To", L.whName(po.lines[0]?.warehouseId)]]}
           lines={po.lines.map((l, i) => ({ no: i + 1, image: productImage(L.product.get(l.productId)), code: L.product.get(l.productId)?.sku, description: L.pName(l.productId), sub: `รับแล้ว ${l.receivedQty}/${l.qty}`, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitCost, amount: l.qty * l.unitCost }))}
           totals={[["ยอดก่อนภาษี", t.net], [`VAT ${po.vatPct}%`, t.vat], ["รวมทั้งสิ้น", t.total, true]]}
-          notes={po.note ?? "กรุณาระบุเลขที่ใบสั่งซื้อในใบส่งของและใบแจ้งหนี้ทุกครั้ง สินค้าที่มี Serial Number กรุณาแนบรายการ Serial"}
+          notes={po.note}
           signatures={["ผู้จัดทำ", "ผู้อนุมัติ", "ผู้ขายยืนยัน"]}
         />
-        <div className="space-y-4 print:hidden">
-          <Card>
-            <CardHeader title="การรับสินค้า" description={`${grs.length} ครั้ง`} />
-            <CardContent className="space-y-2 text-sm">
-              {po.lines.map((l) => (
-                <div key={l.id} className="flex justify-between gap-2" data-sku={L.product.get(l.productId)?.sku}>
-                  <span className="truncate">{L.product.get(l.productId)?.sku}</span>
-                  <span className="tabular-nums" data-col="received">{l.receivedQty}/{l.qty}</span>
+        </div>}
+        <SheetHead
+          label="ใบสั่งซื้อถึงผู้ขาย (Supplier PO)"
+          title={po.no}
+          badge={<MapBadge map={PO_STATUS} k={po.status} />}
+          subtitle={<>ถึง {sup?.name} · กำหนดส่ง {fmtDate(po.expectedDate)}{po.soId && <> · สำหรับ <EntityLink href={docHref.SO(po.soId)}>{data.salesOrders.find((s) => s.id === po.soId)?.no}</EntityLink></>}</>}
+          smart={<DocumentFlow type="PO" id={po.id} currentId={po.id} />}
+        />
+        {po.status === "PENDING_APPROVAL" && <SheetAlert>รออนุมัติโดยผู้บริหาร — {approval?.reasons.join(" · ")}</SheetAlert>}
+        <FieldGroups
+          groups={[
+            [["ผู้ขาย", sup?.name ?? "-"], ["เลขประจำตัวผู้เสียภาษี", sup?.taxId ?? "-"], ["ผู้ติดต่อ", `${sup?.contactName ?? "-"} · ${sup?.phone ?? ""}`], ["ผู้สั่งซื้อ", L.empName(po.buyerId)]],
+            [["วันที่สั่งซื้อ", fmtDate(po.date)], ["กำหนดส่ง", fmtDate(po.expectedDate)], ["เครดิต", `${sup?.termDays ?? 30} วัน`], ["ส่งที่คลัง", L.whName(po.lines[0]?.warehouseId)]],
+          ]}
+        />
+        <Notebook
+          tabs={[
+            {
+              key: "lines",
+              label: "รายการสั่งซื้อ",
+              content: (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-sm">
+                    <thead className="border-b border-slate-200 text-[11.5px] text-slate-600">
+                      <tr><th className="px-2 py-2 text-left">สินค้า</th><th className="px-2 py-2 text-right">สั่ง</th><th className="px-2 py-2 text-right">รับแล้ว</th><th className="px-2 py-2 text-right">ค้างรับ</th><th className="px-2 py-2 text-right">ราคา/หน่วย</th><th className="px-2 py-2 text-right">จำนวนเงิน</th></tr>
+                    </thead>
+                    <tbody>
+                      {po.lines.map((l) => {
+                        const pp = L.product.get(l.productId);
+                        return (
+                          <tr key={l.id} className="border-b border-slate-100" data-sku={pp?.sku}>
+                            <td className="px-2 py-2"><div className="flex items-start gap-2.5">{pp && <Thumb src={productImage(pp)} size={32} className="mt-0.5" />}<div><div className="font-medium text-slate-800">{pp?.name}</div><div className="docno text-[11px] text-slate-500">{pp?.sku}</div></div></div></td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.qty)}</td>
+                            <td className="px-2 py-2 text-right tabular-nums" data-col="received">{l.receivedQty}/{l.qty}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.qty - l.receivedQty)}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.unitCost, 2)}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.qty * l.unitCost, 2)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  <div className="ml-auto mt-3 w-full max-w-xs space-y-1 text-sm">
+                    <div className="flex justify-between"><span className="text-slate-500">ยอดก่อนภาษี</span><span className="tabular-nums">{fmt(t.net, 2)}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">VAT {po.vatPct}%</span><span className="tabular-nums">{fmt(t.vat, 2)}</span></div>
+                    <div className="flex justify-between border-t border-slate-300 pt-1 font-semibold"><span>รวมทั้งสิ้น</span><span className="tabular-nums">{fmtTHB(t.total)}</span></div>
+                  </div>
                 </div>
-              ))}
-              {grs.map((g) => (
-                <div key={g.id} className="rounded bg-slate-50 p-2 text-xs">
-                  <b>{g.no}</b> · {fmtDate(g.date)} · {L.whName(g.warehouseId)}
-                  {g.lines.map((l) => (
-                    <div key={l.poLineId} className="text-slate-600">{L.product.get(l.productId)?.sku} ×{l.qty}{l.serials.length ? ` · S/N ${l.serials.slice(0, 3).join(", ")}${l.serials.length > 3 ? ` +${l.serials.length - 3}` : ""}` : ""}</div>
+              ),
+            },
+            {
+              key: "gr",
+              label: `การรับสินค้า (${grs.length})`,
+              content: (
+                <div className="space-y-2 text-sm">
+                  {grs.length === 0 && <span className="text-xs text-slate-400">ยังไม่มีการรับสินค้า</span>}
+                  {grs.map((g) => (
+                    <div key={g.id} className="rounded-[4px] border border-hairline p-2 text-xs">
+                      <b className="docno">{g.no}</b> · {fmtDate(g.date)} · {L.whName(g.warehouseId)}
+                      {g.lines.map((l) => (
+                        <div key={l.poLineId} className="text-slate-600">{L.product.get(l.productId)?.sku} ×{l.qty}{l.serials.length ? ` · S/N ${l.serials.slice(0, 3).join(", ")}${l.serials.length > 3 ? ` +${l.serials.length - 3}` : ""}` : ""}</div>
+                      ))}
+                    </div>
                   ))}
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-          {sis.length > 0 && (
-            <Card>
-              <CardHeader title="เจ้าหนี้ (Accounts Payable)" />
-              <CardContent className="space-y-1 text-sm">
-                {sis.map((s) => (
-                  <div key={s.id} className="flex items-center justify-between gap-2">
-                    <span>{s.no}</span>
-                    <span className="flex items-center gap-2 tabular-nums">{fmtTHB(s.total - s.paid)} <MapBadge map={BILL_STATUS} k={s.status} /></span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      </div>
+              ),
+            },
+            {
+              key: "ap",
+              label: `เจ้าหนี้ (${sis.length})`,
+              content: (
+                <div className="space-y-1 text-sm">
+                  {sis.length === 0 && <span className="text-xs text-slate-400">ยังไม่มีใบแจ้งหนี้ผู้ขาย</span>}
+                  {sis.map((x) => (
+                    <div key={x.id} className="flex items-center justify-between gap-2 border-b border-slate-100 py-1">
+                      <span className="docno">{x.no}</span>
+                      <span className="flex items-center gap-2 tabular-nums">{fmtTHB(x.total - x.paid)} <MapBadge map={BILL_STATUS} k={x.status} /></span>
+                    </div>
+                  ))}
+                </div>
+              ),
+            },
+            { key: "journal", label: "บันทึกบัญชี", content: <DocJournal docIds={[po.id, ...grs.map((g) => g.id), ...sis.map((x) => x.id)]} /> },
+          ]}
+        />
       <GRDialog open={dlg === "gr"} onClose={close} po={po} />
       <SIDialog open={dlg === "si"} onClose={close} onSubmit={(no, date) => exec((d, c) => erp.recordSupplierInvoice(d, po.id, { no, date }, c)).ok && close()} />
       <PayDialog open={dlg === "pay"} onClose={close} outstanding={unpaid ? unpaid.total - unpaid.paid : 0} base={unpaid ? unpaid.subtotal * ((unpaid.total - unpaid.paid) / (unpaid.total || 1)) : 0} onSubmit={(i) => unpaid && exec((d, c) => erp.paySupplier(d, unpaid.id, i, c)).ok && close()} />

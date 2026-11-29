@@ -127,12 +127,13 @@ function Inner() {
               </Button>
             </div>
             <PrintDoc
+              kind="SO"
               titleTh="ใบยืนยันการสั่งซื้อ"
               titleEn="Sales Order Confirmation"
               docNo={so.no}
               date={so.date}
-              party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.deliveryAddress, taxId: co?.taxId, branch: co?.branch }}
-              meta={[["อ้างอิง PO ลูกค้า", cpo?.poNumber ?? "-"], ["กำหนดส่ง", fmtDate(so.deliveryDate)], ["เงื่อนไขชำระ", so.paymentTerm]]}
+              party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.deliveryAddress, taxId: co?.taxId, branch: co?.branch, code: co?.code, tel: co?.phone }}
+              meta={[["Customer PO", cpo?.poNumber ?? "-"], ["Delivery Date", fmtDate(so.deliveryDate)], ["Credit Day", so.paymentTerm]]}
               lines={so.lines.map((l, i) => ({ no: i + 1, image: L.product.get(l.productId) ? productImage(L.product.get(l.productId)) : undefined, code: L.product.get(l.productId)?.sku, description: l.description, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - l.discountPct / 100) }))}
               totals={[["ยอดก่อนภาษี", t.net], [`VAT ${so.vatPct}%`, t.vat], ["รวมทั้งสิ้น", t.total, true]]}
             />

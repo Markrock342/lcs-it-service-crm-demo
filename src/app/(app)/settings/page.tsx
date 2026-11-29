@@ -16,6 +16,8 @@ import { PrintDoc } from "@/components/erp/print-doc";
 import { DOC_LABEL, ROLE_LABEL } from "@/lib/constants";
 import type { DocType, ERPSettings } from "@/lib/types";
 import { todayISO } from "@/services/domain";
+import { DEFAULT_DOC_TEXTS, DOC_KIND_LABEL, getDocText, type DocKind, type DocText } from "@/lib/doc-templates";
+import { Select } from "@/components/ui/select";
 
 export default function SettingsPage() {
   const data = useData();
@@ -38,6 +40,7 @@ export default function SettingsPage() {
       <Tabs defaultValue="company">
         <TabsList>
           <TabsTrigger value="company">บริษัท & เทมเพลตเอกสาร</TabsTrigger>
+          <TabsTrigger value="doctexts">ข้อความในเอกสาร</TabsTrigger>
           <TabsTrigger value="tax">ภาษี & กฎการอนุมัติ</TabsTrigger>
           <TabsTrigger value="numbering">เลขที่เอกสาร</TabsTrigger>
           <TabsTrigger value="lists">ข้อมูลหลัก</TabsTrigger>
@@ -50,10 +53,13 @@ export default function SettingsPage() {
               <CardContent className="space-y-3">
                 <Field label="ชื่อบริษัท (ไทย)"><Input value={s.companyNameTh} onChange={(e) => setS({ ...s, companyNameTh: e.target.value })} disabled={!canEdit} /></Field>
                 <Field label="ชื่อบริษัท (อังกฤษ)"><Input value={s.companyNameEn} onChange={(e) => setS({ ...s, companyNameEn: e.target.value })} disabled={!canEdit} /></Field>
-                <Field label="ที่อยู่"><Textarea rows={2} value={s.address} onChange={(e) => setS({ ...s, address: e.target.value })} disabled={!canEdit} /></Field>
+                <Field label="ที่อยู่ (ไทย)"><Textarea rows={2} value={s.address} onChange={(e) => setS({ ...s, address: e.target.value })} disabled={!canEdit} /></Field>
+                <Field label="ที่อยู่ (อังกฤษ)"><Textarea rows={2} value={s.addressEn ?? ""} onChange={(e) => setS({ ...s, addressEn: e.target.value })} disabled={!canEdit} /></Field>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="เลขประจำตัวผู้เสียภาษี"><Input value={s.taxId} onChange={(e) => setS({ ...s, taxId: e.target.value })} disabled={!canEdit} /></Field>
                   <Field label="โทรศัพท์"><Input value={s.phone} onChange={(e) => setS({ ...s, phone: e.target.value })} disabled={!canEdit} /></Field>
+                  <Field label="โทรสาร"><Input value={s.fax ?? ""} onChange={(e) => setS({ ...s, fax: e.target.value })} disabled={!canEdit} /></Field>
+                  <Field label="อีเมล"><Input value={s.email} onChange={(e) => setS({ ...s, email: e.target.value })} disabled={!canEdit} /></Field>
                 </div>
                 <Field label="ข้อมูลบัญชีรับชำระ"><Input value={s.bankInfo} onChange={(e) => setS({ ...s, bankInfo: e.target.value })} disabled={!canEdit} /></Field>
                 <div className="grid grid-cols-2 gap-3">
@@ -91,6 +97,9 @@ export default function SettingsPage() {
               <PrintDoc titleTh="ใบแจ้งหนี้ / ใบกำกับภาษี" titleEn="Invoice (Template Preview)" docNo="IV0000-0000" date={todayISO()} party={{ label: "ลูกค้า", name: "บริษัท ตัวอย่าง จำกัด", address: "ที่อยู่ลูกค้า", taxId: "0000000000000" }} meta={[["ครบกำหนด", "-"], ["อ้างอิง", "SO / PO"]]} lines={[{ no: 1, image: "/img/cat/computer.jpg", code: "SKU-001", description: "ตัวอย่างรายการสินค้า", qty: 1, unit: "ชิ้น", unitPrice: 1000, amount: 1000 }]} totals={[["ยอดก่อนภาษี", 1000], [`VAT ${data.settings.vatPct}%`, data.settings.vatPct * 10], ["รวมทั้งสิ้น", 1000 + data.settings.vatPct * 10, true]]} />
             </div>
           </div>
+        </TabsContent>
+        <TabsContent value="doctexts">
+          <DocTextsEditor s={s} setS={setS} canEdit={canEdit} onSave={() => save()} />
         </TabsContent>
         <TabsContent value="tax">
           <Card>
@@ -148,3 +157,86 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+
+const DOC_FIELDS: { k: keyof DocText; label: string; rows?: number; hint?: string }[] = [
+  { k: "titleTh", label: "ชื่อเอกสาร (ไทย)" },
+  { k: "titleEn", label: "ชื่อเอกสาร (อังกฤษ)" },
+  { k: "intro", label: "ข้อความก่อนตารางรายการ", hint: "แบบฟอร์มใบเสนอราคา / SO / PR / PO" },
+  { k: "remark", label: "หมายเหตุในตาราง", rows: 2 },
+  { k: "slogan", label: "ข้อความเด่นในช่อง Remark", hint: "เช่น THANKS FOR CALLING AMPORN" },
+  { k: "headerNote", label: "ข้อความใต้เลขผู้เสียภาษี", rows: 2, hint: "แบบฟอร์มใบกำกับภาษี — เช่น อัตราดอกเบี้ยเมื่อเลยกำหนด" },
+  { k: "payNote", label: "ข้อความการสั่งจ่ายเช็ค", rows: 2, hint: "ใช้ {company} / {companyEn} แทนชื่อบริษัท" },
+  { k: "ownershipNote", label: "ข้อความกรรมสิทธิ์สินค้า / การรับสินค้า", rows: 2 },
+  { k: "copyLabel", label: "ป้ายชุดเอกสาร", rows: 2, hint: "เช่น ต้นฉบับ / ORIGINAL หรือ สำเนา / COPY" },
+];
+
+function DocTextsEditor({ s, setS, canEdit, onSave }: { s: ERPSettings; setS: React.Dispatch<React.SetStateAction<ERPSettings>>; canEdit: boolean; onSave: () => void }) {
+  const [kind, setKind] = React.useState<DocKind>("INV");
+  const dt = getDocText(s, kind);
+  const setField = (k: keyof DocText, v: unknown) =>
+    setS((x) => ({ ...x, template: { ...x.template, docs: { ...(x.template.docs ?? {}), [kind]: { ...(x.template.docs?.[kind] ?? {}), [k]: v } } } }));
+  const reset = () => setS((x) => { const docs = { ...(x.template.docs ?? {}) }; delete docs[kind]; return { ...x, template: { ...x.template, docs } }; });
+  const sampleLines = [
+    { no: 1, code: "SKU002324", description: "Firewall Fortigate-60F Renew Coterm", sub: "S/N FGT60F0000000001", qty: 1, unit: "ชิ้น", unitPrice: 18600, amount: 18600 },
+    { no: 2, code: "SKU002235", description: "Endpoint Security 1 Year", qty: 11, unit: "ชุด", unitPrice: 716, amount: 7876 },
+  ];
+  const sub = 26476;
+  return (
+    <div className="grid gap-4 xl:grid-cols-[420px_minmax(0,1fr)]">
+      <Card>
+        <CardHeader title="ข้อความในเอกสาร" description="รูปแบบเอกสารยึดตามตัวอย่างของบริษัท ข้อความทุกช่องแก้ไขได้แยกตามประเภทเอกสาร" />
+        <CardContent className="space-y-3">
+          <Field label="ประเภทเอกสาร">
+            <Select value={kind} onChange={(v) => setKind(v as DocKind)} options={(Object.keys(DEFAULT_DOC_TEXTS) as DocKind[]).map((k) => ({ value: k, label: `${DOC_KIND_LABEL[k]} (${k})` }))} />
+          </Field>
+          {DOC_FIELDS.map((f) => (
+            <Field key={f.k} label={f.label} hint={f.hint}>
+              {f.rows ? (
+                <Textarea rows={f.rows} value={String(dt[f.k] ?? "")} onChange={(e) => setField(f.k, e.target.value)} disabled={!canEdit} data-testid={`doctext-${f.k}`} />
+              ) : (
+                <Input value={String(dt[f.k] ?? "")} onChange={(e) => setField(f.k, e.target.value)} disabled={!canEdit} data-testid={`doctext-${f.k}`} />
+              )}
+            </Field>
+          ))}
+          <Field label="ช่องลายเซ็น (บรรทัดละ 1)">
+            <Textarea rows={3} value={dt.signatures.join("\n")} onChange={(e) => setField("signatures", e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} disabled={!canEdit} />
+          </Field>
+          {canEdit && (
+            <div className="flex gap-2">
+              <Button onClick={onSave} data-testid="doctext-save"><Save /> บันทึก</Button>
+              <Button variant="outline" onClick={reset}>คืนค่าเริ่มต้นของเอกสารนี้</Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+      <div>
+        <div className="mb-2 text-xs text-slate-500">ตัวอย่างแสดงผลทันทีขณะแก้ไข (กด “บันทึก” เพื่อใช้กับเอกสารจริง)</div>
+        <PrintDoc
+          settings={s}
+          kind={kind}
+          titleTh={dt.titleTh}
+          titleEn={dt.titleEn}
+          docNo={`${kind}0000-0001`}
+          date={todayISO()}
+          party={{ label: kind === "PO" ? "ผู้ขาย" : "ลูกค้า", name: "บริษัท ตัวอย่าง จำกัด", address: "เลขที่ 1 ถนนตัวอย่าง จังหวัดตัวอย่าง 10000", taxId: "0000000000000", code: "C-00001", contact: "คุณตัวอย่าง", tel: "02-000-0000" }}
+          deliverTo={{ name: "", address: "" }}
+          meta={DOC_PREVIEW_META[kind]}
+          lines={sampleLines}
+          totals={[["รวมเงิน / SUB TOTAL", sub], [`ภาษีมูลค่าเพิ่ม ${s.vatPct}% / VAT`, (sub * s.vatPct) / 100], ["รวมเงินทั้งสิ้น / TOTAL", sub * (1 + s.vatPct / 100), true]]}
+        />
+      </div>
+    </div>
+  );
+}
+
+const DOC_PREVIEW_META: Record<DocKind, [string, React.ReactNode][]> = {
+  QT: [["Salesman", "พนักงานขาย"], ["Delivery", "ภายใน 7 วัน"], ["Credit Day", "30 วัน"], ["Quotation Valid", "7 Days"]],
+  SO: [["Customer PO", "PO-0001"], ["Delivery Date", "-"], ["Credit Day", "30 วัน"]],
+  PR: [["Requested By", "ผู้ขอซื้อ"], ["Needed By", "-"], ["Reference SO", "-"]],
+  PO: [["Buyer", "ฝ่ายจัดซื้อ"], ["Delivery Date", "-"], ["Credit Day", "30 วัน"], ["Deliver To", "คลังกลาง"]],
+  INV: [["เลขที่ใบสั่งซื้อ / CUSTOMER ORDER NO.", "PO-0001"], ["คลัง / STORE", "WH-HQ"], ["แผนก / SECTION", "-"], ["เงื่อนไขการชำระเงิน / TERM OF PAYMENT", "30 วัน"], ["วันที่ครบกำหนด / DUE DATE", "-"], ["การขนส่ง / TRANSPORTATION", "-"], ["พนักงานขาย / SALESMAN", "พนักงานขาย"]],
+  DN: [["เลขที่ใบสั่งซื้อ / CUSTOMER ORDER NO.", "PO-0001"], ["ใบสั่งขาย / SALES ORDER", "SO-0001"], ["วันที่ส่ง / DELIVERY DATE", "-"]],
+  RC: [["อ้างอิงใบแจ้งหนี้ / INVOICE NO.", "IV-0001"], ["วิธีชำระ / PAYMENT", "โอน"]],
+  BN: [["เงื่อนไขการชำระเงิน / TERM OF PAYMENT", "30 วัน"], ["วันที่ครบกำหนด / DUE DATE", "-"]],
+};

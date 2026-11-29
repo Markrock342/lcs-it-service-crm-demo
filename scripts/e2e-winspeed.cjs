@@ -353,6 +353,7 @@ const NON_STOCK = new Set(["LICENSE", "SUBSCRIPTION", "INSTALL", "MAINT", "PROJE
   await page.locator('[data-facet] button').first().click();
   if (!(await page.locator('[data-testid="cp-panel"]').count())) await page.locator('[data-testid="cp-toggle"]').click();
   await page.locator('[data-groupby="status"]').click();
+  await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
   const groups = await page.locator("[data-group]").count();
   assert(groups === new Set(d.quotations.map((q) => q.status)).size, `จัดกลุ่มตามสถานะ ${groups} กลุ่ม`);

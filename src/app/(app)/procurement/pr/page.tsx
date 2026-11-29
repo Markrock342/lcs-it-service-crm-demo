@@ -1,16 +1,16 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, FileOutput, XCircle } from "lucide-react";
+import { CheckCircle2, FileOutput, Printer, XCircle } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
 import * as erp from "@/services/erp-service";
 import { stockInfo } from "@/services/erp-domain";
-import { Card, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/misc";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
-import { OdooForm } from "@/components/erp/form-view";
+import { FieldGroups, Notebook, OdooForm, SheetAlert, SheetHead } from "@/components/erp/form-view";
+import { PrintDoc } from "@/components/erp/print-doc";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { MapBadge } from "@/components/erp/tone-badge";
@@ -35,6 +35,7 @@ function Inner() {
   const router = useRouter();
   const { access, role, cap } = useAuth();
   const [reject, setReject] = React.useState(false);
+  const [print, setPrint] = React.useState(false);
   const [choice, setChoice] = React.useState<Record<string, { supplierId: string; unitCost: number }>>({});
   const pr = data.prs.find((p) => p.id === id);
   React.useEffect(() => {
@@ -59,6 +60,8 @@ function Inner() {
         breadcrumb={[{ label: "Procurement", href: "/procurement/?tab=pr" }, { label: pr.no }]}
         record={{ type: "PR", id: pr.id }}
         actions={<>
+          <Button size="sm" variant="outline" onClick={() => setPrint((v) => !v)}><Printer /> {print ? "กลับหน้าเอกสาร" : "ดูเอกสาร / พิมพ์"}</Button>
+          {print && <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ / PDF</Button>}
           {pr.status === "SUBMITTED" && canApprove && (
             <>
               <Button size="sm" variant="success" onClick={() => exec((d, c) => erp.approvePR(d, pr.id, true, "", c))}><CheckCircle2 /> อนุมัติใบขอซื้อ</Button>
@@ -73,22 +76,48 @@ function Inner() {
         </>}
         chatter={<AuditTrail docIds={[pr.id]} />}
       >
-        <div className="o-smart mb-4"><DocumentFlow type="PR" id={pr.id} currentId={pr.id} /></div>
-        <div className="mb-5"><div className="o-sheet-title">
-          <div className="flex items-center gap-2">
-            <h1 className="docno text-[22px] font-semibold text-ink">{pr.no}</h1>
-            <MapBadge map={PR_STATUS} k={pr.status} />
+        {print && (
+          <div className="mb-6">
+            <PrintDoc
+              kind="PR"
+              titleTh="ใบขอซื้อ"
+              titleEn="Purchase Requisition"
+              docNo={pr.no}
+              date={pr.date}
+              party={{ label: "ผู้ขอซื้อ", name: L.empName(pr.requesterId), contact: pr.reason, code: pr.soId ? data.salesOrders.find((x) => x.id === pr.soId)?.no : "-" }}
+              meta={[["Requested By", L.empName(pr.requesterId)], ["Needed By", fmtDate(pr.neededBy)], ["Reference SO", pr.soId ? data.salesOrders.find((x) => x.id === pr.soId)?.no ?? "-" : "-"], ["Status", PR_STATUS[pr.status]?.label ?? pr.status]]}
+              lines={pr.lines.map((l, i) => {
+                const pp = L.product.get(l.productId);
+                const c = choice[l.id]?.unitCost ?? l.estCost;
+                return { no: i + 1, code: pp?.sku, description: pp?.name ?? "", sub: choice[l.id]?.supplierId ? `ผู้ขายที่เสนอ: ${L.supName(choice[l.id].supplierId)}` : undefined, qty: l.qty, unit: pp?.unit ?? "", unitPrice: showCost ? c : undefined, amount: showCost ? l.qty * c : undefined };
+              })}
+              showPrices={showCost}
+              totals={[["ประมาณการรวม", total, true]]}
+            />
           </div>
-          <p className="text-sm text-slate-600">
-            {pr.reason} · ผู้ขอ {L.empName(pr.requesterId)} · ต้องการภายใน {fmtDate(pr.neededBy)}
-            {pr.soId && <> · <EntityLink href={docHref.SO(pr.soId)}>{data.salesOrders.find((s) => s.id === pr.soId)?.no}</EntityLink></>}
-          </p>
-        </div></div>
-
-      {pr.status === "SUBMITTED" && !canApprove && <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900">รอฝ่ายจัดซื้อหรือผู้บริหารอนุมัติใบขอซื้อ</div>}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Card>
-          <CardHeader title="รายการและการเปรียบเทียบราคาผู้ขาย (Supplier Comparison)" description="ระบบเรียงผู้ขายจากราคาต่ำสุด เลือกผู้ขายได้รายการละราย — ระบบจะแยกออก PO ตามผู้ขาย" />
+        )}
+        <SheetHead
+          label="ใบขอซื้อ (Purchase Requisition)"
+          title={pr.no}
+          badge={<MapBadge map={PR_STATUS} k={pr.status} />}
+          subtitle={<>{pr.reason}{pr.soId && <> · <EntityLink href={docHref.SO(pr.soId)}>{data.salesOrders.find((x) => x.id === pr.soId)?.no}</EntityLink></>}</>}
+          smart={<DocumentFlow type="PR" id={pr.id} currentId={pr.id} />}
+        />
+        {pr.status === "SUBMITTED" && !canApprove && <SheetAlert>รอฝ่ายจัดซื้อหรือผู้บริหารอนุมัติใบขอซื้อ</SheetAlert>}
+        <FieldGroups
+          groups={[
+            [["ผู้ขอซื้อ", L.empName(pr.requesterId)], ["เหตุผล", pr.reason], ["อ้างอิงใบสั่งขาย", pr.soId ? <EntityLink key="so" href={docHref.SO(pr.soId)}>{data.salesOrders.find((x) => x.id === pr.soId)?.no}</EntityLink> : "-"]],
+            [["วันที่", fmtDate(pr.date)], ["ต้องการภายใน", fmtDate(pr.neededBy)], ["Supplier PO ที่ออกแล้ว", pr.poIds.length ? <span key="po" className="flex flex-wrap gap-2">{pr.poIds.map((pid) => <EntityLink key={pid} href={docHref.PO(pid)}>{data.pos.find((x) => x.id === pid)?.no}</EntityLink>)}</span> : "-"]],
+          ]}
+        />
+        <Notebook
+          tabs={[
+            {
+              key: "compare",
+              label: "รายการและเปรียบเทียบราคาผู้ขาย",
+              content: (
+                <div>
+                  <p className="mb-2 text-[12px] text-slate-500">ระบบเรียงผู้ขายจากราคาต่ำสุด เลือกผู้ขายได้รายการละราย แล้วระบบจะแยกออก PO ตามผู้ขาย</p>
           <div className="divide-y divide-slate-100">
             {pr.lines.map((l) => {
               const p = L.product.get(l.productId)!;
@@ -123,18 +152,11 @@ function Inner() {
             })}
           </div>
           {showCost && <div className="border-t border-slate-100 px-4 py-2 text-right text-sm">มูลค่าประมาณการ <b>{fmtTHB(total)}</b> (ก่อน VAT)</div>}
-        </Card>
-        <div className="space-y-4">
-          {pr.poIds.length > 0 && (
-            <Card>
-              <CardHeader title="Supplier PO ที่ออกแล้ว" />
-              <div className="space-y-1 p-4 text-sm">
-                {pr.poIds.map((pid) => <div key={pid}><EntityLink href={docHref.PO(pid)}>{data.pos.find((p) => p.id === pid)?.no}</EntityLink></div>)}
-              </div>
-            </Card>
-          )}
-        </div>
-      </div>
+                </div>
+              ),
+            },
+          ]}
+        />
       <ReasonDialog open={reject} onClose={() => setReject(false)} title="ไม่อนุมัติใบขอซื้อ" onSubmit={(r) => exec((d, c) => erp.approvePR(d, pr.id, false, r, c)).ok && setReject(false)} />
       </OdooForm>
     </div>

@@ -312,6 +312,7 @@ const KEY = "amporn-erp-crm-data";
   await shot("p2-13-template-settings");
   d = await store();
   await go(`/finance/invoice/?id=${d.invoices[0].id}`);
+  await page.locator('[data-testid="print-toggle"]').click();
   const doc = page.locator('[data-testid="print-doc"]').first();
   assert((await doc.innerText()).includes("ผู้อนุมัติฝ่ายบัญชี") && (await doc.locator('[data-testid="doc-logo"]').count()) === 1, "Template: ช่องลายเซ็นและโลโก้ใหม่แสดงบนใบแจ้งหนี้");
   await shot("p2-14-invoice-template");

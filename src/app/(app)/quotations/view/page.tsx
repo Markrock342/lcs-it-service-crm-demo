@@ -6,7 +6,6 @@ import { CheckCircle2, FileInput, Pencil, Printer, Send, ShoppingCart, ThumbsDow
 import { useCRM, useData } from "@/store/crm-store";
 import * as erp from "@/services/erp-service";
 import { quotationTotals } from "@/services/erp-domain";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/label";
@@ -15,7 +14,8 @@ import { EmptyState } from "@/components/ui/misc";
 import { QuoteBadge, EntityLink, companyHref, dealHref } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
 import { QuotationDialog } from "@/components/forms/erp-quote-form";
-import { OdooForm } from "@/components/erp/form-view";
+import { FieldGroups, Notebook, OdooForm, SheetAlert, SheetHead } from "@/components/erp/form-view";
+import { Thumb } from "@/components/ui/thumb";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { PrintDoc } from "@/components/erp/print-doc";
@@ -40,6 +40,7 @@ function Inner() {
   const router = useRouter();
   const { access, cap, role } = useAuth();
   const [dlg, setDlg] = React.useState<null | "edit" | "cpo" | "reject" | "approve-no">(null);
+  const [print, setPrint] = React.useState(false);
   const close = () => setDlg(null);
   const q = data.quotations.find((x) => x.id === id);
   if (!id) return null;
@@ -111,53 +112,29 @@ function Inner() {
               <ShoppingCart /> {so.no}
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => window.print()}>
-            <Printer /> พิมพ์ / PDF
+          <Button variant="outline" size="sm" onClick={() => setPrint((v) => !v)}>
+            <Printer /> {print ? "กลับหน้าเอกสาร" : "ดูเอกสาร / พิมพ์"}
           </Button>
+          {print && (
+            <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Printer /> พิมพ์ / PDF
+            </Button>
+          )}
         </>}
         chatter={<AuditTrail docIds={[q.id, ...(cpo ? [cpo.id] : [])]} />}
       >
-        <div className="o-smart mb-4"><DocumentFlow type="QT" id={q.id} currentId={q.id} /></div>
-        <div className="mb-5"><div className="o-sheet-title">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="docno text-[22px] font-semibold text-ink">{q.no}</h1>
-            <QuoteBadge s={q.status} />
-            {(q.revision ?? 0) > 0 && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">Rev.{q.revision}</span>}
-          </div>
-          <p className="text-sm text-slate-600">
-            <EntityLink href={companyHref(q.companyId)}>{co?.name}</EntityLink>
-            {deal && (
-              <>
-                {" "}· <EntityLink href={dealHref(deal.id)} className="font-normal">{deal.title}</EntityLink>
-              </>
-            )}
-          </p>
-        </div></div>
-
-
-      {q.status === "PENDING_APPROVAL" && approval && (
-        <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 print:hidden">
-          <b>รออนุมัติจาก Sales Manager / ผู้บริหาร</b> · ขอเมื่อ {fmtDateTime(approval.requestedAt)} โดย {L.empName(approval.requestedBy)}
-          <ul className="mt-1 list-disc pl-5 text-xs">
-            {approval.reasons.map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <PrintDoc
+        {print && <div className="mb-6"><PrintDoc
+          kind="QT"
           titleTh="ใบเสนอราคา"
           titleEn="Quotation"
           docNo={`${q.no}${q.revision ? ` Rev.${q.revision}` : ""}`}
           date={q.issueDate}
-          party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch, contact: L.ctName(q.contactId) }}
+          party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch, contact: L.ctName(q.contactId), code: co?.code, tel: co?.phone }}
           meta={[
-            ["ยืนราคาถึง", fmtDate(q.validUntil)],
-            ["เงื่อนไขชำระเงิน", q.paymentTerm ?? "-"],
-            ["การส่งมอบ", q.deliveryTerm ?? "-"],
-            ["พนักงานขาย", L.empName(q.createdBy)],
+            ["Salesman", L.empName(q.createdBy)],
+            ["Delivery", q.deliveryTerm ?? "-"],
+            ["Credit Day", q.paymentTerm ?? "-"],
+            ["Quotation Valid", `ถึง ${fmtDate(q.validUntil)}`],
           ]}
           lines={q.lines.map((l, i) => ({ no: i + 1, image: l.productId ? productImage(L.product.get(l.productId)) : undefined, code: L.product.get(l.productId ?? "")?.sku, description: l.description, qty: l.qty, unit: l.unit, unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - (l.discountPct ?? 0) / 100) }))}
           totals={[
@@ -169,71 +146,122 @@ function Inner() {
           ]}
           notes={q.note}
           signatures={["ผู้เสนอราคา", "ผู้อนุมัติ", "ลูกค้าผู้สั่งซื้อ"]}
+        /></div>}
+        <SheetHead
+          label="ใบเสนอราคา (Quotation)"
+          title={<>{q.no}{(q.revision ?? 0) > 0 && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 align-middle text-[11px] font-normal text-slate-600">Rev.{q.revision}</span>}</>}
+          badge={<QuoteBadge s={q.status} />}
+          subtitle={<><EntityLink href={companyHref(q.companyId)}>{co?.name}</EntityLink>{deal && <> · <EntityLink href={dealHref(deal.id)} className="font-normal">{deal.title}</EntityLink></>}</>}
+          smart={<DocumentFlow type="QT" id={q.id} currentId={q.id} />}
         />
-        <div className="space-y-4 print:hidden">
-          {showCost ? (
-            <Card>
-              <CardHeader title="Profitability" description="เห็นเฉพาะผู้มีสิทธิ์ดูต้นทุน" />
-              <CardContent className="space-y-1 text-sm" data-testid="q-profit">
-                <Row k="ยอดขายก่อน VAT" v={fmtTHB(t.net)} />
-                <Row k="ต้นทุนรวม" v={fmtTHB(t.cost)} />
-                <Row k="กำไรขั้นต้น" v={fmtTHB(t.gp)} strong />
-                <Row k="Gross Margin" v={`${fmt(t.marginPct, 2)}%`} strong />
-                <div className="pt-1 text-[11px] text-slate-500">เกณฑ์ขั้นต่ำ {data.settings.marginThresholdPct}%</div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardContent className="text-xs text-slate-500">ข้อมูลต้นทุนและกำไรถูกซ่อนตามสิทธิ์ของบทบาท</CardContent>
-            </Card>
-          )}
-          {warnings.length > 0 && (
-            <Card>
-              <CardHeader title="คำเตือน" />
-              <CardContent>
-                <ul className="list-disc space-y-1 pl-4 text-xs text-amber-800">
-                  {warnings.map((w, i) => (
-                    <li key={i}>{w.text}</li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-          )}
-          {cpo && (
-            <Card>
-              <CardHeader title="PO จากลูกค้า (Customer PO)" description="เอกสารที่ลูกค้าออกให้บริษัท — คนละเอกสารกับ Supplier PO" />
-              <CardContent className="space-y-1 text-sm">
-                <Row k="เลขที่ PO ลูกค้า" v={cpo.poNumber} strong />
-                <Row k="วันที่ PO" v={fmtDate(cpo.poDate)} />
-                <Row k="มูลค่า" v={fmtTHB(cpo.amount)} />
-                <Row k="ไฟล์แนบ" v={cpo.fileName ?? "-"} />
-                <Row k="บันทึกโดย" v={L.empName(cpo.receivedBy)} />
-              </CardContent>
-            </Card>
-          )}
-          {(q.revisions?.length ?? 0) > 0 && (
-            <Card>
-              <CardHeader title="Revision History" />
-              <CardContent className="space-y-1 text-xs">
-                {q.revisions!.map((r) => (
-                  <div key={r.rev + r.at} className="flex justify-between">
-                    <span>
-                      Rev.{r.rev} · {fmtDateTime(r.at)} · {L.empName(r.by)}
-                    </span>
-                    <span className="tabular-nums">{fmtTHB(r.total)}</span>
+        {q.status === "PENDING_APPROVAL" && approval && (
+          <SheetAlert>
+            <b>รออนุมัติจาก Sales Manager / ผู้บริหาร</b> · ขอเมื่อ {fmtDateTime(approval.requestedAt)} โดย {L.empName(approval.requestedBy)}
+            <ul className="mt-1 list-disc pl-5 text-xs">{approval.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          </SheetAlert>
+        )}
+        {warnings.length > 0 && (
+          <SheetAlert tone="warning">
+            <ul className="list-disc space-y-0.5 pl-4 text-xs">{warnings.map((w, i) => <li key={i}>{w.text}</li>)}</ul>
+          </SheetAlert>
+        )}
+        <FieldGroups
+          groups={[
+            [["ลูกค้า", <EntityLink key="c" href={companyHref(q.companyId)}>{co?.name}</EntityLink>], ["ผู้ติดต่อ", L.ctName(q.contactId)], ["โอกาสการขาย", deal ? <EntityLink key="d" href={dealHref(deal.id)}>{deal.title}</EntityLink> : "-"], ["พนักงานขาย", L.empName(q.createdBy)]],
+            [["วันที่ออก", fmtDate(q.issueDate)], ["ยืนราคาถึง", fmtDate(q.validUntil)], ["เงื่อนไขชำระเงิน", q.paymentTerm ?? "-"], ["การส่งมอบ", q.deliveryTerm ?? "-"]],
+          ]}
+        />
+        {showCost && (
+          <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-hairline bg-hairline text-sm sm:grid-cols-4" data-testid="q-profit">
+            {[["ยอดขายก่อน VAT", fmtTHB(t.net)], ["ต้นทุนรวม", fmtTHB(t.cost)], ["กำไรขั้นต้น", fmtTHB(t.gp)], ["Gross Margin", `${fmt(t.marginPct, 2)}%`]].map(([k, v]) => (
+              <div key={k} className="bg-white px-3 py-2">
+                <div className="text-[11.5px] text-slate-500">{k}</div>
+                <div className={`tabular-nums font-semibold ${k === "Gross Margin" && t.marginPct < data.settings.marginThresholdPct ? "text-amber-700" : "text-ink"}`}>{v}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        <Notebook
+          tabs={[
+            {
+              key: "lines",
+              label: "รายการสินค้า / บริการ",
+              content: (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-sm">
+                    <thead className="border-b border-slate-200 text-[11.5px] text-slate-600">
+                      <tr>
+                        <th className="px-2 py-2 text-left">สินค้า / บริการ</th>
+                        <th className="px-2 py-2 text-right">จำนวน</th>
+                        <th className="px-2 py-2 text-left">หน่วย</th>
+                        <th className="px-2 py-2 text-right">ราคา/หน่วย</th>
+                        <th className="px-2 py-2 text-right">ส่วนลด</th>
+                        <th className="px-2 py-2 text-right">จำนวนเงิน</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {q.lines.map((l, i) => {
+                        const pp = l.productId ? L.product.get(l.productId) : undefined;
+                        return (
+                          <tr key={i} className="border-b border-slate-100">
+                            <td className="px-2 py-2">
+                              <div className="flex items-start gap-2.5">
+                                {pp && <Thumb src={productImage(pp)} size={32} className="mt-0.5" />}
+                                <div>
+                                  <div className="font-medium text-slate-800">{l.description}</div>
+                                  {pp && <div className="docno text-[11px] text-slate-500">{pp.sku}</div>}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.qty)}</td>
+                            <td className="px-2 py-2">{l.unit}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.unitPrice, 2)}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{l.discountPct ? `${l.discountPct}%` : "-"}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.qty * l.unitPrice * (1 - (l.discountPct ?? 0) / 100), 2)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  <div className="ml-auto mt-3 w-full max-w-xs space-y-1 text-sm">
+                    <Row k="รวมเป็นเงิน" v={fmt(t.gross, 2)} />
+                    <Row k="ส่วนลด" v={fmt(t.gross - t.net, 2)} />
+                    <Row k="ยอดก่อนภาษี" v={fmt(t.net, 2)} />
+                    <Row k={`ภาษีมูลค่าเพิ่ม ${q.vatPct}%`} v={fmt(t.vat, 2)} />
+                    <div className="border-t border-slate-300 pt-1"><Row k="รวมทั้งสิ้น" v={fmtTHB(t.total)} strong /></div>
                   </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-          {q.internalNote && (
-            <Card>
-              <CardHeader title="บันทึกภายใน" />
-              <CardContent className="text-xs text-slate-600">{q.internalNote}</CardContent>
-            </Card>
-          )}
-        </div>
-      </div>
+                </div>
+              ),
+            },
+            {
+              key: "other",
+              label: "ข้อมูลอื่น",
+              content: (
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-1 text-sm">
+                    <div className="mb-1 font-semibold text-ink">PO จากลูกค้า (Customer PO)</div>
+                    {cpo ? (<><Row k="เลขที่ PO ลูกค้า" v={cpo.poNumber} strong /><Row k="วันที่ PO" v={fmtDate(cpo.poDate)} /><Row k="มูลค่า" v={fmtTHB(cpo.amount)} /><Row k="ไฟล์แนบ" v={cpo.fileName ?? "-"} /><Row k="บันทึกโดย" v={L.empName(cpo.receivedBy)} /></>) : <div className="text-xs text-slate-500">ยังไม่ได้รับ PO จากลูกค้า</div>}
+                  </div>
+                  <div className="space-y-1 text-sm">
+                    <div className="mb-1 font-semibold text-ink">บันทึกภายใน</div>
+                    <div className="text-xs text-slate-600">{q.internalNote || "-"}</div>
+                    {(q.revisions?.length ?? 0) > 0 && (
+                      <div className="pt-3">
+                        <div className="mb-1 font-semibold text-ink">Revision History</div>
+                        {q.revisions!.map((r) => (
+                          <div key={r.rev + r.at} className="flex justify-between text-xs">
+                            <span>Rev.{r.rev} · {fmtDateTime(r.at)} · {L.empName(r.by)}</span>
+                            <span className="tabular-nums">{fmtTHB(r.total)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ),
+            },
+          ]}
+        />
 
       <QuotationDialog open={dlg === "edit"} onOpenChange={(o) => !o && close()} quotation={q} />
       <CPODialog open={dlg === "cpo"} onClose={close} amount={t.total} onSubmit={(i) => exec((d, c) => erp.recordCustomerPO(d, q.id, i, c)).ok && close()} />

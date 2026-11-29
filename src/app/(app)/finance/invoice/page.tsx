@@ -6,7 +6,6 @@ import { useCRM, useData } from "@/store/crm-store";
 import * as erp from "@/services/erp-service";
 import * as acct from "@/services/acct-service";
 import { docTotals } from "@/services/erp-domain";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/label";
@@ -15,7 +14,9 @@ import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/misc";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
-import { OdooForm } from "@/components/erp/form-view";
+import { FieldGroups, Notebook, OdooForm, SheetHead } from "@/components/erp/form-view";
+import { DocJournal } from "@/components/erp/audit-trail";
+import { Thumb } from "@/components/ui/thumb";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { AuditTrail } from "@/components/erp/audit-trail";
 import { PrintDoc } from "@/components/erp/print-doc";
@@ -41,6 +42,7 @@ function Inner() {
   const [dlg, setDlg] = React.useState<null | "rc" | "CN" | "DBN">(null);
   const [xml, setXml] = React.useState(false);
   const [doc, setDoc] = React.useState<"INV" | "RC" | "BN">("INV");
+  const [print, setPrint] = React.useState(false);
   const inv = data.invoices.find((x) => x.id === id);
   if (!id) return null;
   if (!inv) return <EmptyState title="ไม่พบใบแจ้งหนี้" />;
@@ -64,78 +66,127 @@ function Inner() {
           <Button size="sm" variant="ghost" onClick={() => setXml(true)}>XML e-Tax</Button>
           {canFin && <Button size="sm" variant="outline" onClick={() => setDlg("CN")}><FileMinus2 /> ใบลดหนี้</Button>}
           {canFin && <Button size="sm" variant="outline" onClick={() => setDlg("DBN")}><FilePlus2 /> ใบเพิ่มหนี้</Button>}
-          <Select size="sm" className="w-48" value={doc} onChange={(v) => setDoc(v as "INV" | "RC" | "BN")} options={[{ value: "INV", label: "ใบแจ้งหนี้/ใบกำกับภาษี" }, { value: "BN", label: "ใบวางบิล (Billing Note)" }, ...(rcs.length ? [{ value: "RC", label: "ใบเสร็จรับเงิน (ล่าสุด)" }] : [])]} />
-          <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ / PDF</Button>
+          <Button size="sm" variant="outline" onClick={() => setPrint((v) => !v)} data-testid="print-toggle"><Printer /> {print ? "กลับหน้าเอกสาร" : "ดูเอกสาร / พิมพ์"}</Button>
+          {print && <Select size="sm" className="w-48" value={doc} onChange={(v) => setDoc(v as "INV" | "RC" | "BN")} options={[{ value: "INV", label: "ใบกำกับภาษี/ใบส่งของ" }, { value: "BN", label: "ใบวางบิล (Billing Note)" }, ...(rcs.length ? [{ value: "RC", label: "ใบเสร็จรับเงิน (ล่าสุด)" }] : [])]} />}
+          {print && <Button size="sm" variant="outline" onClick={() => window.print()}><Printer /> พิมพ์ / PDF</Button>}
         </>}
       >
-        <div className="o-smart mb-4"><DocumentFlow type="INV" id={inv.id} currentId={inv.id} /></div>
-        <div className="mb-5"><div className="o-sheet-title">
-          <div className="flex items-center gap-2">
-            <h1 className="docno text-[22px] font-semibold text-ink">{inv.no}</h1>
-            <MapBadge map={BILL_STATUS} k={inv.status} />
-          </div>
-          <p className="text-sm text-slate-600">{co?.name} · {so && <EntityLink href={docHref.SO(so.id)}>{so.no}</EntityLink>} · คงค้าง <b data-testid="inv-outstanding">{fmtTHB(out)}</b></p>
-        </div></div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
+        {print && <div className="mb-6">
         {doc === "BN" ? (
           <PrintDoc
+            kind="BN"
             titleTh="ใบวางบิล"
             titleEn="Billing Note (Demo)"
             docNo={inv.no.replace(/^[A-Z]+/, "BN")}
             date={inv.date}
-            party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch }}
-            meta={[["ครบกำหนดชำระ", fmtDate(inv.dueDate)], ["เงื่อนไข", so?.paymentTerm ?? "-"]]}
+            party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch, code: co?.code, tel: co?.phone }}
+            meta={[["เงื่อนไขการชำระเงิน / TERM OF PAYMENT", so?.paymentTerm ?? "-"], ["วันที่ครบกำหนด / DUE DATE", fmtDate(inv.dueDate)]]}
             lines={[{ no: 1, code: inv.no, description: `ใบแจ้งหนี้ ${inv.no} ลงวันที่ ${fmtDate(inv.date)}`, qty: 1, unit: "ฉบับ", unitPrice: inv.total, amount: inv.total }]}
             totals={[["ยอดตามใบแจ้งหนี้", inv.total], ["ชำระแล้ว", inv.paid], ["ยอดวางบิล", out, true]]}
             signatures={["ผู้วางบิล", "ผู้รับวางบิล", "วันนัดรับเช็ค"]}
           />
         ) : doc === "INV" || !rcs.length ? (
           <PrintDoc
+            kind="INV"
             titleTh="ใบแจ้งหนี้ / ใบกำกับภาษี"
             titleEn="Invoice / Tax Invoice (Demo)"
             docNo={inv.no}
             date={inv.date}
-            party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch }}
-            meta={[["ครบกำหนดชำระ", fmtDate(inv.dueDate)], ["อ้างอิงใบสั่งขาย", so?.no ?? "-"], ["PO ลูกค้า", cpo?.poNumber ?? "-"], ["เงื่อนไข", so?.paymentTerm ?? "-"]]}
+            party={{ label: "ลูกค้า", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, branch: co?.branch, code: co?.code, tel: co?.phone }}
+            deliverTo={{ name: co?.deliveryAddress && co.deliveryAddress !== co.billingAddress ? co.name : "", address: co?.deliveryAddress && co.deliveryAddress !== co.billingAddress ? co.deliveryAddress : "" }}
+            meta={[["เลขที่ใบสั่งซื้อ / CUSTOMER ORDER NO.", cpo?.poNumber ?? "-"], ["คลัง / STORE", "WH-HQ"], ["แผนก / SECTION", "-"], ["เงื่อนไขการชำระเงิน / TERM OF PAYMENT", so?.paymentTerm ?? "-"], ["วันที่ครบกำหนด / DUE DATE", fmtDate(inv.dueDate)], ["การขนส่ง / TRANSPORTATION", "-"], ["พนักงานขาย / SALESMAN", L.empName(so?.salesId)]]}
             lines={inv.lines.map((l, i) => ({ no: i + 1, image: productImage(L.product.get(l.productId)), code: L.product.get(l.productId)?.sku, description: l.description, qty: l.qty, unit: L.product.get(l.productId)?.unit ?? "", unitPrice: l.unitPrice, discountPct: l.discountPct, amount: l.qty * l.unitPrice * (1 - l.discountPct / 100) }))}
             totals={[["รวมเป็นเงิน", t.gross], ["ส่วนลด", t.itemDiscount + t.docDiscount], ["มูลค่าก่อนภาษี", inv.subtotal], [`ภาษีมูลค่าเพิ่ม ${inv.vatPct}%`, inv.vat], ["รวมทั้งสิ้น", inv.total, true], ...(inv.whtPct ? ([[`หัก ณ ที่จ่าย ${inv.whtPct}% (โดยประมาณ)`, t.wht]] as [string, number][]) : [])]}
-            notes="เอกสาร Demo — รูปแบบใบกำกับภาษีจริงจะปรับตามตัวอย่างเอกสารของบริษัทและตรวจสอบโดยผู้ทำบัญชี"
             signatures={["ผู้รับสินค้า / บริการ", "ผู้รับเงิน", "ผู้มีอำนาจลงนาม"]}
           />
         ) : (
           <PrintDoc
+            kind="RC"
             titleTh="ใบเสร็จรับเงิน"
             titleEn="Receipt"
             docNo={rcs[0].no}
             date={rcs[0].date}
-            party={{ label: "ได้รับเงินจาก", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId }}
-            meta={[["อ้างอิงใบแจ้งหนี้", inv.no], ["วิธีชำระ", rcs[0].method]]}
+            party={{ label: "ได้รับเงินจาก", name: co?.name ?? "", address: co?.billingAddress, taxId: co?.taxId, code: co?.code, tel: co?.phone }}
+            meta={[["อ้างอิงใบแจ้งหนี้ / INVOICE NO.", inv.no], ["วิธีชำระ / PAYMENT", rcs[0].method]]}
             lines={[{ no: 1, description: `ชำระค่าสินค้า/บริการตาม ${inv.no}`, qty: 1, unit: "รายการ", unitPrice: rcs[0].amount + rcs[0].wht, amount: rcs[0].amount + rcs[0].wht }]}
             totals={[["ยอดชำระ", rcs[0].amount + rcs[0].wht], ["ภาษีหัก ณ ที่จ่าย", rcs[0].wht], ["รับเงินสุทธิ", rcs[0].amount, true]]}
             signatures={["ผู้จ่ายเงิน", "ผู้รับเงิน", "ผู้มีอำนาจลงนาม"]}
           />
         )}
-        <div className="space-y-4 print:hidden">
-          <Card>
-            <CardHeader title="การรับชำระ" description={`ชำระแล้ว ${fmtTHB(inv.paid)} จาก ${fmtTHB(inv.total)}`} />
-            <CardContent className="space-y-1 text-sm">
-              {rcs.length === 0 && <span className="text-xs text-slate-400">ยังไม่มีการชำระ</span>}
-              {rcs.map((r) => (
-                <div key={r.id} className="flex justify-between gap-2">
-                  <span>{r.no} · {fmtDate(r.date)}</span>
-                  <span className="tabular-nums">{fmtTHB(r.amount)}{r.wht ? ` +WHT ${fmt(r.wht)}` : ""}</span>
+        </div>}
+        <SheetHead
+          label={`${inv.kind === "CASH" ? "ขายสด" : "ขายเชื่อ"} · ใบแจ้งหนี้ / ใบกำกับภาษี`}
+          title={inv.no}
+          badge={<MapBadge map={BILL_STATUS} k={inv.status} />}
+          subtitle={<>{co?.name} · {so && <EntityLink href={docHref.SO(so.id)}>{so.no}</EntityLink>} · คงค้าง <b data-testid="inv-outstanding">{fmtTHB(out)}</b></>}
+          smart={<DocumentFlow type="INV" id={inv.id} currentId={inv.id} />}
+        />
+        <FieldGroups
+          groups={[
+            [["ลูกค้า", co?.name ?? "-"], ["เลขประจำตัวผู้เสียภาษี", co?.taxId ?? "-"], ["ใบสั่งขาย", so ? <EntityLink key="so" href={docHref.SO(so.id)}>{so.no}</EntityLink> : "-"], ["PO ลูกค้า", cpo?.poNumber ?? "-"]],
+            [["วันที่", fmtDate(inv.date)], ["ครบกำหนดชำระ", fmtDate(inv.dueDate)], ["เงื่อนไขชำระ", so?.paymentTerm ?? "-"], ["e-Tax", inv.etax?.status === "SENT" ? `ส่งแล้ว (${inv.etax.ref})` : "รอส่ง (จำลอง)"]],
+          ]}
+        />
+        <Notebook
+          tabs={[
+            {
+              key: "lines",
+              label: "รายการ",
+              content: (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[720px] text-sm">
+                    <thead className="border-b border-slate-200 text-[11.5px] text-slate-600">
+                      <tr><th className="px-2 py-2 text-left">สินค้า / บริการ</th><th className="px-2 py-2 text-right">จำนวน</th><th className="px-2 py-2 text-right">ราคา/หน่วย</th><th className="px-2 py-2 text-right">ส่วนลด</th><th className="px-2 py-2 text-right">จำนวนเงิน</th></tr>
+                    </thead>
+                    <tbody>
+                      {inv.lines.map((l, i) => {
+                        const pp = L.product.get(l.productId);
+                        return (
+                          <tr key={i} className="border-b border-slate-100">
+                            <td className="px-2 py-2"><div className="flex items-start gap-2.5">{pp && <Thumb src={productImage(pp)} size={32} className="mt-0.5" />}<div><div className="font-medium text-slate-800">{l.description}</div><div className="docno text-[11px] text-slate-500">{pp?.sku}</div></div></div></td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.qty)} {pp?.unit}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.unitPrice, 2)}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{l.discountPct ? `${l.discountPct}%` : "-"}</td>
+                            <td className="px-2 py-2 text-right tabular-nums">{fmt(l.qty * l.unitPrice * (1 - l.discountPct / 100), 2)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  <div className="ml-auto mt-3 w-full max-w-xs space-y-1 text-sm">
+                    {[["รวมเป็นเงิน", t.gross], ["ส่วนลด", t.itemDiscount + t.docDiscount], ["มูลค่าก่อนภาษี", inv.subtotal], [`ภาษีมูลค่าเพิ่ม ${inv.vatPct}%`, inv.vat]].map(([k, v]) => (
+                      <div key={String(k)} className="flex justify-between"><span className="text-slate-500">{k}</span><span className="tabular-nums">{fmt(Number(v), 2)}</span></div>
+                    ))}
+                    <div className="flex justify-between border-t border-slate-300 pt-1 font-semibold"><span>รวมทั้งสิ้น</span><span className="tabular-nums">{fmtTHB(inv.total)}</span></div>
+                    <div className="flex justify-between text-slate-600"><span>ชำระแล้ว</span><span className="tabular-nums">{fmtTHB(inv.paid)}</span></div>
+                  </div>
                 </div>
-              ))}
-              {notes.map((n) => (
-                <div key={n.id} className="flex justify-between gap-2 text-xs text-slate-600">
-                  <span>{n.no} ({n.kind === "CN" ? "ลดหนี้" : "เพิ่มหนี้"})</span>
-                  <span>{fmtTHB(n.amount)}</span>
+              ),
+            },
+            {
+              key: "pay",
+              label: `การรับชำระ (${rcs.length + notes.length})`,
+              content: (
+                <div className="space-y-1 text-sm">
+                  {rcs.length === 0 && notes.length === 0 && <span className="text-xs text-slate-400">ยังไม่มีการชำระ</span>}
+                  {rcs.map((r) => (
+                    <div key={r.id} className="flex justify-between gap-2 border-b border-slate-100 py-1">
+                      <span><span className="docno">{r.no}</span> · {fmtDate(r.date)} · {r.method}</span>
+                      <span className="tabular-nums">{fmtTHB(r.amount)}{r.wht ? ` +WHT ${fmt(r.wht)}` : ""}</span>
+                    </div>
+                  ))}
+                  {notes.map((n) => (
+                    <div key={n.id} className="flex justify-between gap-2 border-b border-slate-100 py-1 text-slate-600">
+                      <span><span className="docno">{n.no}</span> ({n.kind === "CN" ? "ลดหนี้" : "เพิ่มหนี้"})</span>
+                      <span className="tabular-nums">{fmtTHB(n.amount)}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+              ),
+            },
+            { key: "journal", label: "บันทึกบัญชี", content: <DocJournal docIds={[inv.id, ...rcs.map((r) => r.id)]} /> },
+          ]}
+        />
       <Dialog open={xml} onOpenChange={setXml}>
         <DialogContent size="lg" title={`e-Tax Invoice XML (จำลอง) — ${inv.no}`} description="ตัวอย่างโครงสร้างข้อมูลเพื่อแสดงแนวคิดเท่านั้น ไม่ใช่ไฟล์ที่ส่งกรมสรรพากรได้จริง การเชื่อมต่อจริงต้องผ่านผู้ให้บริการที่ได้รับอนุญาตและตรวจสอบกับผู้ทำบัญชี">
           <div className="mb-2 text-[12.5px] text-slate-600">สถานะ: <b>{inv.etax?.status === "SENT" ? `ส่งแล้ว (${inv.etax.ref})` : "รอส่ง"}</b></div>

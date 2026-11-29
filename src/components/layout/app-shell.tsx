@@ -22,6 +22,7 @@ import {
 import { useLang, useT } from "@/lib/i18n";
 import { useDensity } from "@/lib/density";
 import { AIPanel } from "./ai-panel";
+import { Sidebar } from "./sidebar";
 import { CommandPalette } from "./command-palette";
 import { Notifications } from "./notifications";
 import { useCRM, useSession } from "@/store/crm-store";
@@ -241,6 +242,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
+        <div className="flex min-w-0 flex-1">
+        <Sidebar apps={visibleApps} current={app} role={session.role} isActive={isActive} L={L} pending={pendingApprovals} />
+        <div className="flex min-w-0 flex-1 flex-col">
         <main data-route={path} className="min-w-0 flex-1 px-3 py-4 sm:px-5 lg:px-6 print:p-0">
           {allowed ? (
             children
@@ -256,6 +260,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </main>
         <footer className="border-t border-hairline px-5 py-2 text-[11px] text-slate-500 print:hidden">Powered by Limit Code Studio · Demo Prototype · ข้อมูลสมมติ{lastSync ? ` · ซิงก์ ${timeAgo(lastSync)}` : ""}</footer>
+        </div>
+        </div>
 
         {/* ---------- Mobile: app menu sheet ---------- */}
         {mobileGroup && (

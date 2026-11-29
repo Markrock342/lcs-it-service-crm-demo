@@ -7,7 +7,7 @@ import type { ERPKeys } from "./erp-seed";
 import type { Activity, ActivityKind, CatalogItem, Company, Contact, Contract, CRMData, Deal, DealStage, Employee, Quotation, ServiceCategory, SlaLevel, Task, TaskType, Ticket, TicketPriority, TicketStatus } from "@/lib/types";
 import { quoteTotals } from "./domain";
 
-export const DATA_VERSION = 13;
+export const DATA_VERSION = 14;
 
 function rng(seed: number) {
   let a = seed;

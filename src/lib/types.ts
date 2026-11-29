@@ -519,7 +519,11 @@ export interface ERPSettings {
     showProductImages?: boolean;
     showApproval?: boolean;
     signatureLabels?: string[];
+    /** per-document editable texts (titles, remarks, notes, signature labels) */
+    docs?: Partial<Record<import("./doc-templates").DocKind, Partial<import("./doc-templates").DocText>>>;
   };
+  addressEn?: string;
+  fax?: string;
 }
 
 export interface Supplier {
