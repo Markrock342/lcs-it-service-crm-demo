@@ -7,8 +7,8 @@ const fs = require("fs");
 const ROOT = path.join(__dirname, "..");
 // EDITION=generic → company-neutral manual (screenshots from the NEXT_PUBLIC_EDITION=generic build)
 const GEN = process.env.EDITION === "generic";
-const SHOTS = path.join(ROOT, "docs", "manual", GEN ? "shots-generic" : "shots-amporn");
-const OUT = path.join(ROOT, "docs", GEN ? "LCS_ERP_AI_User_Manual.pdf" : "LCS_AMPORN_ERP_CRM_Demo_User_Manual.pdf");
+const SHOTS = process.env.SHOTS_DIR || path.join(ROOT, "docs", "manual", GEN ? "shots-generic" : "shots-amporn");
+const OUT = process.env.OUT_PDF || path.join(ROOT, "docs", GEN ? "LCS_ERP_AI_User_Manual.pdf" : "LCS_AMPORN_ERP_CRM_Demo_User_Manual.pdf");
 const FONT = path.join(ROOT, "node_modules", "@fontsource", "ibm-plex-sans-thai", "files");
 const DEMO_URL = process.argv[2] || (GEN ? "https://www.limitcode.shop/demo_erp_ai/" : "https://amporn-erp-crm-demo.pages.dev");
 const DOC_NO = GEN ? "LCS-DOC-ERP-001" : "LCS-DOC-AMP-001";
