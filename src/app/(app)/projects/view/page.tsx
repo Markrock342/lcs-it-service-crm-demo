@@ -13,7 +13,7 @@ import { Checkbox, EmptyState } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { EntityLink } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
-import { OdooForm } from "@/components/erp/form-view";
+import { FieldGroups, Notebook, OdooForm, SheetHead } from "@/components/erp/form-view";
 import { DocumentFlow } from "@/components/erp/document-flow";
 import { Gantt } from "@/components/erp/gantt";
 import { AuditTrail } from "@/components/erp/audit-trail";
@@ -68,17 +68,44 @@ function Inner() {
         </>}
         chatter={<AuditTrail docIds={[pj.id]} />}
       >
-        {so && <div className="o-smart mb-4"><DocumentFlow type="PJ" id={pj.id} currentId={pj.id} /></div>}
-        <div className="mb-5"><div className="o-sheet-title">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{pj.no}</h1>
-            <MapBadge map={PROJECT_STATUS} k={pj.status} />
+        <SheetHead
+          label="โครงการติดตั้ง (Project)"
+          title={pj.no}
+          badge={<MapBadge map={PROJECT_STATUS} k={pj.status} />}
+          subtitle={<>{pj.name} · {L.coName(pj.customerId)}</>}
+          smart={so ? <DocumentFlow type="PJ" id={pj.id} currentId={pj.id} /> : undefined}
+        />
+        <FieldGroups
+          groups={[
+            [["ลูกค้า", L.coName(pj.customerId)], ["Project Manager", L.empName(pj.pmId)], ["ช่างที่มอบหมาย", pj.technicianIds.length ? pj.technicianIds.map((t) => L.empName(t)).join(", ") : <span key="n" className="text-amber-700">ยังไม่ได้มอบหมายช่าง</span>], ["ใบสั่งขาย", so ? <EntityLink key="so" href={docHref.SO(so.id)}>{so.no}</EntityLink> : "-"]],
+            [["วันเริ่ม", fmtDate(pj.startDate)], ["กำหนดเสร็จ", fmtDate(pj.endDate)], ["Milestones", `${done}/${pj.milestones.length} เสร็จ`], ["เอกสารที่เกี่ยวข้อง", <span key="docs" className="flex flex-wrap gap-x-2">{pos.map((p) => <EntityLink key={p.id} href={docHref.PO(p.id)}>{p.no}</EntityLink>)}{invs.map((i) => <EntityLink key={i.id} href={docHref.INV(i.id)}>{i.no}</EntityLink>)}{!pos.length && !invs.length && "-"}</span>]],
+          ]}
+        />
+        {cap("VIEW_COST") && (
+          <div className="mb-4 rounded-[4px] border border-hairline px-4 py-3 text-sm" data-testid="project-cost">
+            <div className="mb-1 font-semibold text-ink">งบประมาณเทียบต้นทุนจริง</div>
+            <div className="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+                <div className="flex justify-between"><span className="text-slate-500">มูลค่าโครงการ (ก่อน VAT)</span><span>{fmtTHB(fin.revenue)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">งบประมาณต้นทุน</span><span>{fmtTHB(pj.budget)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">อุปกรณ์ที่ส่งแล้ว</span><span>{fmtTHB(fin.goods)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">ค่าแรง</span><span>{fmtTHB(fin.labor)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">วัสดุสิ้นเปลือง</span><span>{fmtTHB(fin.material)}</span></div>
+                <div className="flex justify-between"><span className="text-slate-500">ค่าใช้จ่ายอื่น</span><span>{fmtTHB(fin.other)}</span></div>
+                <div className="flex justify-between border-t border-slate-200 pt-1"><span className="text-slate-500">ต้นทุนจริงรวม</span><b className={cost > pj.budget ? "text-red-600" : ""}>{fmtTHB(cost)}</b></div>
+                <div className="sm:col-span-2"><Progress value={Math.min(100, (cost / Math.max(1, pj.budget)) * 100)} showLabel tone={cost > pj.budget ? "red" : "blue"} /></div>
+                <div className="flex justify-between"><span className="text-slate-500">กำไรโครงการ</span><b className={fin.profit < 0 ? "text-red-600" : "text-emerald-700"}>{fmtTHB(fin.profit)} ({fin.marginPct.toFixed(1)}%)</b></div>
+                {pj.expenses.map((x) => <div key={x.id} className="flex justify-between text-xs text-slate-600"><span>{x.note}</span><span>{fmtTHB(x.amount)}</span></div>)}
+                          </div>
           </div>
-          <p className="text-sm text-slate-600">{pj.name} · {L.coName(pj.customerId)} · {fmtDate(pj.startDate)} – {fmtDate(pj.endDate)}</p>
-        </div></div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-4">
-          <Card>
+        )}
+        <Notebook
+          tabs={[
+            {
+              key: "plan",
+              label: "แผนงาน",
+              content: (
+                <div className="space-y-4">
+<Card>
             <CardHeader title="Milestones" description={`${done}/${pj.milestones.length} เสร็จ`} />
             <CardContent>
               <Progress value={(done / pj.milestones.length) * 100} showLabel className="mb-3" />
@@ -99,11 +126,11 @@ function Inner() {
               {pj.acceptedAt && <div className="mt-3 rounded bg-emerald-50 px-3 py-2 text-sm text-emerald-800">ส่งมอบแล้ว {fmtDateTime(pj.acceptedAt)} · ผู้รับมอบ {pj.acceptedBy}</div>}
             </CardContent>
           </Card>
-          <Card>
+<Card>
             <CardHeader title="Project Timeline (Gantt)" description="ช่วงเวลาของแต่ละ Milestone เทียบกับวันนี้" />
             <Gantt minWidth={640} rows={pj.milestones.map((m) => ({ id: m.id, label: m.name, start: m.start ?? pj.startDate, end: m.due, tone: m.done ? "green" : m.due < today ? "red" : "blue", progress: m.done ? 100 : 0 }))} />
           </Card>
-          <Card>
+<Card>
             <CardHeader title="งานย่อย (Tasks)" description={`${(pj.tasks ?? []).filter((t) => t.done).length}/${(pj.tasks ?? []).length} เสร็จ`} />
             <CardContent className="space-y-1.5">
               {(pj.tasks ?? []).length === 0 && <span className="text-xs text-slate-400">ยังไม่มีงานย่อย</span>}
@@ -116,7 +143,7 @@ function Inner() {
               ))}
             </CardContent>
           </Card>
-          <Card>
+<Card>
             <CardHeader title="ตารางเข้าหน้างาน / มอบหมายช่าง" />
             <CardContent className="space-y-1 text-sm">
               {(pj.visits ?? []).length === 0 && <span className="text-xs text-slate-400">ยังไม่มีนัดหมาย</span>}
@@ -128,8 +155,16 @@ function Inner() {
               ))}
             </CardContent>
           </Card>
-          {so && (
-            <Card>
+                </div>
+              ),
+            },
+            {
+              key: "bom",
+              label: "อุปกรณ์ (BOM)",
+              content: (
+                <div className="space-y-4">
+{so && (
+<Card>
               <CardHeader title="Bill of Materials (จากใบสั่งขาย)" description="สถานะจอง / ส่ง / แจ้งหนี้ของอุปกรณ์และบริการในโครงการ" />
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-[11px] text-slate-500"><tr><th className="px-3 py-2 text-left">รายการ</th><th className="px-3 py-2 text-right">สั่ง</th><th className="px-3 py-2 text-right">จอง</th><th className="px-3 py-2 text-right">ส่ง</th><th className="px-3 py-2 text-right">แจ้งหนี้</th>{cap("VIEW_COST") && <th className="px-3 py-2 text-right">ต้นทุน</th>}</tr></thead>
@@ -147,8 +182,8 @@ function Inner() {
                 </tbody>
               </table>
             </Card>
-          )}
-          <Card>
+)}
+<Card>
             <CardHeader title="อุปกรณ์ที่ส่งเข้าหน้างาน" description="จากใบส่งของที่อ้างอิงใบสั่งขายของโครงการ" />
             <CardContent className="space-y-1 text-sm">
               {dns.length === 0 && <span className="text-xs text-slate-400">ยังไม่มีการส่งอุปกรณ์</span>}
@@ -157,38 +192,11 @@ function Inner() {
               ))}
             </CardContent>
           </Card>
-        </div>
-        <div className="space-y-4">
-          <Card>
-            <CardHeader title="ทีมงาน" />
-            <CardContent className="space-y-1 text-sm">
-              <div>PM: <b>{L.empName(pj.pmId)}</b></div>
-              {pj.technicianIds.length === 0 && <div className="text-xs text-amber-700">ยังไม่ได้มอบหมายช่าง</div>}
-              {pj.technicianIds.map((t) => <div key={t}>ช่าง: {L.empName(t)}</div>)}
-              {so && <div className="pt-1 text-xs">ใบสั่งขาย <EntityLink href={docHref.SO(so.id)}>{so.no}</EntityLink></div>}
-              {pos.length > 0 && <div className="text-xs">Supplier PO {pos.map((p) => <EntityLink key={p.id} href={docHref.PO(p.id)} className="mr-1">{p.no}</EntityLink>)}</div>}
-              {invs.length > 0 && <div className="text-xs">ใบแจ้งหนี้ {invs.map((i) => <EntityLink key={i.id} href={docHref.INV(i.id)} className="mr-1">{i.no}</EntityLink>)}</div>}
-            </CardContent>
-          </Card>
-          {cap("VIEW_COST") && (
-            <Card>
-              <CardHeader title="งบประมาณ vs ต้นทุนจริง" description="กำไรโครงการคำนวณจากมูลค่าขายในใบสั่งขาย" />
-              <CardContent className="space-y-1 text-sm" data-testid="project-cost">
-                <div className="flex justify-between"><span className="text-slate-500">มูลค่าโครงการ (ก่อน VAT)</span><span>{fmtTHB(fin.revenue)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">งบประมาณต้นทุน</span><span>{fmtTHB(pj.budget)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">อุปกรณ์ที่ส่งแล้ว</span><span>{fmtTHB(fin.goods)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">ค่าแรง</span><span>{fmtTHB(fin.labor)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">วัสดุสิ้นเปลือง</span><span>{fmtTHB(fin.material)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">ค่าใช้จ่ายอื่น</span><span>{fmtTHB(fin.other)}</span></div>
-                <div className="flex justify-between border-t border-slate-200 pt-1"><span className="text-slate-500">ต้นทุนจริงรวม</span><b className={cost > pj.budget ? "text-red-600" : ""}>{fmtTHB(cost)}</b></div>
-                <Progress value={Math.min(100, (cost / Math.max(1, pj.budget)) * 100)} showLabel tone={cost > pj.budget ? "red" : "blue"} />
-                <div className="flex justify-between"><span className="text-slate-500">กำไรโครงการ</span><b className={fin.profit < 0 ? "text-red-600" : "text-emerald-700"}>{fmtTHB(fin.profit)} ({fin.marginPct.toFixed(1)}%)</b></div>
-                {pj.expenses.map((x) => <div key={x.id} className="flex justify-between text-xs text-slate-600"><span>{x.note}</span><span>{fmtTHB(x.amount)}</span></div>)}
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      </div>
+                </div>
+              ),
+            },
+          ]}
+        />
       <TechDialog open={dlg === "tech"} onClose={() => setDlg(null)} current={pj.technicianIds} onSubmit={(ids) => exec((d, c) => erp.updateProject(d, pj.id, { technicianIds: ids }, c)).ok && setDlg(null)} />
       <ExpenseDialog open={dlg === "exp"} onClose={() => setDlg(null)} onSubmit={(e) => exec((d, c) => erp.updateProject(d, pj.id, { expense: e }, c)).ok && setDlg(null)} />
       <TaskDialog open={dlg === "task"} onClose={() => setDlg(null)} onSubmit={(t) => exec((d, c) => erp.addProjectTask(d, pj.id, t, c)).ok && setDlg(null)} />

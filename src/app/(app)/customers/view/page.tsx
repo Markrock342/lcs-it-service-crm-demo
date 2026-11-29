@@ -1,5 +1,5 @@
 "use client";
-import { OdooForm } from "@/components/erp/form-view";
+import { FieldGroups, SheetHead, OdooForm } from "@/components/erp/form-view";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,7 +8,7 @@ import { useData } from "@/store/crm-store";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState, Stat } from "@/components/ui/misc";
+import { EmptyState } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CustomerErp } from "@/components/erp/customer-erp";
 import { ContractBadge, dealHref, EntityLink, PriorityBadge, QuoteBadge, quoteHref, SlaBadge, StageBadge, TicketBadge, ticketHref, TierBadge } from "@/components/shared/status";
@@ -51,20 +51,7 @@ function CustomerView() {
 
   return (
     <div>
-      <OdooForm breadcrumb={[{ label: "Customers", href: "/customers/" }, { label: co.code }]}>
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-semibold text-slate-900">{co.name}</h1>
-              <TierBadge t={co.tier} />
-            </div>
-            <p className="text-sm text-slate-600">
-              {co.code} · {co.industry} · {co.province} · ผู้ดูแล {L.empName(co.ownerId)}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <OdooForm breadcrumb={[{ label: "Customers", href: "/customers/" }, { label: co.code }]} actions={<>
           {access("customers", "edit") && (
             <Button variant="outline" size="sm" onClick={() => setDlg("edit")}>
               <Pencil /> แก้ไข
@@ -85,20 +72,29 @@ function CustomerView() {
               <Headset /> เปิด Ticket
             </Button>
           )}
-        </div>
-      </div>
-
-      <Card className="mb-4">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 md:grid-cols-3 lg:grid-cols-6">
-          <Stat label="ดีลที่เปิดอยู่" value={`${deals.filter(isOpenDeal).length} ดีล`} sub={fmtMoneyShort(deals.filter(isOpenDeal).reduce((a, d) => a + d.value, 0))} />
-          <Stat label="ยอดซื้อสะสม (Won)" value={fmtMoneyShort(wonValue)} />
-          <Stat label="สัญญาที่ใช้งาน" value={`${activeK.length} สัญญา`} sub={activeK.length ? `${fmtTHB(activeK.reduce((a, k) => a + k.monthlyFee, 0))}/เดือน` : undefined} />
-          <Stat label="Ticket ที่เปิดอยู่" value={`${tickets.filter(isOpenTicket).length} รายการ`} />
-          <Stat label="โทรศัพท์" value={co.phone} sub={co.website} />
-          <Stat label="เลขผู้เสียภาษี" value={co.taxId || "-"} />
-        </div>
-        {co.description && <div className="border-t border-slate-100 px-4 py-2.5 text-sm text-slate-600">{co.description}</div>}
-      </Card>
+        </>}>
+      <SheetHead
+        label="ลูกค้า (Customer)"
+          plain
+        title={co.name}
+        badge={<TierBadge t={co.tier} />}
+        subtitle={<>{co.code} · {co.industry} · {co.province}</>}
+        smart={<div className="flex flex-wrap justify-end gap-2">
+              {([["ดีลที่เปิด", `${deals.filter(isOpenDeal).length}`, fmtMoneyShort(deals.filter(isOpenDeal).reduce((a, d) => a + d.value, 0))], ["ยอดซื้อ (Won)", fmtMoneyShort(wonValue), ""], ["สัญญาที่ใช้งาน", `${activeK.length}`, activeK.length ? `${fmtTHB(activeK.reduce((a, k) => a + k.monthlyFee, 0))}/เดือน` : ""], ["Ticket เปิดอยู่", `${tickets.filter(isOpenTicket).length}`, ""]] as const).map(([k, v, sub]) => (
+                <div key={k} className="min-w-[120px] rounded-[4px] border border-hairline px-3 py-1.5 text-left">
+                  <div className="text-[15px] font-semibold text-[#017E84]">{v}</div>
+                  <div className="text-[11.5px] text-slate-600">{k}</div>
+                  {sub && <div className="text-[10.5px] text-slate-400">{sub}</div>}
+                </div>
+              ))}
+            </div>}
+      />
+      <FieldGroups
+        groups={[
+          [["รหัสลูกค้า", co.code], ["เลขประจำตัวผู้เสียภาษี", co.taxId || "-"], ["โทรศัพท์", co.phone], ["เว็บไซต์", co.website || "-"]],
+          [["อุตสาหกรรม", co.industry], ["จังหวัด", co.province], ["ผู้ดูแลลูกค้า", L.empName(co.ownerId)], ["รายละเอียด", co.description || "-"]],
+        ]}
+      />
       <CustomerErp customerId={co.id} />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">

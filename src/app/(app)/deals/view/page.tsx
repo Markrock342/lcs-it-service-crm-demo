@@ -1,5 +1,5 @@
 "use client";
-import { OdooForm } from "@/components/erp/form-view";
+import { FieldGroups, SheetHead, OdooForm } from "@/components/erp/form-view";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +9,7 @@ import * as svc from "@/services/crm-service";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm";
-import { EmptyState, Stat } from "@/components/ui/misc";
+import { EmptyState } from "@/components/ui/misc";
 import { Progress } from "@/components/ui/progress";
 import { companyHref, EntityLink, QuoteBadge, quoteHref, StageBadge } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
@@ -77,17 +77,13 @@ function DealView() {
             )}
           </>}
       >
-        <div className="mb-5"><div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{deal.title}</h1>
-            <StageBadge s={deal.stage} />
-          </div>
-          <p className="text-sm text-slate-600">
-            <EntityLink href={companyHref(deal.companyId)}>{co?.name}</EntityLink> · {deal.id}
-          </p>
-        </div></div>
-
-
+        <SheetHead
+          label="โอกาสการขาย (Opportunity)"
+          plain
+          title={deal.title}
+          badge={<StageBadge s={deal.stage} />}
+          subtitle={<><EntityLink href={companyHref(deal.companyId)}>{co?.name}</EntityLink> · <span className="docno">{deal.id}</span></>}
+        />
       {/* Stage bar */}
       <Card className="mb-4">
         <div className="flex overflow-x-auto p-3">
@@ -138,25 +134,14 @@ function DealView() {
         )}
       </Card>
 
-      <Card className="mb-4">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 md:grid-cols-4 lg:grid-cols-7">
-          <Stat label="มูลค่า" value={fmtTHB(deal.value)} />
-          <Stat label="ประเภทบริการ" value={CATEGORY[deal.category].label} />
-          <div>
-            <div className="text-[11px] font-medium text-slate-500">โอกาสปิดการขาย</div>
-            <Progress value={deal.probability} showLabel className="mt-1.5" />
-          </div>
-          <Stat label="คาดว่าจะปิด" value={fmtDate(deal.expectedClose)} />
-          <Stat label="นัดติดตาม" value={deal.nextFollowUp ? fmtDate(deal.nextFollowUp) : "-"} />
-          <Stat label="ผู้รับผิดชอบ" value={L.empName(deal.ownerId)} />
-          <Stat label="ผู้ติดต่อ" value={ct?.name ?? "-"} sub={ct ? `${ct.title} · ${ct.phone}` : undefined} />
-        </div>
-        <div className="border-t border-slate-100 px-4 py-3 text-sm text-slate-700">
-          <span className="text-xs font-medium text-slate-500">ขอบเขตงาน: </span>
-          {deal.description || "-"}
-          <span className="ml-2 text-xs text-slate-400">แหล่งที่มา: {deal.source}</span>
-        </div>
-      </Card>
+      <FieldGroups
+        groups={[
+          [["ลูกค้า", <EntityLink key="c" href={companyHref(deal.companyId)}>{co?.name}</EntityLink>], ["ผู้ติดต่อ", ct ? `${ct.name} · ${ct.title} · ${ct.phone}` : "-"], ["ผู้รับผิดชอบ", L.empName(deal.ownerId)], ["แหล่งที่มา", deal.source]],
+          [["มูลค่า", fmtTHB(deal.value)], ["ประเภทบริการ", CATEGORY[deal.category].label], ["โอกาสปิดการขาย", <div key="p" className="w-40"><Progress value={deal.probability} showLabel /></div>], ["คาดว่าจะปิด / นัดติดตาม", `${fmtDate(deal.expectedClose)} · ${deal.nextFollowUp ? fmtDate(deal.nextFollowUp) : "-"}`]],
+        ]}
+      />
+      <div className="mb-4 rounded-[4px] border border-hairline bg-[#F9FAFB] px-4 py-3 text-sm text-slate-700"><div className="mb-1 text-[12px] font-semibold text-ink">ขอบเขตงาน</div>{deal.description || "-"}</div>
+
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-4">

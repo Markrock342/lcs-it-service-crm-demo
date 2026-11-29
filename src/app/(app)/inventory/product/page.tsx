@@ -1,5 +1,5 @@
 "use client";
-import { OdooForm } from "@/components/erp/form-view";
+import { FieldGroups, SheetHead, OdooForm } from "@/components/erp/form-view";
 import * as React from "react";
 import { useData } from "@/store/crm-store";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -38,36 +38,19 @@ function Inner() {
   return (
     <div>
       <OdooForm breadcrumb={[{ label: "Inventory", href: "/inventory/" }, { label: p.sku }]}>
-      <div className="mb-4 flex flex-col gap-5 rounded-md border border-hairline bg-white p-4 sm:flex-row">
-        <div className="shrink-0">
-          <Thumb src={productImage(p)} size={240} alt={p.name} className="max-w-full" />
-          <div className="mt-1 text-[10.5px] text-slate-400">{p.image ? "ภาพที่อัปโหลด" : PRODUCT_PHOTO_CREDIT}</div>
-        </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-xl font-semibold text-slate-900">{p.name}</h1>
-          <div className="mt-0.5 font-mono text-[13px] text-slate-500">{p.sku}</div>
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-3">
-            {([
-              ["แบรนด์", p.brand],
-              ["รุ่น", p.model],
-              ["หมวดหมู่", p.category],
-              ["ประเภท", ITEM_TYPE[p.type].label],
-              ["หน่วย", p.unit],
-              ["ประกัน", `${p.warrantyMonths} เดือน`],
-              ["ราคาขาย", fmtTHB(p.price)],
-              ...(showCost ? [["ต้นทุน", fmtTHB(p.cost)], ["ราคาขั้นต่ำ", fmtTHB(p.minPrice)]] : []),
-              ["จุดสั่งซื้อ", String(p.reorderPoint)],
-              ["ติดตาม", [p.serialTracked && "Serial", p.licenseTracked && "License"].filter(Boolean).join(", ") || "-"],
-              ["ผู้ขายหลัก", data.suppliers.find((x) => x.id === p.supplierId)?.name ?? "-"],
-            ] as [string, string][]).map(([k, v]) => (
-              <div key={k} className="min-w-0">
-                <dt className="text-[11px] text-slate-500">{k}</dt>
-                <dd className="truncate text-slate-800">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
+      <SheetHead
+        label={`สินค้า · ${ITEM_TYPE[p.type].label}`}
+          plain
+        title={p.name}
+        subtitle={<span className="docno">{p.sku}</span>}
+        smart={<div className="text-right"><Thumb src={productImage(p)} size={160} alt={p.name} className="ml-auto max-w-full" /><div className="mt-1 text-[10.5px] text-slate-400">{p.image ? "ภาพที่อัปโหลด" : PRODUCT_PHOTO_CREDIT}</div></div>}
+      />
+      <FieldGroups
+        groups={[
+          [["แบรนด์", p.brand], ["รุ่น", p.model], ["หมวดหมู่", p.category], ["หน่วย", p.unit], ["ประกัน", `${p.warrantyMonths} เดือน`], ["ติดตาม", [p.serialTracked && "Serial", p.licenseTracked && "License"].filter(Boolean).join(", ") || "-"]],
+          [["ราคาขาย", fmtTHB(p.price)], ...(showCost ? ([["ต้นทุน", fmtTHB(p.cost)], ["ราคาขั้นต่ำ", fmtTHB(p.minPrice)]] as [string, string][]) : []), ["จุดสั่งซื้อ", String(p.reorderPoint)], ["ผู้ขายหลัก", data.suppliers.find((x) => x.id === p.supplierId)?.name ?? "-"]],
+        ]}
+      />
       {stock && (
         <div className="mb-4 grid gap-3 md:grid-cols-4">
           {[undefined, ...data.warehouses.map((w) => w.id)].map((wh) => {

@@ -213,8 +213,8 @@ const assert = (c, m) => {
   await btn("สร้างโครงการ", dlg).click();
   await page.waitForURL(/projects\/view/);
   const pjId = qid();
-  await page.getByText("ช่าง:").first().waitFor({ timeout: 8000 }).catch(() => {});
-  assert((await mainText()).includes("ช่าง:"), "14-15. สร้างโครงการและมอบหมายช่าง");
+  await page.getByText("ช่างที่มอบหมาย").first().waitFor({ timeout: 8000 }).catch(() => {});
+  { const mt = await mainText(); assert(mt.includes("ช่างที่มอบหมาย") && !mt.includes("ยังไม่ได้มอบหมายช่าง"), "14-15. สร้างโครงการและมอบหมายช่าง"); }
 
   // 16. delivery (Warehouse) + installation complete (Technician) + acceptance (PM)
   await login("WAREHOUSE");

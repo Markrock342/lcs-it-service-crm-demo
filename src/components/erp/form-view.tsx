@@ -197,13 +197,13 @@ export function OdooForm({
 }
 
 /** Sheet header: smart buttons top-right, doc type label, big title, status pill, subtitle */
-export function SheetHead({ label, title, badge, subtitle, smart }: { label: string; title: React.ReactNode; badge?: React.ReactNode; subtitle?: React.ReactNode; smart?: React.ReactNode }) {
+export function SheetHead({ label, title, badge, subtitle, smart, plain }: { label: string; title: React.ReactNode; badge?: React.ReactNode; subtitle?: React.ReactNode; smart?: React.ReactNode; /** non-document title (names) — no monospace */ plain?: boolean }) {
   return (
     <div className="mb-5">
       {smart && <div className="o-smart mb-4">{smart}</div>}
       <div className="text-[13px] text-slate-500">{label}</div>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="docno text-[26px] font-semibold leading-tight text-ink">{title}</h1>
+        <h1 className={`${plain ? "" : "docno "}text-[26px] font-semibold leading-tight text-ink`}>{title}</h1>
         {badge}
       </div>
       {subtitle && <div className="mt-1 text-[13.5px] text-slate-600">{subtitle}</div>}

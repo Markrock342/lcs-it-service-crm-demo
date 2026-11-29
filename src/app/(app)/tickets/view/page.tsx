@@ -1,5 +1,5 @@
 "use client";
-import { OdooForm } from "@/components/erp/form-view";
+import { FieldGroups, SheetHead, OdooForm } from "@/components/erp/form-view";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Lock, PlayCircle, Send } from "lucide-react";
@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Checkbox, EmptyState, Stat } from "@/components/ui/misc";
+import { Checkbox, EmptyState } from "@/components/ui/misc";
 import { Field } from "@/components/ui/label";
 import { companyHref, EntityLink, PriorityBadge, SlaBadge, TicketBadge } from "@/components/shared/status";
 import { useAuth, useLookup, useQueryId } from "@/components/shared/hooks";
@@ -86,30 +86,20 @@ function TicketView() {
             )}
           </>}
       >
-        <div className="mb-5"><div className="o-sheet-title">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{t.subject}</h1>
-            <TicketBadge s={t.status} />
-            <PriorityBadge p={t.priority} />
-            <SlaBadge s={s} />
-          </div>
-          <p className="text-sm text-slate-600">
-            {t.no} · <EntityLink href={companyHref(t.companyId)}>{L.coName(t.companyId)}</EntityLink> · {t.category}
-          </p>
-        </div></div>
-
-
-      <Card className={cn("mb-4", s === "BREACHED" && "border-red-300")}>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3 p-4 md:grid-cols-3 lg:grid-cols-6">
-          <Stat label="เปิดเมื่อ" value={fmtDateTime(t.createdAt)} />
-          <Stat label="กำหนด SLA" value={fmtDateTime(t.slaDueAt)} sub={open ? <span className={s === "BREACHED" ? "text-red-600" : s === "AT_RISK" ? "text-amber-700" : ""}>{slaRemaining(t)}</span> : t.resolvedAt ? `แก้ไขเสร็จ ${fmtDateTime(t.resolvedAt)}` : undefined} />
-          <Stat label="สัญญาบริการ" value={contract ? contract.no : "ไม่มีสัญญา"} sub={contract ? `SLA ${SLA[contract.sla].label} · ถึง ${fmtDate(contract.endDate)}` : "ใช้ SLA พื้นฐาน"} />
-          <Stat label="ผู้แจ้ง" value={ct?.name ?? "-"} sub={ct?.phone} />
-          <Stat label="ผู้รับผิดชอบ" value={L.empName(t.assigneeId)} />
-          <Stat label="หมวดหมู่" value={t.category} />
-        </div>
-        <div className="border-t border-slate-100 px-4 py-3 text-sm text-slate-700">{t.description || "-"}</div>
-      </Card>
+        <SheetHead
+          label={`งานบริการ (Service Ticket) · ${t.no}`}
+          plain
+          title={t.subject}
+          badge={<span className="inline-flex flex-wrap items-center gap-1.5"><TicketBadge s={t.status} /><PriorityBadge p={t.priority} /><SlaBadge s={s} /></span>}
+          subtitle={<><EntityLink href={companyHref(t.companyId)}>{L.coName(t.companyId)}</EntityLink> · {t.category}</>}
+        />
+        <FieldGroups
+          groups={[
+            [["ลูกค้า", <EntityLink key="c" href={companyHref(t.companyId)}>{L.coName(t.companyId)}</EntityLink>], ["ผู้แจ้ง", `${ct?.name ?? "-"}${ct?.phone ? ` · ${ct.phone}` : ""}`], ["ผู้รับผิดชอบ", L.empName(t.assigneeId)], ["หมวดหมู่", t.category]],
+            [["เปิดเมื่อ", fmtDateTime(t.createdAt)], ["กำหนด SLA", <span key="sla" className={s === "BREACHED" ? "text-red-600" : s === "AT_RISK" ? "text-amber-700" : ""}>{fmtDateTime(t.slaDueAt)}{open ? ` (${slaRemaining(t)})` : t.resolvedAt ? ` · แก้ไขเสร็จ ${fmtDateTime(t.resolvedAt)}` : ""}</span>], ["สัญญาบริการ", contract ? `${contract.no} · SLA ${SLA[contract.sla].label} · ถึง ${fmtDate(contract.endDate)}` : "ไม่มีสัญญา (SLA พื้นฐาน)"]],
+          ]}
+        />
+        <div className="mb-4 rounded-[4px] border border-hairline bg-[#F9FAFB] px-4 py-3 text-sm text-slate-700"><div className="mb-1 text-[12px] font-semibold text-ink">รายละเอียดปัญหา</div>{t.description || "-"}</div>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card>
