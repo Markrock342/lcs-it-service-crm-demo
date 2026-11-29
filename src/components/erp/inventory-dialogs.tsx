@@ -14,6 +14,7 @@ import { SearchSelect } from "@/components/ui/search-select";
 import { Checkbox } from "@/components/ui/misc";
 import { ITEM_TYPE } from "@/lib/constants";
 import type { ItemType, Product } from "@/lib/types";
+import { HOUSE_BRAND } from "@/lib/brand";
 
 export type StockAction = "transfer" | "issue" | "count";
 
@@ -115,7 +116,7 @@ export function ProductDialog({ value, onClose }: { value: Partial<Product> | nu
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="SKU" required><Input value={f.sku ?? ""} onChange={(e) => setF({ ...f, sku: e.target.value })} /></Field>
           <Field label="ชื่อสินค้า" required className="sm:col-span-2"><Input value={f.name ?? ""} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
-          <Field label="แบรนด์"><Select value={f.brand ?? ""} onChange={(v) => setF({ ...f, brand: v })} options={[...new Set([...(f.brand ? [f.brand] : []), ...data.settings.brands, "AMPORN Service"])].map((b) => ({ value: b, label: b }))} /></Field>
+          <Field label="แบรนด์"><Select value={f.brand ?? ""} onChange={(v) => setF({ ...f, brand: v })} options={[...new Set([...(f.brand ? [f.brand] : []), ...data.settings.brands, `${HOUSE_BRAND} Service`])].map((b) => ({ value: b, label: b }))} /></Field>
           <Field label="รุ่น (Model)"><Input value={f.model ?? ""} onChange={(e) => setF({ ...f, model: e.target.value })} /></Field>
           <Field label="หมวดหมู่"><Select value={f.category ?? ""} onChange={(v) => setF({ ...f, category: v })} options={data.settings.categories.map((c) => ({ value: c, label: c }))} /></Field>
           <Field label="ประเภทสินค้า"><Select value={f.type ?? "HARDWARE"} onChange={(v) => setF({ ...f, type: v as ItemType, serialTracked: v === "SERIAL_HW", licenseTracked: v === "LICENSE" || v === "SUBSCRIPTION" })} options={(Object.keys(ITEM_TYPE) as ItemType[]).map((t) => ({ value: t, label: ITEM_TYPE[t].label }))} /></Field>

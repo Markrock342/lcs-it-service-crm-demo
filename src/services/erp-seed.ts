@@ -32,6 +32,7 @@ import type {
 import { createCrmBase, DATA_VERSION } from "./mock-seed";
 import { seedAccounting } from "./acct-seed";
 import { docTotals } from "./erp-domain";
+import { APP_NAME, GENERIC, HOUSE_BRAND } from "@/lib/brand";
 
 export type ERPKeys =
   | "settings"
@@ -80,16 +81,31 @@ export const SCENARIO = {
   qty: [20, 20, 16, 4, 1],
 };
 
+const COMPANY = GENERIC
+  ? {
+      companyNameTh: "บริษัท ตัวอย่าง ไอที โซลูชั่น จำกัด",
+      companyNameEn: "SAMPLE IT SOLUTIONS Co.,Ltd.",
+      address: "เลขที่ 99/9 ถนนตัวอย่าง แขวงตัวอย่าง เขตตัวอย่าง กรุงเทพมหานคร 10000",
+      addressEn: "99/9 Sample Rd., Sample District, Bangkok 10000",
+      taxId: "0000000000000",
+      phone: "0-2000-0000",
+      fax: "0-2000-0001",
+      email: "info@example.com",
+    }
+  : {
+      companyNameTh: "บริษัท อัมพรอินเตอร์ซิสเท็มส์ จำกัด",
+      companyNameEn: "AMPORN INTER SYSTEMS Co.,Ltd.",
+      address: "เลขที่ 59/99 ชั้น 1 หมู่ 1 ถนนโรจนะ ตำบลธนู อำเภออุทัย จังหวัดพระนครศรีอยุธยา 13000",
+      addressEn: "59/99 1st Floor, Moo 1, Rojana Rd., T.Thanu, A.U-thai Ayutthaya 13000",
+      taxId: "0145541000016",
+      phone: "0-3534-6655",
+      fax: "0-3534-6644",
+      email: "info@amporninter.com",
+    };
+
 export const DEFAULT_SETTINGS: ERPSettings = {
-  companyNameTh: "บริษัท อัมพรอินเตอร์ซิสเท็มส์ จำกัด",
-  companyNameEn: "AMPORN INTER SYSTEMS Co.,Ltd.",
-  address: "เลขที่ 59/99 ชั้น 1 หมู่ 1 ถนนโรจนะ ตำบลธนู อำเภออุทัย จังหวัดพระนครศรีอยุธยา 13000",
-  addressEn: "59/99 1st Floor, Moo 1, Rojana Rd., T.Thanu, A.U-thai Ayutthaya 13000",
-  taxId: "0145541000016",
-  phone: "0-3534-6655",
-  fax: "0-3534-6644",
-  email: "info@amporninter.com",
-  bankInfo: "รอข้อมูลจากลูกค้า (บัญชีรับชำระเงิน)",
+  ...COMPANY,
+  bankInfo: GENERIC ? "ธนาคารตัวอย่าง เลขที่บัญชี 000-0-00000-0" : "รอข้อมูลจากลูกค้า (บัญชีรับชำระเงิน)",
   vatPct: 7,
   whtPct: 3,
   marginThresholdPct: 20,
@@ -103,7 +119,7 @@ export const DEFAULT_SETTINGS: ERPSettings = {
   categories: ["Computer & Notebook", "Monitor & Peripheral", "Printer & Scanner", "Server & Storage", "Network", "Security / Firewall", "CCTV", "Software License", "Cloud Subscription", "Power & Accessory", "Service"],
   brands: ["HP", "Dell", "Lenovo", "Canon", "Cisco", "Microsoft", "Fortinet", "Hikvision", "ASUS", "Synology", "APC", "Logitech", "Kingston"],
   numbering: { QT: "QT", SO: "SO", PR: "PR", PO: "PO", GR: "GR", DN: "DN", INV: "IV", RC: "RC", CN: "CN", DBN: "DB", PJ: "PJ", LIC: "LC", APPAY: "PV", DEP: "DP", SR: "SR", PRT: "PT", CHQ: "CQ", PC: "PC", ADV: "AV", JV: "JV", CADJ: "CA", WHT: "WT" },
-  template: { accent: "#1d4ed8", showSignature: true, footerNote: "เอกสารจากระบบ AMPORN ERP & CRM (Demo)", showLogoText: true, customFields: ["โครงการ", "อ้างอิงลูกค้า"], showTaxId: true, showBank: true, showDiscountCol: true, showApproval: true, signatureLabels: [] },
+  template: { accent: "#1d4ed8", showSignature: true, footerNote: `เอกสารจากระบบ ${APP_NAME} (Demo)`, showLogoText: true, customFields: ["โครงการ", "อ้างอิงลูกค้า"], showTaxId: true, showBank: true, showDiscountCol: true, showApproval: true, signatureLabels: [] },
 };
 
 const WAREHOUSES: Warehouse[] = [
@@ -143,7 +159,7 @@ const CATALOG: P[] = [
   ["MS-M365-BSTD", "Microsoft 365 Business Standard (1 ปี)", "Microsoft", "M365 Business Standard", "Cloud Subscription", "SUBSCRIPTION", 4300, "User/ปี", 12],
   ["HK-2143G2-I", "Hikvision IP Camera 4MP Dome DS-2CD2143G2-I", "Hikvision", "DS-2CD2143G2-I", "CCTV", "SERIAL_HW", 4800, "ตัว", 24],
   ["CS-CBS350-24FP", "Cisco CBS350-24FP-4G Managed PoE Switch 24 Port", "Cisco", "CBS350-24FP-4G", "Network", "SERIAL_HW", 10800, "เครื่อง", 60],
-  ["SV-INST-NETCCTV", "บริการติดตั้งระบบ Network และ CCTV พร้อมตั้งค่า (เหมา)", "AMPORN Service", "Installation", "Service", "INSTALL", 12000, "งาน", 0],
+  ["SV-INST-NETCCTV", "บริการติดตั้งระบบ Network และ CCTV พร้อมตั้งค่า (เหมา)", `${HOUSE_BRAND} Service`, "Installation", "Service", "INSTALL", 12000, "งาน", 0],
   // ---- Dell ----
   ["DL-OPT7020-I7", "Dell OptiPlex 7020 SFF (Core i7 / 16GB / SSD 512GB)", "Dell", "OptiPlex 7020 SFF", "Computer & Notebook", "SERIAL_HW", 24800, "เครื่อง", 36],
   ["DL-OPT3000-MC", "Dell OptiPlex 3000 Micro (Core i3 / 8GB / SSD 256GB)", "Dell", "OptiPlex 3000 Micro", "Computer & Notebook", "SERIAL_HW", 14200, "เครื่อง", 36],
@@ -226,19 +242,19 @@ const CATALOG: P[] = [
   ["LG-RALLYBAR", "Logitech Rally Bar Video Conference", "Logitech", "Rally Bar", "Monitor & Peripheral", "SERIAL_HW", 89000, "ชุด", 24],
   ["KS-RAM16D4", "Kingston RAM 16GB DDR4 3200", "Kingston", "KVR32N22D8/16", "Power & Accessory", "HARDWARE", 1150, "ชิ้น", 0],
   ["KS-SSD1TB", "Kingston SSD NV2 1TB", "Kingston", "SNV2S/1000G", "Power & Accessory", "HARDWARE", 1890, "ชิ้น", 36],
-  ["NW-CAT6-305", "สาย LAN CAT6 UTP 305 เมตร", "AMPORN Supply", "CAT6-305", "Network", "HARDWARE", 2900, "กล่อง", 0],
-  ["NW-RACK-15U", "ตู้ Rack 15U พร้อมพัดลม", "AMPORN Supply", "RACK-15U", "Network", "HARDWARE", 7800, "ตู้", 12],
+  ["NW-CAT6-305", "สาย LAN CAT6 UTP 305 เมตร", `${HOUSE_BRAND} Supply`, "CAT6-305", "Network", "HARDWARE", 2900, "กล่อง", 0],
+  ["NW-RACK-15U", "ตู้ Rack 15U พร้อมพัดลม", `${HOUSE_BRAND} Supply`, "RACK-15U", "Network", "HARDWARE", 7800, "ตู้", 12],
   // ---- Services ----
-  ["SV-PC-SETUP", "บริการติดตั้งเครื่องคอมพิวเตอร์และโอนย้ายข้อมูล (ต่อเครื่อง)", "AMPORN Service", "PC Setup", "Service", "INSTALL", 350, "เครื่อง", 0],
-  ["SV-NET-POINT", "บริการเดินสาย LAN พร้อมเข้าหัวและทดสอบ (ต่อจุด)", "AMPORN Service", "LAN Point", "Service", "INSTALL", 650, "จุด", 0],
-  ["SV-CCTV-POINT", "บริการติดตั้งกล้อง CCTV พร้อมเดินสาย (ต่อจุด)", "AMPORN Service", "CCTV Point", "Service", "INSTALL", 900, "จุด", 0],
-  ["SV-SERVER-INST", "บริการติดตั้งและตั้งค่า Server / Virtualization", "AMPORN Service", "Server Install", "Service", "INSTALL", 9000, "งาน", 0],
-  ["SV-FW-CONFIG", "บริการติดตั้งและตั้งค่า Firewall / VPN", "AMPORN Service", "Firewall Config", "Service", "INSTALL", 6500, "งาน", 0],
-  ["SV-ONSITE", "บริการ Onsite Support (ต่อครั้ง)", "AMPORN Service", "Onsite", "Service", "MAINT", 1200, "ครั้ง", 0],
-  ["SV-MA-HW-1Y", "สัญญา MA อุปกรณ์คอมพิวเตอร์ (รายปี)", "AMPORN Service", "MA Hardware", "Service", "MAINT", 24000, "งาน", 0],
-  ["SV-MA-NET-1Y", "สัญญา MA ระบบ Network และ CCTV (รายปี)", "AMPORN Service", "MA Network", "Service", "MAINT", 36000, "งาน", 0],
-  ["SV-PJ-MGMT", "ค่าบริหารโครงการและออกแบบระบบ", "AMPORN Service", "Project Management", "Service", "PROJECT", 15000, "งาน", 0],
-  ["SV-DATA-MIG", "บริการย้ายข้อมูลและระบบอีเมล", "AMPORN Service", "Data Migration", "Service", "PROJECT", 18000, "งาน", 0],
+  ["SV-PC-SETUP", "บริการติดตั้งเครื่องคอมพิวเตอร์และโอนย้ายข้อมูล (ต่อเครื่อง)", `${HOUSE_BRAND} Service`, "PC Setup", "Service", "INSTALL", 350, "เครื่อง", 0],
+  ["SV-NET-POINT", "บริการเดินสาย LAN พร้อมเข้าหัวและทดสอบ (ต่อจุด)", `${HOUSE_BRAND} Service`, "LAN Point", "Service", "INSTALL", 650, "จุด", 0],
+  ["SV-CCTV-POINT", "บริการติดตั้งกล้อง CCTV พร้อมเดินสาย (ต่อจุด)", `${HOUSE_BRAND} Service`, "CCTV Point", "Service", "INSTALL", 900, "จุด", 0],
+  ["SV-SERVER-INST", "บริการติดตั้งและตั้งค่า Server / Virtualization", `${HOUSE_BRAND} Service`, "Server Install", "Service", "INSTALL", 9000, "งาน", 0],
+  ["SV-FW-CONFIG", "บริการติดตั้งและตั้งค่า Firewall / VPN", `${HOUSE_BRAND} Service`, "Firewall Config", "Service", "INSTALL", 6500, "งาน", 0],
+  ["SV-ONSITE", "บริการ Onsite Support (ต่อครั้ง)", `${HOUSE_BRAND} Service`, "Onsite", "Service", "MAINT", 1200, "ครั้ง", 0],
+  ["SV-MA-HW-1Y", "สัญญา MA อุปกรณ์คอมพิวเตอร์ (รายปี)", `${HOUSE_BRAND} Service`, "MA Hardware", "Service", "MAINT", 24000, "งาน", 0],
+  ["SV-MA-NET-1Y", "สัญญา MA ระบบ Network และ CCTV (รายปี)", `${HOUSE_BRAND} Service`, "MA Network", "Service", "MAINT", 36000, "งาน", 0],
+  ["SV-PJ-MGMT", "ค่าบริหารโครงการและออกแบบระบบ", `${HOUSE_BRAND} Service`, "Project Management", "Service", "PROJECT", 15000, "งาน", 0],
+  ["SV-DATA-MIG", "บริการย้ายข้อมูลและระบบอีเมล", `${HOUSE_BRAND} Service`, "Data Migration", "Service", "PROJECT", 18000, "งาน", 0],
   ["BD-PC-SET", "ชุดคอมพิวเตอร์สำนักงานพร้อมติดตั้ง (PC + จอ + UPS)", "AMPORN Bundle", "Office PC Set", "Computer & Notebook", "BUNDLE", 23500, "ชุด", 36],
 ];
 

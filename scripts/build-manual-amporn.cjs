@@ -5,12 +5,14 @@ const path = require("path");
 const fs = require("fs");
 
 const ROOT = path.join(__dirname, "..");
-const SHOTS = path.join(ROOT, "docs", "manual", "shots-amporn");
-const OUT = path.join(ROOT, "docs", "LCS_AMPORN_ERP_CRM_Demo_User_Manual.pdf");
+// EDITION=generic → company-neutral manual (screenshots from the NEXT_PUBLIC_EDITION=generic build)
+const GEN = process.env.EDITION === "generic";
+const SHOTS = path.join(ROOT, "docs", "manual", GEN ? "shots-generic" : "shots-amporn");
+const OUT = path.join(ROOT, "docs", GEN ? "LCS_ERP_CRM_User_Manual.pdf" : "LCS_AMPORN_ERP_CRM_Demo_User_Manual.pdf");
 const FONT = path.join(ROOT, "node_modules", "@fontsource", "ibm-plex-sans-thai", "files");
 const DEMO_URL = process.argv[2] || "https://amporn-erp-crm-demo.pages.dev";
-const DOC_NO = "LCS-DOC-AMP-001";
-const VERSION = "3.0";
+const DOC_NO = GEN ? "LCS-DOC-ERP-001" : "LCS-DOC-AMP-001";
+const VERSION = GEN ? "1.0" : "3.0";
 const thaiDate = new Date().toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" });
 
 const b64 = (f) => fs.readFileSync(f).toString("base64");
@@ -403,9 +405,44 @@ const sections = [
   },
 ];
 
+const ONLY_CLIENT = ["ฟังก์ชันเทียบกับ WINSpeed", "ข้อมูลที่ต้องยืนยันจากบริษัท"];
+if (GEN) {
+  for (let i = sections.length - 1; i >= 0; i--) if (ONLY_CLIENT.some((t) => sections[i].title.startsWith(t))) sections.splice(i, 1);
+  sections.splice(sections.length - 1, 0, {
+    title: "ข้อมูลที่ต้องเตรียมก่อนใช้งานจริง",
+    body: () => `
+      ${table(["หัวข้อ", "ข้อมูลที่ต้องเตรียม"], [
+        ["ข้อมูลบริษัท", "ชื่อบริษัทไทย/อังกฤษ ที่อยู่ เลขประจำตัวผู้เสียภาษี สาขา บัญชีธนาคารรับชำระ และไฟล์โลโก้"],
+        ["แบบฟอร์มเอกสาร", "ตัวอย่างใบเสนอราคา ใบสั่งซื้อ ใบกำกับภาษี/ใบส่งของ ใบเสร็จรับเงิน และใบวางบิลที่ใช้อยู่ เพื่อปรับหน้าตาเอกสารให้ตรง"],
+        ["โปรแกรมบัญชีเดิม", "ชื่อและเวอร์ชันโปรแกรม รูปแบบไฟล์ส่งออก/นำเข้า และข้อมูลยกมา (ลูกค้า ผู้ขาย สินค้า ยอดสต๊อก ยอดค้างชำระ)"],
+        ["ภาษีและบัญชี", "ผังบัญชี การออกใบกำกับภาษี ภาษีหัก ณ ที่จ่าย และขั้นตอนที่ผู้ทำบัญชีต้องตรวจสอบ"],
+        ["เลขที่เอกสาร", "รูปแบบเลขที่ของแต่ละเอกสาร และการแยกตามสาขาหรือปี"],
+        ["กฎการอนุมัติ", "เกณฑ์ส่วนลด Margin มูลค่าใบสั่งซื้อ ค่าใช้จ่ายโครงการ และผู้มีอำนาจอนุมัติ"],
+        ["คลังสินค้า", "จำนวนคลัง ตำแหน่งจัดเก็บ และนโยบายสต๊อกติดลบ"],
+        ["ผู้ใช้งาน", "รายชื่อผู้ใช้ ฝ่าย และบทบาทของแต่ละคน"],
+      ])}`,
+  });
+}
+const genText = (h) =>
+  !GEN
+    ? h
+    : [
+        ["AMPORN ERP &amp; CRM", "LCS ERP &amp; CRM"],
+        ["ไม่ใช่ข้อมูลธุรกิจจริงของบริษัท", "ไม่ใช่ข้อมูลของธุรกิจใด"],
+        ["ชื่อบริษัท ที่อยู่ เลขประจำตัวผู้เสียภาษี และโลโก้บนเอกสาร นำมาจากตัวอย่างเอกสารที่บริษัทส่งมา ส่วนบัญชีธนาคารสำหรับรับชำระยังแสดงเป็น “รอข้อมูลจากลูกค้า”", "ชื่อและที่อยู่บริษัทบนเอกสารเป็นบริษัทตัวอย่าง เมื่อใช้งานจริงแก้ได้ที่หน้าตั้งค่า"],
+        ["ในรูปแบบเดียวกับใบเสนอราคาที่บริษัทใช้อยู่", "ในรูปแบบพร้อมพิมพ์"],
+        ["ตามแบบฟอร์มที่บริษัทใช้พิมพ์อยู่ ทั้งตำแหน่งช่อง ขนาดตัวอักษร กรอบ และลายน้ำโลโก้", "แบบฟอร์มมีช่องขายให้และสถานที่ส่ง ตารางรายการ ยอดรวม VAT จำนวนเงินตัวอักษร และช่องลงนาม"],
+        ["หน้าตาเอกสารยึดตามตัวอย่างที่บริษัทส่งมา แบ่งเป็น 2 แบบ", "เอกสารสำหรับพิมพ์มี 2 แบบ หน้าตาเอกสารปรับให้ตรงกับแบบฟอร์มที่แต่ละบริษัทใช้อยู่ได้ในขั้นตอนติดตั้งระบบ"],
+        ["เพื่อกลับไปใช้ข้อความตามเอกสารของบริษัท", "เพื่อกลับไปใช้ข้อความตั้งต้น"],
+        ["ทบทวนตัวอย่างเอกสารจริงและข้อมูลการใช้งาน WINSpeed ร่วมกับบริษัท", "ทบทวนเอกสารจริง ขั้นตอนงาน และโปรแกรมบัญชีที่ใช้อยู่ร่วมกับผู้ใช้งาน"],
+        ["จัดทำสำหรับ บริษัท อัมพรอินเตอร์ซิสเท็มส์ จำกัด", "สำหรับธุรกิจจำหน่ายและบริการด้าน IT"],
+        ["<td>บริษัท อัมพรอินเตอร์ซิสเท็มส์ จำกัด (AMPORN INTER SYSTEMS Co.,Ltd.)</td>", "<td>ผู้ใช้งานและผู้สนใจระบบ</td>"],
+        ["<td>เอกสารสำหรับลูกค้า</td>", "<td>คู่มือการใช้งานทั่วไป</td>"],
+        ["(Demo Mode)", "(Demo Mode · ตัวอย่างการเชื่อมต่อโปรแกรมบัญชี)"],
+      ].reduce((a, [x, y]) => a.split(x).join(y), h);
 const rendered = sections.map((s, i) => ({ ...s, html: s.body(), n: i + 1 }));
 
-const html = `<!doctype html><html lang="th"><head><meta charset="utf-8"><style>
+const html = genText(`<!doctype html><html lang="th"><head><meta charset="utf-8"><style>
 ${fontFaces}
 @page { size: A4; margin: 20mm 16mm 18mm 16mm; }
 @page :first { margin: 0; }
@@ -494,7 +531,8 @@ figure.phone img { height: 118mm; object-fit: cover; object-position: top; }
   <ol class="toc">${rendered.map((s) => `<li><span class="tn">${s.n}.</span><span>${s.title}</span></li>`).join("")}</ol>
 </div>
 ${rendered.map((s) => `<section><div class="sec-h"><span class="no">${s.n}</span><h2>${s.title}</h2></div>${s.html}</section>`).join("\n")}
-</body></html>`;
+</body></html>`);
+if (process.env.DUMP_HTML) fs.writeFileSync(process.env.DUMP_HTML, html);
 
 (async () => {
   const browser = await chromium.launch();
@@ -507,7 +545,7 @@ ${rendered.map((s) => `<section><div class="sec-h"><span class="no">${s.n}</span
     printBackground: true,
     displayHeaderFooter: true,
     headerTemplate: `<div style="width:100%;font-size:7.5px;color:#64748b;padding:0 16mm;display:flex;justify-content:space-between;font-family:sans-serif"><span>Limit Code Studio</span><span>${DOC_NO} · Rev. ${VERSION}</span></div>`,
-    footerTemplate: `<div style="width:100%;font-size:7.5px;color:#64748b;padding:0 16mm;display:flex;justify-content:space-between;font-family:sans-serif"><span>AMPORN ERP &amp; CRM · User Manual (Demo)</span><span>Page <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    footerTemplate: genText(`<div style="width:100%;font-size:7.5px;color:#64748b;padding:0 16mm;display:flex;justify-content:space-between;font-family:sans-serif"><span>AMPORN ERP &amp; CRM · User Manual (Demo)</span><span>Page <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`),
     margin: { top: "20mm", bottom: "18mm", left: "16mm", right: "16mm" },
   });
   await browser.close();

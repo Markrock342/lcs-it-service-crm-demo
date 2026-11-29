@@ -18,6 +18,7 @@ import type { DocType, ERPSettings } from "@/lib/types";
 import { todayISO } from "@/services/domain";
 import { DEFAULT_DOC_TEXTS, DOC_KIND_LABEL, getDocText, type DocKind, type DocText } from "@/lib/doc-templates";
 import { Select } from "@/components/ui/select";
+import { APP_NAME } from "@/lib/brand";
 
 export default function SettingsPage() {
   const data = useData();
@@ -152,7 +153,7 @@ export default function SettingsPage() {
         </TabsContent>
       </Tabs>
       <div className="mt-6 border-t border-hairline pt-3 text-[11.5px] text-slate-500">
-        เกี่ยวกับระบบ: AMPORN ERP &amp; CRM (Demo) · พัฒนาโดย Limit Code Studio · {PRODUCT_PHOTO_CREDIT} — ภาพแสดงหมวดสินค้าเท่านั้น ไม่ใช่ภาพสินค้ารุ่นจริง · ภาพหน้าเข้าสู่ระบบ: Unsplash
+        เกี่ยวกับระบบ: {APP_NAME} (Demo) · พัฒนาโดย Limit Code Studio · {PRODUCT_PHOTO_CREDIT} — ภาพแสดงหมวดสินค้าเท่านั้น ไม่ใช่ภาพสินค้ารุ่นจริง · ภาพหน้าเข้าสู่ระบบ: Unsplash
       </div>
     </div>
   );
@@ -164,7 +165,7 @@ const DOC_FIELDS: { k: keyof DocText; label: string; rows?: number; hint?: strin
   { k: "titleEn", label: "ชื่อเอกสาร (อังกฤษ)" },
   { k: "intro", label: "ข้อความก่อนตารางรายการ", hint: "แบบฟอร์มใบเสนอราคา / SO / PR / PO" },
   { k: "remark", label: "หมายเหตุในตาราง", rows: 2 },
-  { k: "slogan", label: "ข้อความเด่นในช่อง Remark", hint: "เช่น THANKS FOR CALLING AMPORN" },
+  { k: "slogan", label: "ข้อความเด่นในช่อง Remark", hint: "เช่น THANK YOU FOR YOUR BUSINESS" },
   { k: "headerNote", label: "ข้อความใต้เลขผู้เสียภาษี", rows: 2, hint: "แบบฟอร์มใบกำกับภาษี — เช่น อัตราดอกเบี้ยเมื่อเลยกำหนด" },
   { k: "payNote", label: "ข้อความการสั่งจ่ายเช็ค", rows: 2, hint: "ใช้ {company} / {companyEn} แทนชื่อบริษัท" },
   { k: "ownershipNote", label: "ข้อความกรรมสิทธิ์สินค้า / การรับสินค้า", rows: 2 },

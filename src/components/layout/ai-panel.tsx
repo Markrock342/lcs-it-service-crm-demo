@@ -6,6 +6,7 @@ import { useData } from "@/store/crm-store";
 import { useAuth } from "@/components/shared/hooks";
 import { AI_QUESTIONS, answer, classify, type AIAnswer } from "@/services/ai-sim";
 import { cn } from "@/lib/utils";
+import { AI_NAME } from "@/lib/brand";
 
 type Msg = { role: "user" | "ai"; text: string; a?: AIAnswer; at: number };
 
@@ -48,7 +49,7 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
               <Bot className="size-[18px]" />
             </span>
             <div className="min-w-0 flex-1 leading-tight">
-              <div className="text-[13.5px] font-semibold">ผู้ช่วย AMPORN</div>
+              <div className="text-[13.5px] font-semibold">{AI_NAME}</div>
               <div className="text-[11px] text-white/75">AI จำลอง · ตอบจากข้อมูลในระบบตามสิทธิ์ของคุณ</div>
             </div>
             <button onClick={() => onOpenChange(false)} className="cursor-pointer rounded p-1 hover:bg-white/15" aria-label="ย่อหน้าต่าง">

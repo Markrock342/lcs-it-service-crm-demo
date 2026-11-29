@@ -4,6 +4,7 @@ import { useData } from "@/store/crm-store";
 import { fmt, fmtDate } from "@/lib/utils";
 import { bahtText, DOC_LAYOUT, fillCompany, getDocText, type DocKind, type DocText } from "@/lib/doc-templates";
 import type { ERPSettings } from "@/lib/types";
+import { GENERIC } from "@/lib/brand";
 
 export interface PrintLine {
   no: number;
@@ -96,7 +97,7 @@ function Logo({ s, size = "md" }: { s: ERPSettings; size?: "md" | "lg" }) {
         {word}
       </div>
       <div className="font-semibold tracking-[0.25em]" style={{ fontSize: 8.5 }}>
-        INTER SYSTEMS
+        {s.companyNameEn.split(" ").slice(1).filter((w) => !/^(co\.?|ltd|company|limited)/i.test(w)).join(" ").toUpperCase()}
       </div>
     </div>
   );
@@ -288,8 +289,8 @@ const splitLabel = (k: string) => {
 };
 
 function LogoImg({ s, w, style, watermark }: { s: ERPSettings; w: number; style?: React.CSSProperties; watermark?: boolean }) {
-  const src = s.template.logoDataUrl || (s.template.showLogoText ? "/amporn-logo.png" : "");
-  if (!src) return null;
+  const src = s.template.logoDataUrl || (s.template.showLogoText && !GENERIC ? "/amporn-logo.png" : "");
+  if (!src) return watermark ? null : <Logo s={s} size="lg" />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt="โลโก้บริษัท" style={{ width: w, height: "auto", display: "block", ...style }} data-testid={watermark ? "doc-watermark" : s.template.logoDataUrl ? "doc-logo" : "doc-logo-default"} />;
 }

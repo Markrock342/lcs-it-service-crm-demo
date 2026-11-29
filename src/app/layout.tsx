@@ -12,10 +12,11 @@ import "@fontsource/taviraj/400.css";
 import "@fontsource/taviraj/600.css";
 import "./globals.css";
 import { Toaster } from "sonner";
+import { APP_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "AMPORN ERP & CRM — Demo | Limit Code Studio",
-  description: "AMPORN ERP & CRM — IT distribution, procurement, inventory, projects and service. Interactive demo by Limit Code Studio",
+  title: `${APP_NAME} — Demo | Limit Code Studio`,
+  description: `${APP_NAME} — IT distribution, procurement, inventory, projects and service. Interactive demo by Limit Code Studio`,
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b1530" };

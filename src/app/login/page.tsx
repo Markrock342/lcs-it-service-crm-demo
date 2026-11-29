@@ -4,6 +4,7 @@ import { useCRM, useSession } from "@/store/crm-store";
 import { HOME_BY_ROLE } from "@/lib/permissions";
 import { ROLE_DESC, ROLE_LABEL } from "@/lib/constants";
 import type { RoleKey } from "@/lib/types";
+import { APP_NAME } from "@/lib/brand";
 
 const DEPT: { title: string; roles: RoleKey[] }[] = [
   { title: "ผู้บริหารและงานขาย", roles: ["CEO", "SALES_MANAGER", "SALES"] },
@@ -29,7 +30,7 @@ export default function LoginPage() {
         <img src="/img/login-network.jpg" alt="ตู้สายสัญญาณเครือข่าย (Network patch panel)" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-navy-950/70" />
         <div className="relative mt-auto max-w-md">
-          <h1 className="text-[28px] font-semibold leading-snug">AMPORN ERP &amp; CRM</h1>
+          <h1 className="text-[28px] font-semibold leading-snug">{APP_NAME}</h1>
           <p className="mt-2 text-[14px] leading-relaxed text-slate-200">ระบบบริหารงานขาย จัดซื้อ คลังสินค้า โครงการ และบริการหลังการขาย สำหรับธุรกิจ IT</p>
         </div>
         <div className="relative mt-8 flex flex-wrap items-end justify-between gap-2 text-[11.5px] text-slate-300">

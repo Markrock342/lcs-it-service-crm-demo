@@ -9,6 +9,7 @@ import { searchAll } from "@/lib/search";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { NAV } from "./nav";
+import { APP_NAME } from "@/lib/brand";
 
 type Item = { id: string; group: string; label: string; sub?: string; href?: string; run?: () => void; icon?: React.ReactNode; kind?: string };
 
@@ -125,7 +126,7 @@ export function CommandPalette({ open, onOpenChange, onAI }: { open: boolean; on
             <span>
               <kbd className="num mr-1">↑↓</kbd> เลือก · <kbd className="num mx-1">Enter</kbd> เปิด
             </span>
-            <span>AMPORN ERP &amp; CRM · Command</span>
+            <span>{APP_NAME} · Command</span>
           </div>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
