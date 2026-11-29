@@ -8,6 +8,7 @@ import { ROLE_LABEL } from "@/lib/constants";
 
 // Flat solid app-icon colors (Odoo-style launcher)
 const APP_COLOR: Record<string, string> = {
+  factory: "#B5542F",
   dashboard: "#3D5A80",
   crm: "#2B9D8F",
   sales: "#E07A3F",

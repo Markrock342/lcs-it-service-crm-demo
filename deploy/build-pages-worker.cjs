@@ -17,14 +17,21 @@ const files = {};
     files[rel] = [types[ext] || "application/octet-stream", isText ? 0 : 1, isText ? fs.readFileSync(full, "utf8") : fs.readFileSync(full).toString("base64")];
   }
 })(root);
-const out = `const F = ${JSON.stringify(files)};
+const out = `const BASE = ${JSON.stringify(process.env.WORKER_BASE || "")};
+const F = ${JSON.stringify(files)};
 const dec = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/ai") return ai(request, env);
     let p = decodeURIComponent(url.pathname);
-    if (!p.endsWith("/") && !F[p] && F[p + "/index.html"]) return Response.redirect(url.origin + p + "/" + url.search, 308);
+    if (BASE) {
+      // served behind a path rewrite (limitcode.shop/demo_erp_ai): never redirect to this host, serve page paths with or without "/"
+      if (p === "/" || p === BASE) return new Response(null, { status: 308, headers: { location: BASE + "/" + url.search } });
+      if (p.startsWith(BASE + "/")) p = p.slice(BASE.length);
+      if (p !== "/api/ai" && !p.endsWith("/") && !F[p] && F[p + "/index.html"]) p += "/";
+    }
+    if (p === "/api/ai") return ai(request, env);
+    if (!p.endsWith("/") && !F[p] && F[p + "/index.html"]) return new Response(null, { status: 308, headers: { location: BASE + p + "/" + url.search } });
     if (p.endsWith("/")) p += "index.html";
     const f = F[p];
     const nf = !f;

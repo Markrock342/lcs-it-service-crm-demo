@@ -11,6 +11,7 @@ import {
   type DocText,
 } from "@/lib/doc-templates";
 import type { ERPSettings } from "@/lib/types";
+import { asset } from "@/lib/asset";
 
 export interface PrintLine {
   no: number;
@@ -224,7 +225,7 @@ function LogoImg({
   const src =
     s.template.logoDataUrl ||
     (s.template.showLogoText && process.env.NEXT_PUBLIC_EDITION !== "generic"
-      ? "/amporn-logo.png"
+      ? asset("/amporn-logo.png")
       : "");
   if (!src) return watermark ? null : <Logo s={s} size="lg" />;
   // eslint-disable-next-line @next/next/no-img-element

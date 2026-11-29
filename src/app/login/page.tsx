@@ -5,6 +5,7 @@ import { HOME_BY_ROLE } from "@/lib/permissions";
 import { ROLE_DESC, ROLE_LABEL } from "@/lib/constants";
 import type { RoleKey } from "@/lib/types";
 import { APP_NAME } from "@/lib/brand";
+import { asset } from "@/lib/asset";
 
 const DEPT: { title: string; roles: RoleKey[] }[] = [
   { title: "ผู้บริหารและงานขาย", roles: ["CEO", "SALES_MANAGER", "SALES"] },
@@ -27,7 +28,7 @@ export default function LoginPage() {
       {/* Brand panel — real photo (Unsplash) */}
       <div className="relative flex min-h-[240px] flex-col justify-end overflow-hidden bg-navy-900 px-6 py-8 text-white sm:px-10 lg:px-12 lg:py-12">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/img/login-network.jpg" alt="ตู้สายสัญญาณเครือข่าย (Network patch panel)" className="absolute inset-0 size-full object-cover" />
+        <img src={asset("/img/login-network.jpg")} alt="ตู้สายสัญญาณเครือข่าย (Network patch panel)" className="absolute inset-0 size-full object-cover" />
         <div className="absolute inset-0 bg-navy-950/70" />
         <div className="relative mt-auto max-w-md">
           <h1 className="text-[28px] font-semibold leading-snug">{APP_NAME}</h1>

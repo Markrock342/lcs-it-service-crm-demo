@@ -244,6 +244,8 @@ export interface CRMData {
   suppliers: Supplier[];
   products: Product[];
   warehouses: Warehouse[];
+  /** factory module (generic edition) */
+  mfg?: import("./mfg-types").MfgData;
   stock: StockBalance[];
   moves: StockMove[];
   serials: SerialItem[];
@@ -577,7 +579,7 @@ export interface StockBalance {
   onHand: number;
 }
 
-export type MoveType = "GR" | "ISSUE" | "DELIVERY" | "TRANSFER_OUT" | "TRANSFER_IN" | "ADJUST" | "COUNT" | "OPENING" | "RETURN_IN" | "RETURN_OUT";
+export type MoveType = "PROD_ISSUE" | "PROD_RECEIPT" | "GR" | "ISSUE" | "DELIVERY" | "TRANSFER_OUT" | "TRANSFER_IN" | "ADJUST" | "COUNT" | "OPENING" | "RETURN_IN" | "RETURN_OUT";
 export interface StockMove {
   id: string;
   at: string;
@@ -613,7 +615,7 @@ export interface SerialItem {
   ticketIds: string[];
 }
 
-export type DocType = "OPP" | "QT" | "CPO" | "SO" | "PR" | "PO" | "GR" | "SINV" | "APPAY" | "DN" | "INV" | "RC" | "CN" | "DBN" | "PJ" | "LIC" | "ADJ" | "DEP" | "SR" | "PRT" | "CHQ" | "PC" | "ADV" | "JV" | "CADJ" | "WHT";
+export type DocType = "WO" | "QC" | "OPP" | "QT" | "CPO" | "SO" | "PR" | "PO" | "GR" | "SINV" | "APPAY" | "DN" | "INV" | "RC" | "CN" | "DBN" | "PJ" | "LIC" | "ADJ" | "DEP" | "SR" | "PRT" | "CHQ" | "PC" | "ADV" | "JV" | "CADJ" | "WHT";
 
 export interface CustomerPO {
   id: string;

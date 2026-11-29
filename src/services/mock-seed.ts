@@ -33,7 +33,7 @@ export const EMPLOYEES: Employee[] = [
   { id: "E08", name: "ภูริ สายสุวรรณ", nickname: "ภูริ", role: "ADMIN", position: "System Administrator", email: `admin@${MAIL_DOMAIN}`, department: "IT" },
   { id: "E09", name: "ชลธิชา พรหมมา", nickname: "ชล", role: "PURCHASING", position: "Purchasing Officer", email: `purchasing@${MAIL_DOMAIN}`, department: "จัดซื้อ" },
   { id: "E10", name: "สมพงษ์ ใจงาม", nickname: "พงษ์", role: "WAREHOUSE", position: "Warehouse Officer", email: `warehouse@${MAIL_DOMAIN}`, department: "คลังสินค้า" },
-  { id: "E11", name: "ธีรวัฒน์ เกียรติไพบูลย์", nickname: "ธีร์", role: "PM", position: "Project Manager", email: `pm@${MAIL_DOMAIN}`, department: "ฝ่ายโครงการ" },
+  { id: "E11", name: "ธีรวัฒน์ เกียรติไพบูลย์", nickname: "ธีร์", role: "PM", position: process.env.NEXT_PUBLIC_EDITION === "generic" ? "Production Manager" : "Project Manager", email: `pm@${MAIL_DOMAIN}`, department: "ฝ่ายโครงการ" },
   { id: "E12", name: "มณีรัตน์ ศรีวงศ์", nickname: "มณี", role: "ACCOUNTING", position: "Accounting Officer", email: `accounting@${MAIL_DOMAIN}`, department: "บัญชีและการเงิน" },
   { id: "E13", name: "วีรยุทธ แก้วมณี", nickname: "ยุทธ", role: "TECHNICIAN", position: "CCTV & Security Technician", email: `weerayut@${MAIL_DOMAIN}`, department: "ฝ่ายโครงการ" },
 ];

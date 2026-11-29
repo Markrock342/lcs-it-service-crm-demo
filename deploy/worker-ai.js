@@ -22,7 +22,8 @@ const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
 async function ai(request, env) {
   if (request.method !== "POST") return J({ error: "method" }, 405);
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return J({ error: "origin" }, 403);
+  const allowed = [new URL(request.url).origin, "https://www.limitcode.shop", "https://limitcode.shop"];
+  if (origin && !allowed.includes(origin)) return J({ error: "origin" }, 403);
   if (!env || !env.GROQ_API_KEY) return J({ error: "not configured" }, 503);
   let b;
   try {

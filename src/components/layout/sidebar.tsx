@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 const APP_COLOR: Record<string, string> = {
   dashboard: "#3D5A80",
+  factory: "#B5542F",
   crm: "#2A9D8F",
   sales: "#E07A3F",
   purchase: "#5A7CC8",
@@ -56,6 +57,8 @@ export function Sidebar({ apps, current, role, isActive, L, pending }: { apps: A
           const isCur = a.key === current.key;
           const expanded = !collapsed && (open[a.key] ?? isCur);
           const Icon = a.icon;
+          // highlight only the most specific matching menu (e.g. /factory/ vs /factory/work-orders/)
+          const best = items.filter((it) => isActive(it.href)).sort((x, y) => y.href.length - x.href.length)[0]?.href;
           return (
             <div key={a.key} className="px-2">
               <div className={cn("group flex items-center rounded-[4px]", isCur ? "bg-[#714B67]/[0.08]" : "hover:bg-black/[0.04]")}>
@@ -81,7 +84,7 @@ export function Sidebar({ apps, current, role, isActive, L, pending }: { apps: A
                       <div key={sec.label} className="py-0.5">
                         {a.sections.length > 1 && <div className="px-2 pt-1 text-[11px] text-slate-400">{L(sec.label, sec.en)}</div>}
                         {its.map((it) => (
-                          <Link key={it.href} href={it.href} className={cn("block truncate rounded-[4px] px-2 py-1 text-[12.5px]", isActive(it.href) && isCur ? "bg-[#714B67] text-white" : "text-slate-600 hover:bg-black/[0.04] hover:text-ink")}>
+                          <Link key={it.href} href={it.href} className={cn("block truncate rounded-[4px] px-2 py-1 text-[12.5px]", it.href === best && isCur ? "bg-[#714B67] text-white" : "text-slate-600 hover:bg-black/[0.04] hover:text-ink")}>
                             {L(it.label, it.en)}
                           </Link>
                         ))}

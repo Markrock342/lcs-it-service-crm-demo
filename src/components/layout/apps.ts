@@ -1,5 +1,6 @@
 // Application launcher definitions (app → menus), Odoo-style navigation.
 import {
+  Factory,
   ArrowLeftRight,
   BadgeCheck,
   BarChart3,
@@ -41,7 +42,7 @@ export interface AppDef {
 
 const I = (label: string, en: string, href: string, module: ModuleKey): AppMenuItem => ({ label, en, href, module });
 
-export const APPS: AppDef[] = [
+const ALL_APPS: AppDef[] = [
   {
     key: "dashboard",
     name: "ภาพรวม",
@@ -49,6 +50,17 @@ export const APPS: AppDef[] = [
     icon: LayoutDashboard,
     paths: ["/dashboard/"],
     sections: [{ label: "ภาพรวม", en: "Overview", items: [I("ภาพรวมธุรกิจ", "Executive Dashboard", "/dashboard/", "dashboard"), I("รายการรออนุมัติ", "Approvals", "/approvals/", "approvals")] }],
+  },
+  {
+    key: "factory",
+    name: "การผลิต",
+    en: "Manufacturing",
+    icon: Factory,
+    paths: ["/factory/"],
+    sections: [
+      { label: "การผลิต", en: "Production", items: [I("ภาพรวมโรงงาน + AI", "Factory Overview", "/factory/", "manufacturing"), I("ใบสั่งผลิต", "Work Orders", "/factory/work-orders/", "manufacturing"), I("ตรวจคุณภาพ (QC)", "Quality Control", "/factory/qc/", "manufacturing")] },
+      { label: "ข้อมูลโรงงาน", en: "Factory data", items: [I("วัตถุดิบและบาร์โค้ด", "Materials & Barcode", "/factory/materials/", "manufacturing"), I("สูตรการผลิต (BOM)", "Bill of Materials", "/factory/bom/", "manufacturing"), I("เครื่องจักร", "Machines", "/factory/machines/", "manufacturing")] },
+    ],
   },
   {
     key: "crm",
@@ -188,3 +200,6 @@ export function appForPath(path: string): AppDef | undefined {
   const p = path.endsWith("/") ? path : path + "/";
   return APPS.find((a) => a.paths.some((x) => p.startsWith(x)));
 }
+
+/** the factory app is part of the generic (LCS) edition only */
+export const APPS: AppDef[] = ALL_APPS.filter((a) => a.key !== "factory" || process.env.NEXT_PUBLIC_EDITION === "generic");

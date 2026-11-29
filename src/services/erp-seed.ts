@@ -33,6 +33,7 @@ import { createCrmBase, DATA_VERSION } from "./mock-seed";
 import { seedAccounting } from "./acct-seed";
 import { docTotals } from "./erp-domain";
 import { APP_NAME, HOUSE_BRAND } from "@/lib/brand";
+import { seedFactory } from "./mfg-seed";
 
 export type ERPKeys =
   | "settings"
@@ -1048,5 +1049,6 @@ export function createSeedData(base = new Date()): CRMData {
     acct: undefined as unknown as CRMData["acct"],
   };
   seedAccounting(out, { day, at, no, int });
+  if (process.env.NEXT_PUBLIC_EDITION === "generic") seedFactory(out, { day, at, no });
   return out;
 }

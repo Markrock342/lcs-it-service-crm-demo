@@ -94,8 +94,8 @@ export const ROLE_LABEL: Record<RoleKey, string> = {
   SALES_MANAGER: "Sales Manager",
   SALES: "Sales Executive",
   PURCHASING: "Purchasing Officer",
-  WAREHOUSE: "Warehouse Officer",
-  PM: "Project Manager",
+  WAREHOUSE: process.env.NEXT_PUBLIC_EDITION === "generic" ? "Warehouse & QC Officer" : "Warehouse Officer",
+  PM: process.env.NEXT_PUBLIC_EDITION === "generic" ? "Production Manager" : "Project Manager",
   TECHNICIAN: "IT Technician",
   ACCOUNTING: "Accounting Officer",
   SERVICE: "Service Officer",
@@ -107,8 +107,8 @@ export const ROLE_DESC: Record<RoleKey, string> = {
   SALES_MANAGER: "ดูแลทีมขาย อนุมัติส่วนลดและใบเสนอราคากำไรต่ำ",
   SALES: "ดูแลลูกค้า โอกาสการขาย ใบเสนอราคา และใบสั่งขาย",
   PURCHASING: "ใบขอซื้อ ใบสั่งซื้อถึงผู้ขาย และติดตามการส่งของ",
-  WAREHOUSE: "รับสินค้า ตัดจ่าย โอนย้าย Serial Number และส่งของ",
-  PM: "บริหารโครงการติดตั้ง มอบหมายช่าง และส่งมอบงาน",
+  WAREHOUSE: process.env.NEXT_PUBLIC_EDITION === "generic" ? "รับวัตถุดิบ เบิกจ่าย ตรวจคุณภาพ QC และส่งของ" : "รับสินค้า ตัดจ่าย โอนย้าย Serial Number และส่งของ",
+  PM: process.env.NEXT_PUBLIC_EDITION === "generic" ? "วางแผนการผลิต ปล่อยใบสั่งผลิต ติดตามงานผลิตและเครื่องจักร" : "บริหารโครงการติดตั้ง มอบหมายช่าง และส่งมอบงาน",
   TECHNICIAN: "งานติดตั้งและงานบริการที่ได้รับมอบหมาย",
   ACCOUNTING: "ใบแจ้งหนี้ รับชำระ เจ้าหนี้ ลูกหนี้ และรายงานการเงิน",
   SERVICE: "รับเรื่องบริการ ประกัน RMA และสัญญา MA",
@@ -178,6 +178,8 @@ export const APPROVAL_STATUS: Record<ApprovalStatus, { label: string; tone: Tone
   REJECTED: { label: "ไม่อนุมัติ", tone: "red" },
 };
 export const MOVE_TYPE: Record<MoveType, string> = {
+  PROD_ISSUE: "เบิกวัตถุดิบเข้าผลิต",
+  PROD_RECEIPT: "รับสินค้าจากการผลิต",
   RETURN_IN: "รับคืนจากลูกค้า",
   RETURN_OUT: "ส่งคืนผู้ขาย",
   GR: "รับสินค้า (GR)",
@@ -190,6 +192,8 @@ export const MOVE_TYPE: Record<MoveType, string> = {
   OPENING: "ยอดยกมา",
 };
 export const DOC_LABEL: Record<DocType, { th: string; en: string }> = {
+  WO: { th: "ใบสั่งผลิต", en: "Work Order" },
+  QC: { th: "ใบตรวจคุณภาพ", en: "QC Record" },
   OPP: { th: "โอกาสการขาย", en: "Opportunity" },
   QT: { th: "ใบเสนอราคา", en: "Quotation" },
   CPO: { th: "PO จากลูกค้า", en: "Customer PO" },

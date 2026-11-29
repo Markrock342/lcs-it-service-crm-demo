@@ -7,6 +7,8 @@ import { useAuth } from "@/components/shared/hooks";
 import { AI_QUESTIONS, answer, buildAIContext, classify, type AIAnswer } from "@/services/ai-sim";
 import { cn } from "@/lib/utils";
 import { AI_NAME } from "@/lib/brand";
+import { askAI } from "@/lib/ai-client";
+import { factoryContext } from "@/services/mfg-selectors";
 
 type Msg = { role: "user" | "ai"; text: string; a?: AIAnswer; at: number; pending?: boolean };
 
@@ -35,24 +37,12 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
     const fallback = answer(key, data, perm);
     const links = key === "today" ? [] : fallback.links;
     const now = Date.now();
-    const history = msgs
+    const history: { role: "user" | "assistant"; content: string }[] = msgs
       .filter((m) => !m.pending)
       .slice(-8)
       .map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }));
     setMsgs((m) => [...m, { role: "user", text: t, at: now }, { role: "ai", text: "กำลังหาคำตอบ…", at: now, pending: true }]);
-    let reply = "";
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 25000);
-      const res = await fetch("/api/ai", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: [...history, { role: "user", content: t }], context: buildAIContext(data, perm), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" }),
-        signal: ctrl.signal,
-      });
-      clearTimeout(timer);
-      if (res.ok) reply = ((await res.json()) as { reply?: string }).reply?.trim() ?? "";
-    } catch {}
+    const reply = (await askAI({ messages: [...history, { role: "user", content: t }], context: buildAIContext(data, perm) + "\n\n" + factoryContext(data), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" })) ?? "";
     const a: AIAnswer = reply ? { text: reply, links } : fallback;
     setMsgs((m) => [...m.filter((x) => !x.pending), { role: "ai", text: a.text, a, at: Date.now() }]);
   };

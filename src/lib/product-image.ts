@@ -1,10 +1,11 @@
 // Illustrative product photos (Unsplash, licensed for commercial use).
 // Photos represent the product category only — they are not the actual SKU.
 import type { Product, ServiceCategory } from "./types";
+import { asset } from "@/lib/asset";
 
 export const PRODUCT_PHOTO_CREDIT = "ภาพสินค้า: Unsplash (ภาพตัวอย่างประกอบ)";
 
-const IMG = (n: string) => `/img/cat/${n}.jpg`;
+const IMG = (n: string) => asset(`/img/cat/${n}.jpg`);
 
 export const CATEGORY_IMAGE: Record<string, string> = {
   "Computer & Notebook": IMG("computer"),
