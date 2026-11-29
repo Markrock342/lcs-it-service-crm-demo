@@ -43,6 +43,43 @@ const OUT = process.argv[3] || path.join(__dirname, "..", "docs", "manual", "sho
   await shot("/accounting/?tab=journal", "x-20-journal");
   await shot("/budget/", "x-21-budget");
   await shot("/inventory/?tab=card", "x-22-stock-card");
+  // New UI: sidebar, AI chat, documents laid out like the company's own forms, editable document texts
+  await login("ADMIN");
+  await shot("/sales-orders/", "n-01-sidebar", async () => {
+    await p.locator("main table tbody tr a").first().click();
+    await p.waitForTimeout(1000);
+  });
+  await shot("/dashboard/", "n-02-ai-chat", async () => {
+    await p.locator('[data-testid="ai-fab"]').click();
+    await p.waitForTimeout(300);
+    await p.getByRole("dialog").getByRole("button").filter({ hasText: /ค้างชำระ/ }).first().click();
+    await p.waitForTimeout(500);
+  });
+  const docShot = async (list, name, toggle) => {
+    await p.goto(BASE + list);
+    await p.waitForTimeout(900);
+    await p.locator("main table tbody tr a").first().click();
+    await p.waitForTimeout(1000);
+    if (toggle) await toggle();
+    else await p.getByRole("button", { name: /ดูเอกสาร|พิมพ์/ }).first().click();
+    await p.waitForTimeout(900);
+    await p.setViewportSize({ width: 1440, height: 2400 });
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(300);
+    await p.locator('[data-testid="print-doc"]').first().screenshot({ path: path.join(OUT, name + ".jpg"), type: "jpeg", quality: 88 });
+    await p.setViewportSize({ width: 1440, height: 900 });
+  };
+  await docShot("/finance/", "n-03-doc-taxinvoice", async () => p.locator('[data-testid="print-toggle"]').click());
+  await docShot("/quotations/", "n-04-doc-quotation");
+  await docShot("/procurement/?tab=po", "n-05-doc-po");
+  await shot("/settings/", "n-06-doc-texts", async () => {
+    await p.getByRole("tab", { name: "ข้อความในเอกสาร" }).click();
+    await p.waitForTimeout(700);
+  });
+  await shot("/finance/", "n-07-invoice-form", async () => {
+    await p.locator("main table tbody tr a").first().click();
+    await p.waitForTimeout(1000);
+  });
   // LCS Command navigation: command palette, split view, notifications, mobile
   await login("CEO");
   await shot("/dashboard/", "x-10-command-palette", async () => {
