@@ -169,6 +169,8 @@ const DOC_FIELDS: { k: keyof DocText; label: string; rows?: number; hint?: strin
   { k: "payNote", label: "ข้อความการสั่งจ่ายเช็ค", rows: 2, hint: "ใช้ {company} / {companyEn} แทนชื่อบริษัท" },
   { k: "ownershipNote", label: "ข้อความกรรมสิทธิ์สินค้า / การรับสินค้า", rows: 2 },
   { k: "copyLabel", label: "ป้ายชุดเอกสาร", rows: 2, hint: "เช่น ต้นฉบับ / ORIGINAL หรือ สำเนา / COPY" },
+  { k: "seriesNote", label: "ข้อความเหนือช่องวันที่", hint: "แบบฟอร์มใบกำกับภาษี — เช่น เอกสารออกเป็นชุด" },
+  { k: "receivedNote", label: "ข้อความช่องผู้รับสินค้า", rows: 2, hint: "แบบฟอร์มใบกำกับภาษี — ด้านบนช่องลายเซ็นผู้รับสินค้า" },
 ];
 
 function DocTextsEditor({ s, setS, canEdit, onSave }: { s: ERPSettings; setS: React.Dispatch<React.SetStateAction<ERPSettings>>; canEdit: boolean; onSave: () => void }) {

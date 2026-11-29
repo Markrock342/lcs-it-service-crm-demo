@@ -24,6 +24,10 @@ export interface DocText {
   showPrices?: boolean;
   /** right box label: e.g. ต้นฉบับ ORIGINAL */
   copyLabel?: string;
+  /** small line above the date box (tax invoice) */
+  seriesNote?: string;
+  /** text at the top of the receiver signature box (tax invoice) */
+  receivedNote?: string;
 }
 
 export const DOC_LAYOUT: Record<DocKind, DocLayout> = {
@@ -82,11 +86,13 @@ export const DEFAULT_DOC_TEXTS: Record<DocKind, DocText> = {
     titleTh: "ใบกำกับภาษี / ใบส่งของ",
     titleEn: "TAX INVOICE / DELIVERY ORDER",
     headerNote: "คิดดอกเบี้ยร้อยละ 1.25% ต่อเดือน เมื่อเลยกำหนดชำระเงิน\nINTEREST AT 1.25% PER MONTH WILL BE CHARGED ON AMOUNT OVERDUE",
-    remark: "สินค้าซื้อแล้วไม่รับคืนหรือเปลี่ยน ยกเว้นกรณีผิดสเปคสินค้าที่มีปัญหาให้แจ้งพนักงานขายภายใน 7 วัน",
+    remark: "สินค้าซื้อแล้วไม่รับคืนหรือเปลี่ยน ยกเว้นในกรณีสินค้ามีปัญหาให้แจ้งพนักงานภายใน 7 วัน",
+    seriesNote: "เอกสารออกเป็นชุด",
+    receivedNote: "ได้รับสินค้าดังรายการข้างบนไว้ถูกต้องเรียบร้อยดีแล้ว\nRECEIVED AS PER ABOVE IN GOOD ORDER AND CONDITION.",
     payNote: "โปรดสั่งจ่ายเช็คขีดคร่อมในนาม {company} เท่านั้น\nPLEASE PAY BY CROSS CHEQUE TO {companyEn} A/C PAYEE ONLY.",
-    ownershipNote: "สินค้าตามรายการข้างบนนี้แม้จะได้ส่งมอบแก่ผู้ซื้อแล้วก็ยังเป็นทรัพย์สินของผู้ขาย จนกว่าผู้ซื้อจะได้ชำระเงินเรียบร้อยแล้ว\nALL GOODS ABOVE REMAIN PROPERTY OF SELLER UNTIL FULL PAYMENT HAS BEEN RECEIVED BY SELLER.",
+    ownershipNote: "สินค้าตามรายการข้างต้นแม้จะได้ส่งมอบแก่ผู้ซื้อแล้วก็ยังเป็นทรัพย์สินของผู้ขาย จนกว่าผู้ซื้อจะได้ชำระเงินเรียบร้อยแล้ว\nALL GOODS ABOVE REMAIN PROPERTY OF SELLER UNTIL FULL PAYMENT HAS BEEN RECEIVED BY SELLER.",
     copyLabel: "ต้นฉบับ\nORIGINAL",
-    signatures: ["ผู้รับสินค้า / RECEIVER", "ผู้รับเงิน / COLLECTOR", "ผู้มีอำนาจลงนาม / AUTHORIZED SIGNATURE", "ผู้ส่งสินค้า / GOODS DELIVERED BY"],
+    signatures: ["ผู้รับสินค้า / RECEIVER", "ผู้รับเงิน / COLLECTOR", "ผู้รับมอบอำนาจ / AUTHORIZED SIGNATURE", "ผู้ส่งสินค้า / GOODS DELIVERED BY"],
   },
   DN: {
     titleTh: "ใบส่งของ",

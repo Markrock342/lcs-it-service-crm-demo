@@ -82,9 +82,9 @@ export const SCENARIO = {
 
 export const DEFAULT_SETTINGS: ERPSettings = {
   companyNameTh: "บริษัท อัมพรอินเตอร์ซิสเท็มส์ จำกัด",
-  companyNameEn: "Amporn Inter Systems Co., Ltd.",
+  companyNameEn: "AMPORN INTER SYSTEMS Co.,Ltd.",
   address: "เลขที่ 59/99 ชั้น 1 หมู่ 1 ถนนโรจนะ ตำบลธนู อำเภออุทัย จังหวัดพระนครศรีอยุธยา 13000",
-  addressEn: "59/99 1st Floor, Moo 1, Rojana Rd., T.Thanu, A.U-thai, Ayutthaya 13000",
+  addressEn: "59/99 1st Floor, Moo 1, Rojana Rd., T.Thanu, A.U-thai Ayutthaya 13000",
   taxId: "0145541000016",
   phone: "0-3534-6655",
   fax: "0-3534-6644",
