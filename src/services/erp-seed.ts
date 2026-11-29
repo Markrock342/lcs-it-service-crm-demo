@@ -938,6 +938,44 @@ export function createSeedData(base = new Date()): CRMData {
     pj.milestones.forEach((m, k) => (m.start = m.start ?? pj.milestones[k - 1]?.due ?? pj.startDate));
   }
 
+  // ---------- Purchase requisitions (sample) ----------
+  // recent POs came from an approved PR; plus one PR waiting for approval and one approved, ready for PO
+  const prs: PurchaseRequisition[] = [];
+  {
+    const toDate = (iso: string) => Math.round((new Date(iso + "T00:00:00").getTime() - day0.getTime()) / 864e5);
+    const fromPOs = pos.filter((po) => po.status !== "CANCELLED").slice(-6);
+    const stockP = products.filter((p) => isStock(p)).slice(0, 12);
+    type Spec = { off: number; status: PurchaseRequisition["status"]; po?: SupplierPO; lines: { productId: string; qty: number; estCost: number; supplierId?: string }[]; reason: string; soId?: string };
+    const specs: Spec[] = [
+      ...fromPOs.map((po) => ({ off: toDate(po.date) - 1, status: "CONVERTED" as const, po, soId: po.soId, reason: po.soId ? `สินค้าไม่พอสำหรับ ${salesOrders.find((x) => x.id === po.soId)?.no ?? ""}` : "เติมสต๊อกตามจุดสั่งซื้อ (Reorder Point)", lines: po.lines.map((l) => ({ productId: l.productId, qty: l.qty, estCost: l.unitCost, supplierId: po.supplierId })) })),
+      { off: -3, status: "APPROVED" as const, reason: "เติมสต๊อกสินค้าขายดีก่อนสิ้นเดือน", lines: stockP.slice(0, 2).map((p, k) => ({ productId: p.id, qty: 5 + k * 5, estCost: p.cost, supplierId: p.supplierId })) },
+      { off: -1, status: "SUBMITTED" as const, reason: "สำรองอุปกรณ์สำหรับงานโครงการไตรมาสหน้า", lines: stockP.slice(4, 7).map((p, k) => ({ productId: p.id, qty: 3 + k * 2, estCost: p.cost, supplierId: p.supplierId })) },
+    ].sort((a, b) => a.off - b.off);
+    for (const sp of specs) {
+      const date = day(sp.off);
+      const pr: PurchaseRequisition = {
+        id: `PR${z(prs.length + 1, 3)}`,
+        no: no("PR", date),
+        date,
+        requesterId: "E09",
+        soId: sp.soId,
+        reason: sp.reason,
+        neededBy: day(sp.off + 10),
+        lines: sp.lines.map((l, k) => ({ id: `PL${k + 1}`, ...l })),
+        status: sp.status,
+        poIds: sp.po ? [sp.po.id] : [],
+        createdAt: at(sp.off, 9),
+      };
+      if (sp.po) sp.po.prId = pr.id;
+      prs.push(pr);
+      au("PR", pr.id, pr.no, "สร้างใบขอซื้อ", pr.createdAt, "E09", sp.reason);
+      if (sp.status === "SUBMITTED") {
+        const est = pr.lines.reduce((a, l) => a + l.qty * l.estCost, 0);
+        approvals.push({ id: `AP${z(approvals.length + 1, 4)}`, type: "PR", refType: "PR", refId: pr.id, refNo: pr.no, title: `ใบขอซื้อ ${pr.no}`, amount: est, reasons: [sp.reason], requestedBy: "E09", requestedAt: pr.createdAt, status: "PENDING" });
+      }
+    }
+  }
+
   // approval discussion threads (sample)
   approvals.slice(0, 3).forEach((a, k) => {
     a.comments = [{ id: "C1", at: a.requestedAt, by: a.requestedBy, text: k === 0 ? "ลูกค้าเป็นลูกค้าประจำ ขอส่วนลดพิเศษเพื่อปิดดีลภายในเดือนนี้" : "ขอให้พิจารณาเร่งด่วน ลูกค้าต้องการของภายในสัปดาห์หน้า" }];
@@ -948,6 +986,7 @@ export function createSeedData(base = new Date()): CRMData {
   const activities = crm.activities.filter((a) => !a.quotationId || qIds.has(a.quotationId));
 
   Object.assign(counters, {
+    PR: prs.length,
     Q: quotations.length,
     SO: salesOrders.length,
     CPO: customerPOs.length,
@@ -985,7 +1024,7 @@ export function createSeedData(base = new Date()): CRMData {
     serials,
     customerPOs: customerPOs.reverse(),
     salesOrders: salesOrders.reverse(),
-    prs: [] as PurchaseRequisition[],
+    prs: prs.reverse(),
     pos: pos.reverse(),
     grs: grs.reverse(),
     supplierInvoices: supplierInvoices.reverse(),

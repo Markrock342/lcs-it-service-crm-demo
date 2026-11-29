@@ -72,6 +72,9 @@ const OUT = process.argv[3] || path.join(__dirname, "..", "docs", "manual", "sho
   await docShot("/finance/", "n-03-doc-taxinvoice", async () => p.locator('[data-testid="print-toggle"]').click());
   await docShot("/quotations/", "n-04-doc-quotation");
   await docShot("/procurement/?tab=po", "n-05-doc-po");
+  await shot("/procurement/?tab=pr", "n-08-pr-list");
+  await shot("/procurement/?tab=po", "n-09-po-list");
+  await docShot("/procurement/?tab=pr", "n-10-doc-pr");
   await shot("/settings/", "n-06-doc-texts", async () => {
     await p.getByRole("tab", { name: "ข้อความในเอกสาร" }).click();
     await p.waitForTimeout(700);
