@@ -4,13 +4,13 @@ import Link from "next/link";
 import { Bot, Minus, Send, X } from "lucide-react";
 import { useData } from "@/store/crm-store";
 import { useAuth } from "@/components/shared/hooks";
-import { AI_QUESTIONS, answer, classify, type AIAnswer } from "@/services/ai-sim";
+import { AI_QUESTIONS, answer, buildAIContext, classify, type AIAnswer } from "@/services/ai-sim";
 import { cn } from "@/lib/utils";
 import { AI_NAME } from "@/lib/brand";
 
-type Msg = { role: "user" | "ai"; text: string; a?: AIAnswer; at: number };
+type Msg = { role: "user" | "ai"; text: string; a?: AIAnswer; at: number; pending?: boolean };
 
-/** Floating AI chatbot (bottom-right). Answers are computed from the demo data — no external AI. */
+/** Floating assistant (bottom-right). Preset questions are computed from the data; typed questions go to /api/ai with the data as context (falls back to the computed answer). */
 export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const data = useData();
   const { cap, user } = useAuth();
@@ -26,11 +26,35 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
     const now = Date.now();
     setMsgs((m) => [...m, { role: "user", text: q, at: now }, { role: "ai", text: a.text, a, at: now }]);
   };
-  const submit = () => {
+  const busy = msgs.some((m) => m.pending);
+  const submit = async () => {
     const t = text.trim();
-    if (!t) return;
-    ask(classify(t), t);
+    if (!t || busy) return;
     setText("");
+    const key = classify(t);
+    const fallback = answer(key, data, perm);
+    const links = key === "today" ? [] : fallback.links;
+    const now = Date.now();
+    const history = msgs
+      .filter((m) => !m.pending)
+      .slice(-8)
+      .map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }));
+    setMsgs((m) => [...m, { role: "user", text: t, at: now }, { role: "ai", text: "กำลังหาคำตอบ…", at: now, pending: true }]);
+    let reply = "";
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 25000);
+      const res = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ messages: [...history, { role: "user", content: t }], context: buildAIContext(data, perm), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" }),
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (res.ok) reply = ((await res.json()) as { reply?: string }).reply?.trim() ?? "";
+    } catch {}
+    const a: AIAnswer = reply ? { text: reply, links } : fallback;
+    setMsgs((m) => [...m.filter((x) => !x.pending), { role: "ai", text: a.text, a, at: Date.now() }]);
   };
   const time = (n: number) => new Date(n).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
 
@@ -39,7 +63,7 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
       {!open && (
         <button onClick={() => onOpenChange(true)} className="fixed bottom-5 right-5 z-40 flex h-12 cursor-pointer items-center gap-2 rounded-full bg-[#714B67] pl-3.5 pr-4 text-[13px] font-medium text-white shadow-lg hover:bg-[#5f3f57] print:hidden" data-testid="ai-fab" aria-label="เปิดผู้ช่วย AI">
           <Bot className="size-5" />
-          ถามผู้ช่วย AI
+          ถามผู้ช่วย
         </button>
       )}
       {open && (
@@ -50,7 +74,7 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
             </span>
             <div className="min-w-0 flex-1 leading-tight">
               <div className="text-[13.5px] font-semibold">{AI_NAME}</div>
-              <div className="text-[11px] text-white/75">AI จำลอง · ตอบจากข้อมูลในระบบตามสิทธิ์ของคุณ</div>
+              <div className="text-[11px] text-white/75">ตอบจากข้อมูลในระบบตามสิทธิ์ของคุณ</div>
             </div>
             <button onClick={() => onOpenChange(false)} className="cursor-pointer rounded p-1 hover:bg-white/15" aria-label="ย่อหน้าต่าง">
               <Minus className="size-4" />
@@ -72,8 +96,8 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
               สวัสดีครับ{user ? ` คุณ${user.nickname}` : ""} ผมช่วยสรุปข้อมูลจากระบบได้ เช่น ยอดขาย ลูกหนี้ค้างชำระ สินค้าที่ควรสั่งซื้อ หรือ License ที่ใกล้หมดอายุ เลือกคำถามด้านล่างหรือพิมพ์ถามได้เลย
             </Bubble>
             {msgs.map((m, i) => (
-              <Bubble key={i} role={m.role} time={time(m.at)}>
-                <div className="whitespace-pre-line">{m.text}</div>
+              <Bubble key={i} role={m.role} time={m.pending ? "" : time(m.at)}>
+                <div className={cn("whitespace-pre-line", m.pending && "animate-pulse text-slate-400")}>{m.text}</div>
                 {m.a?.links.length ? (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {m.a.links.map((l) => (
@@ -98,11 +122,11 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
             </div>
             <div className="flex items-center gap-2 rounded-full border border-hairline bg-white py-1 pl-3.5 pr-1 focus-within:border-[#714B67]">
               <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="พิมพ์คำถาม เช่น ลูกค้าค้างชำระเกิน 30 วัน" aria-label="คำถาม" className="h-8 flex-1 bg-transparent text-[13px] focus:outline-none" />
-              <button onClick={submit} aria-label="ส่งคำถาม" className="flex size-8 cursor-pointer items-center justify-center rounded-full bg-[#714B67] text-white hover:bg-[#5f3f57] disabled:opacity-40" disabled={!text.trim()}>
+              <button onClick={submit} aria-label="ส่งคำถาม" className="flex size-8 cursor-pointer items-center justify-center rounded-full bg-[#714B67] text-white hover:bg-[#5f3f57] disabled:opacity-40" disabled={!text.trim() || busy}>
                 <Send className="size-4" />
               </button>
             </div>
-            <div className="mt-1.5 text-center text-[10.5px] text-slate-400">ผู้ช่วยไม่สร้างหรือแก้ไขเอกสารการเงิน · คำตอบเป็นการคำนวณจากข้อมูล Demo</div>
+            <div className="mt-1.5 text-center text-[10.5px] text-slate-400">ผู้ช่วยไม่สร้างหรือแก้ไขเอกสาร · ตรวจสอบตัวเลขสำคัญกับรายงานก่อนใช้งาน</div>
           </div>
         </div>
       )}

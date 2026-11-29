@@ -1,0 +1,75 @@
+// /api/ai — server-side proxy to Groq. The key lives only in the Pages secret GROQ_API_KEY.
+// preferred chat models, best first; the list Groq serves today decides what is used
+const PREFER = [/gpt-oss-120b/, /llama-4-maverick/, /kimi-k2/, /qwen3/, /llama-4-scout/, /llama-3\.3-70b/, /gpt-oss-20b/, /llama/];
+const SKIP = /whisper|tts|guard|embed|playai|orpheus|compound|vision|distil|prompt/i;
+let MODELS_CACHE = null;
+async function pickModels(key) {
+  if (MODELS_CACHE && Date.now() - MODELS_CACHE.at < 6 * 3600e3) return MODELS_CACHE.list;
+  let ids = [];
+  try {
+    const r = await fetch("https://api.groq.com/openai/v1/models", { headers: { authorization: "Bearer " + key } });
+    if (r.ok) ids = ((await r.json()).data || []).map((m) => m.id).filter((id) => !SKIP.test(id));
+  } catch {}
+  const ranked = [];
+  for (const re of PREFER) for (const id of ids) if (re.test(id) && !ranked.includes(id)) ranked.push(id);
+  for (const id of ids) if (!ranked.includes(id)) ranked.push(id);
+  const list = ranked.slice(0, 3);
+  if (list.length) MODELS_CACHE = { at: Date.now(), list };
+  return list;
+}
+const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+async function ai(request, env) {
+  if (request.method !== "POST") return J({ error: "method" }, 405);
+  const origin = request.headers.get("origin");
+  if (origin && origin !== new URL(request.url).origin) return J({ error: "origin" }, 403);
+  if (!env || !env.GROQ_API_KEY) return J({ error: "not configured" }, 503);
+  let b;
+  try {
+    b = await request.json();
+  } catch {
+    return J({ error: "bad json" }, 400);
+  }
+  const msgs = (Array.isArray(b.messages) ? b.messages : [])
+    .slice(-10)
+    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+    .map((m) => ({ role: m.role, content: str(m.content, 1500) }))
+    .filter((m) => m.content);
+  if (!msgs.length || msgs[msgs.length - 1].role !== "user") return J({ error: "no question" }, 400);
+  const system = [
+    `คุณคือผู้ช่วยในระบบ ERP & CRM ของ ${str(b.company, 120) || "บริษัท"} ช่วยพนักงานตอบคำถามเรื่องข้อมูลธุรกิจและวิธีใช้ระบบ`,
+    b.user ? `ผู้ใช้ที่กำลังคุย: ${str(b.user, 120)}` : "",
+    "ตอบเป็นภาษาไทย สั้น กระชับ เป็นกันเอง ใช้หัวข้อย่อยเมื่อมีหลายรายการ ไม่ใช้ตาราง markdown และไม่ใช้ตัวหนาแบบ **",
+    "ตัวเลขของบริษัทให้ใช้จากข้อมูลด้านล่างเท่านั้น ห้ามเดาหรือแต่งตัวเลข ถ้าข้อมูลไม่มีให้บอกตรงๆ และแนะนำเมนูที่ควรเปิดดู",
+    "ถ้าข้อมูลระบุว่าผู้ใช้ไม่มีสิทธิ์ ห้ามเปิดเผยหรือประมาณค่าข้อมูลนั้น",
+    "คุณสร้าง แก้ไข หรืออนุมัติเอกสารไม่ได้ ถ้าผู้ใช้ขอ ให้บอกเมนูที่ต้องทำเอง",
+    "ไม่ต้องบอกว่าคุณเป็นโมเดลอะไรหรือใครพัฒนา ถ้าถูกถาม ให้ตอบว่าเป็นผู้ช่วยของระบบนี้",
+    "",
+    str(b.context, 16000),
+  ]
+    .filter((x, i) => x || i === 7)
+    .join("\n");
+  const why = [];
+  const models = await pickModels(env.GROQ_API_KEY);
+  if (!models.length) return J({ error: "upstream", detail: ["no models"] }, 502);
+  for (const model of models) {
+    try {
+      const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { authorization: "Bearer " + env.GROQ_API_KEY, "content-type": "application/json" },
+        body: JSON.stringify({ model, temperature: 0.3, max_tokens: 700, messages: [{ role: "system", content: system }, ...msgs] }),
+      });
+      if (!r.ok) {
+        const t = await r.text();
+        why.push(`${model}: ${r.status} ${t.slice(0, 160)}`);
+        continue;
+      }
+      const d = await r.json();
+      const reply = d?.choices?.[0]?.message?.content;
+      if (reply) return J({ reply: String(reply).replace(/\*\*/g, "") });
+    } catch (e) {
+      why.push(`${model}: ${String(e).slice(0, 120)}`);
+    }
+  }
+  return J({ error: "upstream", detail: why }, 502);
+}

@@ -114,3 +114,24 @@ export function answer(key: string, d: CRMData, perm: { finance: boolean; cost: 
     }
   }
 }
+
+/** Facts sent with a free-text question: every preset analysis, already filtered by the user's permissions. */
+export function buildAIContext(d: CRMData, perm: { finance: boolean; cost: boolean }): string {
+  const facts = AI_QUESTIONS.map((q) => `## ${q.q}\n${answer(q.key, d, perm).text}`).join("\n\n");
+  return `วันที่วันนี้: ${todayISO()}
+สิทธิ์ผู้ใช้: ${perm.finance ? "ดูข้อมูลการเงินได้" : "ไม่มีสิทธิ์ดูข้อมูลการเงิน"} · ${perm.cost ? "ดูต้นทุน/กำไรได้" : "ไม่มีสิทธิ์ดูต้นทุนและกำไร"}
+
+# ข้อมูลจากระบบ (คำนวณจากเอกสารล่าสุด)
+${facts}
+
+# เมนูในระบบ (แถบเมนูด้านซ้าย)
+- ภาพรวม: Dashboard ผู้บริหาร
+- CRM: ลูกค้า ผู้ติดต่อ โอกาสการขาย
+- ขาย: ใบเสนอราคา, ใบสั่งขาย / PO ลูกค้า, ขายสด, รับเงินมัดจำ, รับคืนสินค้า
+- ซื้อ → ใบขอซื้อ / ใบสั่งซื้อ / รับสินค้า: แท็บ ใบขอซื้อ (PR), Supplier PO, ใบรับสินค้า (GR), ใบแจ้งหนี้ผู้ขาย, ผู้ขาย
+- คลังสินค้า: สินค้า สต๊อก Serial โอนย้าย ตรวจนับ บัตรสต๊อก
+- ลูกหนี้: ใบแจ้งหนี้/ใบกำกับภาษี ใบวางบิล ใบเสร็จ ใบลดหนี้/เพิ่มหนี้ อายุลูกหนี้
+- เจ้าหนี้, เช็คและธนาคาร, บัญชี (สมุดรายวัน งบทดลอง งบการเงิน), โครงการ, บริการ (Ticket ประกัน RMA), License, อนุมัติ, รายงาน, WINSpeed Integration, ตั้งค่า
+- พิมพ์เอกสาร: เปิดเอกสาร แล้วกด "ดูเอกสาร / พิมพ์" จากนั้นกด พิมพ์ / PDF
+- แก้ข้อความบนเอกสาร: ตั้งค่า → แท็บ ข้อความในเอกสาร`;
+}

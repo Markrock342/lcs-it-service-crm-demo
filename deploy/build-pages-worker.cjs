@@ -20,8 +20,9 @@ const files = {};
 const out = `const F = ${JSON.stringify(files)};
 const dec = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/ai") return ai(request, env);
     let p = decodeURIComponent(url.pathname);
     if (!p.endsWith("/") && !F[p] && F[p + "/index.html"]) return Response.redirect(url.origin + p + "/" + url.search, 308);
     if (p.endsWith("/")) p += "index.html";
@@ -33,5 +34,5 @@ export default {
   },
 };`;
 const dest = path.resolve(process.argv[3] || path.join(__dirname, "_worker.js"));
-fs.writeFileSync(dest, out);
+fs.writeFileSync(dest, fs.readFileSync(path.join(__dirname, "worker-ai.js"), "utf8") + "\n" + out);
 console.log("wrote", dest, (out.length / 1e6).toFixed(2), "MB", Object.keys(files).length, "files");
