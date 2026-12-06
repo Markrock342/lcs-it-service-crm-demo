@@ -34,6 +34,7 @@ import { seedAccounting } from "./acct-seed";
 import { docTotals } from "./erp-domain";
 import { APP_NAME, HOUSE_BRAND } from "@/lib/brand";
 import { seedFactory } from "./mfg-seed";
+import { seedAutoFactory } from "./mfg-seed-auto";
 
 export type ERPKeys =
   | "settings"
@@ -82,7 +83,18 @@ export const SCENARIO = {
   qty: [20, 20, 16, 4, 1],
 };
 
-const COMPANY = process.env.NEXT_PUBLIC_EDITION === "generic"
+const COMPANY = process.env.NEXT_PUBLIC_EDITION === "generic" && process.env.NEXT_PUBLIC_INDUSTRY === "auto"
+  ? {
+      companyNameTh: "บริษัท ตัวอย่าง ออโตพาร์ท แมนูแฟคเจอริ่ง จำกัด",
+      companyNameEn: "SAMPLE AUTO PARTS MANUFACTURING Co.,Ltd.",
+      address: "เลขที่ 99/9 นิคมอุตสาหกรรมตัวอย่าง ตำบลตัวอย่าง อำเภอตัวอย่าง จังหวัดชลบุรี 20000",
+      addressEn: "99/9 Sample Industrial Estate, Chonburi 20000",
+      taxId: "0000000000000",
+      phone: "0-3800-0000",
+      fax: "0-3800-0001",
+      email: "info@example.com",
+    }
+  : process.env.NEXT_PUBLIC_EDITION === "generic"
   ? {
       companyNameTh: "บริษัท ตัวอย่าง ไอที โซลูชั่น จำกัด",
       companyNameEn: "SAMPLE IT SOLUTIONS Co.,Ltd.",
@@ -1049,6 +1061,6 @@ export function createSeedData(base = new Date()): CRMData {
     acct: undefined as unknown as CRMData["acct"],
   };
   seedAccounting(out, { day, at, no, int });
-  if (process.env.NEXT_PUBLIC_EDITION === "generic") seedFactory(out, { day, at, no });
+  if (process.env.NEXT_PUBLIC_EDITION === "generic") (process.env.NEXT_PUBLIC_INDUSTRY === "auto" ? seedAutoFactory : seedFactory)(out, { day, at, no });
   return out;
 }

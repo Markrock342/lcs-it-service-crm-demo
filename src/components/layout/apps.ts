@@ -58,7 +58,7 @@ const ALL_APPS: AppDef[] = [
     icon: Factory,
     paths: ["/factory/"],
     sections: [
-      { label: "การผลิต", en: "Production", items: [I("ภาพรวมโรงงาน + AI", "Factory Overview", "/factory/", "manufacturing"), I("ใบสั่งผลิต", "Work Orders", "/factory/work-orders/", "manufacturing"), I("ตรวจคุณภาพ (QC)", "Quality Control", "/factory/qc/", "manufacturing")] },
+      { label: "การผลิต", en: "Production", items: [I("ภาพรวมโรงงาน + AI", "Factory Overview", "/factory/", "manufacturing"), I("ห้องตัดสินใจ + AI", "Decision Room", "/factory/decision-room/", "manufacturing"), I("ใบสั่งผลิต", "Work Orders", "/factory/work-orders/", "manufacturing"), I("ตรวจคุณภาพ (QC)", "Quality Control", "/factory/qc/", "manufacturing")] },
       { label: "ข้อมูลโรงงาน", en: "Factory data", items: [I("วัตถุดิบและบาร์โค้ด", "Materials & Barcode", "/factory/materials/", "manufacturing"), I("สูตรการผลิต (BOM)", "Bill of Materials", "/factory/bom/", "manufacturing"), I("เครื่องจักร", "Machines", "/factory/machines/", "manufacturing")] },
     ],
   },
@@ -202,4 +202,6 @@ export function appForPath(path: string): AppDef | undefined {
 }
 
 /** the factory app is part of the generic (LCS) edition only */
-export const APPS: AppDef[] = ALL_APPS.filter((a) => a.key !== "factory" || process.env.NEXT_PUBLIC_EDITION === "generic");
+/** apps that belong to an IT reseller and make no sense in the auto-parts factory build */
+const IT_ONLY = ["licenses", "service", "projects"];
+export const APPS: AppDef[] = ALL_APPS.filter((a) => (a.key !== "factory" || process.env.NEXT_PUBLIC_EDITION === "generic") && !(process.env.NEXT_PUBLIC_INDUSTRY === "auto" && IT_ONLY.includes(a.key)));
