@@ -37,6 +37,7 @@ import { Skeleton, TooltipProvider } from "@/components/ui/misc";
 import { moduleForPath } from "./nav";
 import { APPS, appForPath } from "./apps";
 import { useBranch } from "@/lib/branch";
+import { AUTO_PARTS } from "@/lib/brand";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -156,10 +157,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => setCmdOpen(true)}
               className="flex h-8 cursor-pointer items-center gap-2 rounded-[4px] px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05] lg:w-64 lg:border lg:border-hairline lg:bg-paper"
               data-testid="command-trigger"
-              aria-label={t("ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}
+              aria-label={t(AUTO_PARTS ? "ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร สินค้า" : "ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}
             >
               <Search className="size-4 shrink-0" />
-              <span className="hidden truncate lg:inline">{t("ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}</span>
+              <span className="hidden truncate lg:inline">{t(AUTO_PARTS ? "ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร สินค้า" : "ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}</span>
               <span className="ml-auto hidden items-center gap-0.5 text-[10px] text-slate-500 lg:flex">
                 <Command className="size-3" />K
               </span>

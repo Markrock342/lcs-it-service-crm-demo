@@ -22,6 +22,7 @@ import { CATEGORY, CATEGORY_KEYS, OPEN_STAGES, STAGE, STAGE_ORDER } from "@/lib/
 import type { Deal, DealStage } from "@/lib/types";
 import { daysBetween, followUpState, isOpenDeal, todayISO } from "@/services/domain";
 import { cn, downloadCSV, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
+import { tx } from "@/lib/terms";
 
 export default function DealsPage() {
   const data = useData();
@@ -109,7 +110,7 @@ export default function DealsPage() {
           <Toolbar>
             <SearchInput value={q} onChange={setQ} placeholder="ค้นหาดีล ลูกค้า ผู้ติดต่อ" />
             <Select className="w-44" value={owner} onChange={setOwner} allowEmpty emptyLabel="ผู้รับผิดชอบทุกคน" options={data.employees.filter((e) => ["SALES", "SALES_MANAGER"].includes(e.role)).map((e) => ({ value: e.id, label: e.name + (e.id === user?.id ? " (ฉัน)" : "") }))} />
-            <Select className="w-48" value={cat} onChange={setCat} allowEmpty emptyLabel="ทุกประเภทบริการ" options={CATEGORY_KEYS.map((k) => ({ value: k, label: CATEGORY[k].label }))} />
+            <Select className="w-48" value={cat} onChange={setCat} allowEmpty emptyLabel={tx("ทุกประเภทบริการ")} options={CATEGORY_KEYS.map((k) => ({ value: k, label: CATEGORY[k].label }))} />
             {tab === "list" && <Select className="w-44" value={stage} onChange={setStage} allowEmpty emptyLabel="ทุกสถานะ" options={STAGE_ORDER.map((s) => ({ value: s, label: STAGE[s].label }))} />}
             {tab === "list" && (
               <Button

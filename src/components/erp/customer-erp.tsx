@@ -9,6 +9,7 @@ import { BILL_STATUS, LICENSE_STATUS, SO_STATUS } from "@/lib/constants";
 import { customerOpenOrders, customerOutstanding, soTotals } from "@/services/erp-domain";
 import { docHref } from "@/services/docflow";
 import { fmtDate, fmtTHB } from "@/lib/utils";
+import { AUTO_PARTS } from "@/lib/brand";
 
 /** ERP 360° block on the customer page: credit, orders, invoices, licenses and assets */
 export function CustomerErp({ customerId }: { customerId: string }) {
@@ -41,8 +42,8 @@ export function CustomerErp({ customerId }: { customerId: string }) {
           <TabsList>
             <TabsTrigger value="so">ใบสั่งขาย ({sos.length})</TabsTrigger>
             <TabsTrigger value="inv">ใบแจ้งหนี้ ({invs.length})</TabsTrigger>
-            <TabsTrigger value="lic">License ({lics.length})</TabsTrigger>
-            <TabsTrigger value="asset">อุปกรณ์ / ประกัน ({assets.length})</TabsTrigger>
+            {!AUTO_PARTS && <TabsTrigger value="lic">License ({lics.length})</TabsTrigger>}
+            {!AUTO_PARTS && <TabsTrigger value="asset">อุปกรณ์ / ประกัน ({assets.length})</TabsTrigger>}
           </TabsList>
         </div>
         <TabsContent value="so" className="max-h-72 divide-y divide-slate-100 overflow-y-auto">

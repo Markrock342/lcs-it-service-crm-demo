@@ -24,6 +24,7 @@ import { isStockProduct, stockInfo } from "@/services/erp-domain";
 import { docHref } from "@/services/docflow";
 import { downloadCSV, fmt, fmtDate, fmtDateTime, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 import { StockActionDialog, ProductDialog, type StockAction } from "@/components/erp/inventory-dialogs";
+import { AUTO_PARTS } from "@/lib/brand";
 
 export default function InventoryPage() {
   return (
@@ -141,8 +142,8 @@ function Inner() {
   return (
     <div>
       <PageHeader
-        title="Inventory & Serial Number"
-        description="สต๊อกหลายคลังแบบ Real-time — คงคลัง / จอง / กำลังเข้า / พร้อมขาย พร้อมติดตาม Serial Number ตลอดอายุสินค้า"
+        title={AUTO_PARTS ? "สินค้าคงคลัง" : "Inventory & Serial Number"}
+        description={AUTO_PARTS ? "สต๊อกหลายคลังแบบ Real-time — คงคลัง / จอง / กำลังเข้า / พร้อมขาย และบัตรสต๊อกพร้อมต้นทุน" : "สต๊อกหลายคลังแบบ Real-time — คงคลัง / จอง / กำลังเข้า / พร้อมขาย พร้อมติดตาม Serial Number ตลอดอายุสินค้า"}
         actions={
           canEdit && (
             <>
@@ -157,14 +158,14 @@ function Inner() {
         <KpiCard label="มูลค่าสินค้าคงคลัง" value={showCost ? fmtMoneyShort(valuation) : "—"} sub="ราคาทุน (ซ่อนตามสิทธิ์)" tone="blue" />
         <KpiCard label="SKU ที่มีสต๊อก" value={allStock.filter((r) => r.onHand > 0).length} tone="slate" />
         <KpiCard label="ใกล้หมด / ต่ำกว่าจุดสั่งซื้อ" value={lowCount} tone="red" onClick={() => { setTab("stock"); setLow(true); }} />
-        <KpiCard label="Serial ในคลัง" value={data.serials.filter((s) => s.status === "IN_STOCK").length} tone="violet" onClick={() => setTab("serials")} />
-        <KpiCard label="Serial ส่งลูกค้าแล้ว" value={data.serials.filter((s) => s.status === "DELIVERED").length} tone="green" onClick={() => setTab("serials")} />
+        {!AUTO_PARTS && <KpiCard label="Serial ในคลัง" value={data.serials.filter((s) => s.status === "IN_STOCK").length} tone="violet" onClick={() => setTab("serials")} />}
+        {!AUTO_PARTS && <KpiCard label="Serial ส่งลูกค้าแล้ว" value={data.serials.filter((s) => s.status === "DELIVERED").length} tone="green" onClick={() => setTab("serials")} />}
       </div>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="stock">ยอดคงคลัง</TabsTrigger>
           <TabsTrigger value="moves">ความเคลื่อนไหว</TabsTrigger>
-          <TabsTrigger value="serials">Serial Number</TabsTrigger>
+          {!AUTO_PARTS && <TabsTrigger value="serials">Serial Number</TabsTrigger>}
           <TabsTrigger value="card">บัตรสต๊อก / ต้นทุน</TabsTrigger>
           <TabsTrigger value="products">Product Master</TabsTrigger>
           <TabsTrigger value="wh">คลังสินค้า</TabsTrigger>

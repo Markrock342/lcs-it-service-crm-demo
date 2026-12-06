@@ -16,6 +16,8 @@ import { CATEGORY, CATEGORY_KEYS, OPEN_STAGES, PRIORITY, STAGE } from "@/lib/con
 import type { TicketPriority } from "@/lib/types";
 import { isOpenDeal, localDate, slaState, todayISO } from "@/services/domain";
 import { addDays, cn, downloadCSV, fmt, fmtTHB } from "@/lib/utils";
+import { AUTO_PARTS } from "@/lib/brand";
+import { tx } from "@/lib/terms";
 
 type ReportKey = "pipeline" | "winloss" | "person" | "service" | "sla" | "erpSales" | "profitCust" | "profitProd" | "purchase" | "invVal" | "arAging" | "apAging" | "licRenew" | "projProfit";
 const REPORTS: { key: ReportKey; title: string; desc: string; group: string; cost?: boolean }[] = [
@@ -31,9 +33,11 @@ const REPORTS: { key: ReportKey; title: string; desc: string; group: string; cos
   { key: "pipeline", title: "Sales Pipeline", desc: "ดีลที่เปิดอยู่แยกตามขั้นตอน มูลค่ารวมและมูลค่าถ่วงน้ำหนัก", group: "CRM" },
   { key: "winloss", title: "Won / Lost", desc: "ดีลที่ปิดแล้วในช่วงเวลา พร้อมเหตุผลที่ไม่ได้งาน", group: "CRM" },
   { key: "person", title: "ยอดขายตามพนักงาน", desc: "Pipeline ยอดปิดการขาย และอัตราปิดการขายของแต่ละคน", group: "CRM" },
-  { key: "service", title: "รายได้ตามประเภทบริการ", desc: "มูลค่าดีลที่ปิดได้ แยกตามบริการ", group: "CRM" },
-  { key: "sla", title: "ประสิทธิภาพ SLA", desc: "Ticket ที่ปิดในช่วงเวลา และสัดส่วนที่แก้ไขทันตาม SLA", group: "CRM" },
+  { key: "service", title: tx("รายได้ตามประเภทบริการ"), desc: tx("มูลค่าดีลที่ปิดได้ แยกตามบริการ"), group: "CRM" },
+  { key: "sla", title: tx("ประสิทธิภาพ SLA"), desc: tx("Ticket ที่ปิดในช่วงเวลา และสัดส่วนที่แก้ไขทันตาม SLA"), group: "CRM" },
 ];
+/** the auto-parts edition has no licenses or installation projects */
+const REPORT_LIST = AUTO_PARTS ? REPORTS.filter((r) => r.key !== "licRenew" && r.key !== "projProfit") : REPORTS;
 
 type Row = (string | number)[];
 
@@ -131,7 +135,7 @@ export default function ReportsPage() {
       });
     summary = [["พนักงานขาย", String(rows.length)], ["ยอดปิดการขายรวม", fmtTHB(rows.reduce((a, r) => a + Number(r[5]), 0))]];
   } else if (rep === "service") {
-    head = ["ประเภทบริการ", "ดีลที่ปิดได้", "มูลค่า", "สัดส่วน (%)", "Pipeline ที่เปิดอยู่"];
+    head = [tx("ประเภทบริการ"), "ดีลที่ปิดได้", "มูลค่า", "สัดส่วน (%)", "Pipeline ที่เปิดอยู่"];
     const won = data.deals.filter((d) => d.stage === "WON" && inRange(d.closedAt));
     const total = won.reduce((a, d) => a + d.value, 0);
     rows = CATEGORY_KEYS.map((k) => {
@@ -141,7 +145,7 @@ export default function ReportsPage() {
     });
     summary = [["รายได้จากดีลที่ปิดได้", fmtTHB(total)], ["จำนวนดีล", String(won.length)]];
   } else {
-    head = ["ความเร่งด่วน", "Ticket ที่ปิด", "ทัน SLA", "ไม่ทัน SLA", "ทัน SLA (%)", "เวลาแก้ไขเฉลี่ย (ชม.)"];
+    head = ["ความเร่งด่วน", tx("Ticket ที่ปิด"), tx("ทัน SLA"), tx("ไม่ทัน SLA"), tx("ทัน SLA (%)"), "เวลาแก้ไขเฉลี่ย (ชม.)"];
     const done = data.tickets.filter((t) => (t.status === "RESOLVED" || t.status === "CLOSED") && inRange(t.resolvedAt ?? t.closedAt));
     rows = (Object.keys(PRIORITY) as TicketPriority[]).map((p) => {
       const ts = done.filter((t) => t.priority === p);
@@ -150,7 +154,7 @@ export default function ReportsPage() {
       return [PRIORITY[p].label, ts.length, met, ts.length - met, ts.length ? Math.round((met / ts.length) * 100) : 0, Math.round(avg * 10) / 10];
     });
     const met = done.filter((t) => slaState(t) === "MET").length;
-    summary = [["Ticket ที่ปิดในช่วงเวลา", String(done.length)], ["ทัน SLA", `${done.length ? Math.round((met / done.length) * 100) : 0}%`], ["Ticket ที่ยังเปิดอยู่", String(data.tickets.filter((t) => t.status !== "RESOLVED" && t.status !== "CLOSED").length)]];
+    summary = [[tx("Ticket ที่ปิดในช่วงเวลา"), String(done.length)], [tx("ทัน SLA"), `${done.length ? Math.round((met / done.length) * 100) : 0}%`], [tx("Ticket ที่ยังเปิดอยู่"), String(data.tickets.filter((t) => t.status !== "RESOLVED" && t.status !== "CLOSED").length)]];
   }
 
   const money = (h: string) => /มูลค่า|Pipeline|ยอด|ต้นทุน|กำไร|ค้าง|วัน$|งบ/.test(h) && !/%|รายการ|ใบ|จำนวน/.test(h);
@@ -160,12 +164,12 @@ export default function ReportsPage() {
 
   return (
     <div>
-      <PageHeader title="Reports" description="รายงาน ERP (ขาย ซื้อ คลัง การเงิน โครงการ License) และรายงาน CRM / บริการ เลือกช่วงเวลาและส่งออกเป็น CSV หรือ Excel" />
+      <PageHeader title="Reports" description={AUTO_PARTS ? "รายงาน ERP (ขาย ซื้อ คลัง การเงิน การผลิต) และรายงาน CRM / ลูกค้า เลือกช่วงเวลาและส่งออกเป็น CSV หรือ Excel" : "รายงาน ERP (ขาย ซื้อ คลัง การเงิน โครงการ License) และรายงาน CRM / บริการ เลือกช่วงเวลาและส่งออกเป็น CSV หรือ Excel"} />
       <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
         <Card className="h-fit p-2">
-          {REPORTS.map((r, i) => (
+          {REPORT_LIST.map((r, i) => (
             <React.Fragment key={r.key}>
-            {(i === 0 || REPORTS[i - 1].group !== r.group) && <div className="px-3 pb-1 pt-2 text-[10.5px] font-semibold text-slate-500">{r.group === "ERP" ? "ERP / การเงิน" : "CRM / บริการ"}</div>}
+            {(i === 0 || REPORT_LIST[i - 1].group !== r.group) && <div className="px-3 pb-1 pt-2 text-[10.5px] font-semibold text-slate-500">{r.group === "ERP" ? "ERP / การเงิน" : AUTO_PARTS ? "CRM / ลูกค้า" : "CRM / บริการ"}</div>}
             <button onClick={() => setRep(r.key)} className={cn("mb-1 w-full cursor-pointer rounded-md px-3 py-2 text-left", rep === r.key ? "bg-blue-50 ring-1 ring-blue-200" : "hover:bg-slate-50")}>
               <div className="text-sm font-medium text-slate-800">{r.title}</div>
               <div className="text-[11px] leading-snug text-slate-500">{r.desc}</div>
@@ -196,7 +200,7 @@ export default function ReportsPage() {
                   {n} วัน
                 </Button>
               ))}
-            {(rep === "pipeline" || rep === "winloss" || rep === "person") && <Select className="w-52" value={cat} onChange={setCat} allowEmpty emptyLabel="ทุกประเภทบริการ" options={CATEGORY_KEYS.map((k) => ({ value: k, label: CATEGORY[k].label }))} />}
+            {(rep === "pipeline" || rep === "winloss" || rep === "person") && <Select className="w-52" value={cat} onChange={setCat} allowEmpty emptyLabel={tx("ทุกประเภทบริการ")} options={CATEGORY_KEYS.map((k) => ({ value: k, label: CATEGORY[k].label }))} />}
           </Toolbar>
           {blocked && <div className="px-4 py-10 text-center text-sm text-slate-500">รายงานนี้มีข้อมูลต้นทุนและกำไร — บทบาทของคุณไม่มีสิทธิ์ดู</div>}
           {!blocked && <>

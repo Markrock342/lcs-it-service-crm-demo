@@ -21,9 +21,10 @@ import { fmt, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 import { AXIS, GRID, SERIES, TOOLTIP_STYLE } from "@/components/charts/theme";
 import { AUTO_PARTS } from "@/lib/brand";
 import { lowMaterials } from "@/services/mfg-selectors";
+import { tx } from "@/lib/terms";
 
 /** KPI and chart keys that belong to an IT reseller and are hidden in the auto-parts factory build */
-const IT_ONLY_KEYS = ["projects", "lic", "tickets", "proj"];
+const IT_ONLY_KEYS = ["projects", "lic", "tickets", "proj", "invAging"];
 
 const short = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)}K` : String(v));
 
@@ -36,7 +37,7 @@ export default function DashboardPage() {
       <Tabs defaultValue={role === "TECHNICIAN" ? "crm" : "erp"}>
         <TabsList>
           <TabsTrigger value="erp">ภาพรวมธุรกิจ (ERP)</TabsTrigger>
-          <TabsTrigger value="crm">งานขาย & บริการ (CRM)</TabsTrigger>
+          <TabsTrigger value="crm">{AUTO_PARTS ? "งานขาย & ลูกค้า (CRM)" : "งานขาย & บริการ (CRM)"}</TabsTrigger>
         </TabsList>
         <TabsContent value="erp"><ErpDashboard /></TabsContent>
         <TabsContent value="crm"><CrmDashboard /></TabsContent>
@@ -79,8 +80,8 @@ function Briefing() {
   const lic30 = data.licenses.filter((l) => l.status === "ACTIVE" && l.expiryDate && daysBetween(today, l.expiryDate) >= 0 && daysBetween(today, l.expiryDate) <= 30).length;
   const lines: { tag: string; text: React.ReactNode; href: string }[] = [
     { tag: "รายได้", href: "/finance/", text: fin ? <>เดือนนี้ <b className="num">{fmtTHB(series[1])}</b> จาก {monthInv} ใบแจ้งหนี้{d != null && <> · {d >= 0 ? "สูงกว่า" : "ต่ำกว่า"}เดือนก่อน <b className="num">{Math.abs(d).toFixed(1)}%</b></>}</> : <>ออกใบแจ้งหนี้แล้ว {monthInv} ใบในเดือนนี้</> },
-    { tag: "ต้องตัดสินใจ", href: "/approvals/", text: <>รออนุมัติ <b className="num">{pendingAp}</b> รายการ · Ticket เกิน SLA <b className="num">{breached}</b> งาน · ใบสั่งขายที่สินค้าไม่พอส่ง <b className="num">{shortSO}</b> ใบ</> },
-    { tag: "ติดตาม", href: "/finance/?tab=aging", text: <>ลูกหนี้ค้างเกิน 30 วัน <b className="num">{overdue.length}</b> ใบ{fin && <> รวม <b className="num">{fmtTHB(overdueAmt)}</b></>} · License หมดอายุใน 30 วัน <b className="num">{lic30}</b> รายการ</> },
+    { tag: "ต้องตัดสินใจ", href: "/approvals/", text: <>รออนุมัติ <b className="num">{pendingAp}</b> รายการ · {AUTO_PARTS ? "ข้อร้องเรียนคุณภาพเกินกำหนด" : "Ticket เกิน SLA"} <b className="num">{breached}</b> {AUTO_PARTS ? "เรื่อง" : "งาน"} · ใบสั่งขายที่สินค้าไม่พอส่ง <b className="num">{shortSO}</b> ใบ</> },
+    { tag: "ติดตาม", href: "/finance/?tab=aging", text: <>ลูกหนี้ค้างเกิน 30 วัน <b className="num">{overdue.length}</b> ใบ{fin && <> รวม <b className="num">{fmtTHB(overdueAmt)}</b></>}{!AUTO_PARTS && <> · License หมดอายุใน 30 วัน <b className="num">{lic30}</b> รายการ</>}</> },
   ];
   return (
     <div className="mb-5 rounded-md border border-hairline bg-white" data-testid="briefing">
@@ -194,7 +195,7 @@ function ErpDashboard() {
         {showK("pendingSO") && <KpiCard label="ใบสั่งขายค้างส่ง/รอแจ้งหนี้" value={k.pendingSO} tone="slate" onClick={() => router.push("/sales-orders/")} />}
         {showK("projects") && <KpiCard label="โครงการที่ดำเนินอยู่" value={k.activeProjects} tone="violet" onClick={() => router.push("/projects/")} />}
         {showK("lic") && <KpiCard label="License หมดใน 90 วัน" value={k.expiringLicenses} tone="red" onClick={() => router.push("/licenses/")} />}
-        {showK("tickets") && <KpiCard label="งานบริการค้าง" value={k.openTickets} tone="slate" onClick={() => router.push("/tickets/")} />}
+        {showK("tickets") && <KpiCard label={tx("งานบริการค้าง")} value={k.openTickets} tone="slate" onClick={() => router.push("/tickets/")} />}
         {showK("range") && <KpiCard label="ยอดขายช่วงที่เลือก" value={m(rangeRev)} sub={cost ? `GP ${fmtMoneyShort(rangeRev - rangeCost)} (${rangeRev ? (((rangeRev - rangeCost) / rangeRev) * 100).toFixed(1) : 0}%)` : undefined} tone="green" />}
         {showK("approvals") && <KpiCard label="รออนุมัติ" value={k.pendingApprovals} tone="amber" onClick={() => router.push("/approvals/")} />}
       </div>

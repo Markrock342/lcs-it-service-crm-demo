@@ -101,7 +101,7 @@ const ALL_APPS: AppDef[] = [
     en: "Inventory",
     icon: Boxes,
     paths: ["/inventory/"],
-    sections: [{ label: "คลังสินค้า", en: "Inventory", items: [I("สินค้าคงคลัง / Serial", "Stock & Serials", "/inventory/", "inventory"), I("บัตรสต๊อกและต้นทุน", "Stock Card & Costing", "/inventory/?tab=card", "inventory")] }],
+    sections: [{ label: "คลังสินค้า", en: "Inventory", items: [I(process.env.NEXT_PUBLIC_INDUSTRY === "auto" ? "สินค้าคงคลัง" : "สินค้าคงคลัง / Serial", process.env.NEXT_PUBLIC_INDUSTRY === "auto" ? "Stock" : "Stock & Serials", "/inventory/", "inventory"), I("บัตรสต๊อกและต้นทุน", "Stock Card & Costing", "/inventory/?tab=card", "inventory")] }],
   },
   {
     key: "ar",

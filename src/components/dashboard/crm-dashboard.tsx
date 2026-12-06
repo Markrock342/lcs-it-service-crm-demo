@@ -14,6 +14,8 @@ import { actionCenter, dashboardKPIs, monthlyWon, pipelineByStage, revenueByCate
 import { daysBetween, quoteTotals, slaRemaining, slaState, todayISO } from "@/services/domain";
 import { fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 import { AXIS, GRID, SERIES, TOOLTIP_STYLE } from "@/components/charts/theme";
+import { tx } from "@/lib/terms";
+import { AUTO_PARTS } from "@/lib/brand";
 
 const short = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : String(v));
 
@@ -31,14 +33,14 @@ export function CrmDashboard() {
 
   return (
     <div>
-      <p className="mb-3 text-sm text-slate-500">ภาพรวมงานขายและงานบริการ ณ {fmtDate(today)}</p>
+      <p className="mb-3 text-sm text-slate-500">{tx("ภาพรวมงานขายและงานบริการ")} ณ {fmtDate(today)}</p>
       <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-6">
         <KpiCard label="มูลค่า Pipeline" value={fmtMoneyShort(k.pipelineValue)} sub={`${k.openDeals} ดีลที่ยังเปิดอยู่`} icon={<CircleDollarSign />} tone="blue" onClick={() => router.push("/deals/")} />
         <KpiCard label="ปิดการขายเดือนนี้" value={fmtMoneyShort(k.wonMonthValue)} sub={`${k.wonMonthCount} ดีล`} icon={<Trophy />} tone="green" />
         <KpiCard label="อัตราปิดการขาย" value={`${k.winRate}%`} sub={`Won ${k.wonCount} / Lost ${k.lostCount}`} icon={<Target />} tone="violet" />
-        <KpiCard label="Ticket ที่เปิดอยู่" value={k.openTickets} sub="รอดำเนินการและกำลังแก้ไข" icon={<Headset />} tone="slate" onClick={() => router.push("/tickets/")} />
-        <KpiCard label="เกิน SLA" value={k.breached} sub="Ticket ที่เลยเวลาแก้ไข" icon={<ShieldAlert />} tone={k.breached ? "red" : "green"} onClick={() => router.push("/tickets/?sla=breach")} />
-        <KpiCard label="สัญญาหมดใน 60 วัน" value={k.expiring} sub={`มูลค่าต่อปี ${fmtMoneyShort(k.expiringValue)}`} icon={<FileSignature />} tone="amber" onClick={() => router.push("/contracts/?status=EXPIRING")} />
+        <KpiCard label={tx("Ticket ที่เปิดอยู่")} value={k.openTickets} sub={AUTO_PARTS ? "รอตรวจสอบและกำลังแก้ไข" : "รอดำเนินการและกำลังแก้ไข"} icon={<Headset />} tone="slate" onClick={() => router.push("/tickets/")} />
+        <KpiCard label={tx("เกิน SLA")} value={k.breached} sub={tx("Ticket ที่เลยเวลาแก้ไข")} icon={<ShieldAlert />} tone={k.breached ? "red" : "green"} onClick={() => router.push("/tickets/?sla=breach")} />
+        {!AUTO_PARTS && <KpiCard label="สัญญาหมดใน 60 วัน" value={k.expiring} sub={`มูลค่าต่อปี ${fmtMoneyShort(k.expiringValue)}`} icon={<FileSignature />} tone="amber" onClick={() => router.push("/contracts/?status=EXPIRING")} />}
       </div>
 
       <Card className="mt-4">
@@ -49,16 +51,16 @@ export function CrmDashboard() {
               <ActionRow key={d.id} href={dealHref(d.id)} title={d.title} sub={`${L.coName(d.companyId)}`} right={d.nextFollowUp! < today ? <Badge tone="red">เลย {daysBetween(d.nextFollowUp!, today)} วัน</Badge> : <Badge tone="amber">วันนี้</Badge>} />
             ))}
           </ActionList>
-          <ActionList title="Ticket ใกล้เกิน / เกิน SLA" count={ac.slaRisk.length} tone="red" empty="ทุก Ticket อยู่ภายใน SLA">
+          <ActionList title={tx("Ticket ใกล้เกิน / เกิน SLA")} count={ac.slaRisk.length} tone="red" empty={tx("ทุก Ticket อยู่ภายใน SLA")}>
             {ac.slaRisk.slice(0, 5).map((t) => (
               <ActionRow key={t.id} href={ticketHref(t.id)} title={`${t.no} ${t.subject}`} sub={L.coName(t.companyId)} right={<Badge tone={slaState(t) === "BREACHED" ? "red" : "amber"}>{slaRemaining(t)}</Badge>} />
             ))}
           </ActionList>
-          <ActionList title="สัญญาที่ต้องต่ออายุ" count={ac.renewals.length} tone="orange" empty="ไม่มีสัญญาใกล้หมดอายุ">
+          {!AUTO_PARTS && <ActionList title="สัญญาที่ต้องต่ออายุ" count={ac.renewals.length} tone="orange" empty="ไม่มีสัญญาใกล้หมดอายุ">
             {ac.renewals.slice(0, 5).map((c) => (
               <ActionRow key={c.id} href={companyHref(c.companyId)} title={L.coName(c.companyId)} sub={`${c.no} · หมดอายุ ${fmtDate(c.endDate)}`} right={<span className="text-xs text-slate-600">{daysBetween(today, c.endDate)} วัน</span>} />
             ))}
-          </ActionList>
+          </ActionList>}
           <ActionList title="ใบเสนอราคารอลูกค้าตอบรับ" count={ac.awaiting.length} tone="blue" empty="ไม่มีใบเสนอราคาค้าง">
             {ac.awaiting.slice(0, 5).map((q) => (
               <ActionRow key={q.id} href={quoteHref(q.id)} title={q.no} sub={L.coName(q.companyId)} right={<span className="text-xs font-semibold text-slate-700">{fmtMoneyShort(quoteTotals(q).total)}</span>} />
@@ -86,7 +88,7 @@ export function CrmDashboard() {
             <Bar dataKey="value" fill={SERIES[0]} radius={0} maxBarSize={40} />
           </BarChart>
         </ChartCard>
-        <ChartCard title="รายได้ตามประเภทบริการ" description="มูลค่าดีลที่ปิดการขายได้ แยกตามบริการ (บาท)">
+        <ChartCard title={tx("รายได้ตามประเภทบริการ")} description={tx("มูลค่าดีลที่ปิดการขายได้ แยกตามบริการ (บาท)")}>
           <BarChart data={cat} layout="vertical" margin={{ top: 4, right: 16, left: 10, bottom: 0 }}>
             <CartesianGrid horizontal={false} stroke={GRID} />
             <XAxis type="number" tickFormatter={short} {...AXIS} />
@@ -99,7 +101,7 @@ export function CrmDashboard() {
             </Bar>
           </BarChart>
         </ChartCard>
-        <ChartCard title="ปริมาณ Ticket" description="จำนวน Ticket ที่เปิดใหม่และแก้ไขเสร็จ รายสัปดาห์" action={<Link href="/tickets/" className="text-xs font-medium text-blue-700 hover:underline">ดู Helpdesk</Link>}>
+        <ChartCard title={tx("ปริมาณ Ticket")} description={tx("จำนวน Ticket ที่เปิดใหม่และแก้ไขเสร็จ รายสัปดาห์")} action={<Link href="/tickets/" className="text-xs font-medium text-blue-700 hover:underline">ดู Helpdesk</Link>}>
           <BarChart data={vol} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="label" {...AXIS} />

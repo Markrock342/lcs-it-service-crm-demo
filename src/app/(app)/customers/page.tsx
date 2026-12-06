@@ -21,6 +21,8 @@ import { TIER } from "@/lib/constants";
 import type { Company, Contact, CustomerTier } from "@/lib/types";
 import { contractStatus, isOpenDeal, isOpenTicket } from "@/services/domain";
 import { downloadCSV, fmtMoneyShort } from "@/lib/utils";
+import { tx } from "@/lib/terms";
+import { AUTO_PARTS } from "@/lib/brand";
 
 export default function CustomersPage() {
   const data = useData();
@@ -76,7 +78,7 @@ export default function CustomersPage() {
     { id: "open", header: "ดีลเปิดอยู่", meta: { align: "right" }, accessorFn: (c) => stats.get(c.id)?.open ?? 0 },
     { id: "pipe", header: "Pipeline", meta: { align: "right" }, accessorFn: (c) => stats.get(c.id)?.pipeline ?? 0, cell: ({ getValue }) => fmtMoneyShort(getValue() as number) },
     { id: "k", header: "สัญญา", meta: { align: "right" }, accessorFn: (c) => stats.get(c.id)?.contracts ?? 0 },
-    { id: "t", header: "Ticket เปิด", meta: { align: "right" }, accessorFn: (c) => stats.get(c.id)?.tickets ?? 0, cell: ({ getValue }) => ((getValue() as number) > 0 ? <Badge tone="amber">{getValue() as number}</Badge> : <span className="text-slate-400">0</span>) },
+    { id: "t", header: tx("Ticket เปิด"), meta: { align: "right" }, accessorFn: (c) => stats.get(c.id)?.tickets ?? 0, cell: ({ getValue }) => ((getValue() as number) > 0 ? <Badge tone="amber">{getValue() as number}</Badge> : <span className="text-slate-400">0</span>) },
     { id: "owner", header: "ผู้ดูแล", accessorFn: (c) => L.empName(c.ownerId), cell: ({ getValue }) => <span className="whitespace-nowrap text-xs">{getValue() as string}</span> },
   ];
 
@@ -105,7 +107,7 @@ export default function CustomersPage() {
 
   return (
     <div>
-      <PageHeader title="Customers & Contacts" description="ข้อมูลลูกค้าและผู้ติดต่อ พร้อมภาพรวมดีล สัญญา และ Ticket ของแต่ละราย" />
+      <PageHeader title="Customers & Contacts" description={tx("ข้อมูลลูกค้าและผู้ติดต่อ พร้อมภาพรวมดีล สัญญา และ Ticket ของแต่ละราย")} />
       <Tabs defaultValue="companies">
         <TabsList>
           <TabsTrigger value="companies">
@@ -132,7 +134,7 @@ export default function CustomersPage() {
                 )}
               </div>
             </Toolbar>
-            {coCp.view === "list" ? <DataTable columns={coCols} data={companies} groupBy={coCp.groupBy} onRowClick={(c) => router.push(companyHref(c.id))} /> : <GraphPivot rows={companies} view={coCp.view as "graph" | "pivot"} groupBy={coCp.groupBy} groupBys={[{ key: "industry", label: "อุตสาหกรรม", get: (c: Company) => c.industry }]} measures={[{ key: "count", label: "จำนวนลูกค้า", get: () => 1 }]} />}
+            {coCp.view === "list" ? <DataTable columns={AUTO_PARTS ? coCols.filter((c) => c.id !== "k") : coCols} data={companies} groupBy={coCp.groupBy} onRowClick={(c) => router.push(companyHref(c.id))} /> : <GraphPivot rows={companies} view={coCp.view as "graph" | "pivot"} groupBy={coCp.groupBy} groupBys={[{ key: "industry", label: "อุตสาหกรรม", get: (c: Company) => c.industry }]} measures={[{ key: "count", label: "จำนวนลูกค้า", get: () => 1 }]} />}
           </Card>
         </TabsContent>
         <TabsContent value="contacts">

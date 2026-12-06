@@ -13,6 +13,7 @@ import { docHref } from "@/services/docflow";
 import { fmt, fmtDateTime, fmtTHB } from "@/lib/utils";
 import { Thumb } from "@/components/ui/thumb";
 import { PRODUCT_PHOTO_CREDIT, productImage } from "@/lib/product-image";
+import { AUTO_PARTS } from "@/lib/brand";
 
 export default function ProductPage() {
   return (
@@ -47,7 +48,7 @@ function Inner() {
       />
       <FieldGroups
         groups={[
-          [["แบรนด์", p.brand], ["รุ่น", p.model], ["หมวดหมู่", p.category], ["หน่วย", p.unit], ["ประกัน", `${p.warrantyMonths} เดือน`], ["ติดตาม", [p.serialTracked && "Serial", p.licenseTracked && "License"].filter(Boolean).join(", ") || "-"]],
+          [["แบรนด์", p.brand], ["รุ่น", p.model], ["หมวดหมู่", p.category], ["หน่วย", p.unit], ...(AUTO_PARTS ? [] : ([["ประกัน", `${p.warrantyMonths} เดือน`], ["ติดตาม", [p.serialTracked && "Serial", p.licenseTracked && "License"].filter(Boolean).join(", ") || "-"]] as [string, string][]))],
           [["ราคาขาย", fmtTHB(p.price)], ...(showCost ? ([["ต้นทุน", fmtTHB(p.cost)], ["ราคาขั้นต่ำ", fmtTHB(p.minPrice)]] as [string, string][]) : []), ["จุดสั่งซื้อ", String(p.reorderPoint)], ["ผู้ขายหลัก", data.suppliers.find((x) => x.id === p.supplierId)?.name ?? "-"]],
         ]}
       />

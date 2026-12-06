@@ -17,6 +17,7 @@ import type { Quotation, QuotationStatus } from "@/lib/types";
 import { quoteTotals, todayISO } from "@/services/domain";
 import { quotationTotals } from "@/services/erp-domain";
 import { downloadCSV, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
+import { AUTO_PARTS } from "@/lib/brand";
 
 export default function QuotationsPage() {
   const data = useData();
@@ -78,7 +79,7 @@ export default function QuotationsPage() {
     <div>
       <PageHeader
         title="Quotations"
-        description="ใบเสนอราคา Hardware + Software + บริการ พร้อมกำไรขั้นต้น การอนุมัติ และแปลงเป็นใบสั่งขาย"
+        description={AUTO_PARTS ? "ใบเสนอราคา ชิ้นส่วนและงานบริการวิศวกรรม พร้อมกำไรขั้นต้น การอนุมัติ และแปลงเป็นใบสั่งขาย" : "ใบเสนอราคา Hardware + Software + บริการ พร้อมกำไรขั้นต้น การอนุมัติ และแปลงเป็นใบสั่งขาย"}
         actions={
           access("quotations", "edit") && (
             <Button onClick={() => setOpen(true)}>

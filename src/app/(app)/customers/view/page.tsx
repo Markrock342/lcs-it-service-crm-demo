@@ -19,6 +19,7 @@ import { CompanyDialog, ContactDialog, ContractDialog, TicketDialog } from "@/co
 import { CATEGORY, SLA } from "@/lib/constants";
 import { fmtDate, fmtDateTime, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 import { contractStatus, isOpenDeal, isOpenTicket, quoteTotals, slaState } from "@/services/domain";
+import { AUTO_PARTS } from "@/lib/brand";
 
 export default function CustomerViewPage() {
   return (
@@ -69,7 +70,7 @@ function CustomerView() {
           )}
           {access("tickets", "edit") && (
             <Button size="sm" onClick={() => setDlg("ticket")}>
-              <Headset /> เปิด Ticket
+              <Headset /> {AUTO_PARTS ? "บันทึกข้อร้องเรียน" : "เปิด Ticket"}
             </Button>
           )}
         </>}>
@@ -80,7 +81,7 @@ function CustomerView() {
         badge={<TierBadge t={co.tier} />}
         subtitle={<>{co.code} · {co.industry} · {co.province}</>}
         smart={<div className="flex flex-wrap justify-end gap-2">
-              {([["ดีลที่เปิด", `${deals.filter(isOpenDeal).length}`, fmtMoneyShort(deals.filter(isOpenDeal).reduce((a, d) => a + d.value, 0))], ["ยอดซื้อ (Won)", fmtMoneyShort(wonValue), ""], ["สัญญาที่ใช้งาน", `${activeK.length}`, activeK.length ? `${fmtTHB(activeK.reduce((a, k) => a + k.monthlyFee, 0))}/เดือน` : ""], ["Ticket เปิดอยู่", `${tickets.filter(isOpenTicket).length}`, ""]] as const).map(([k, v, sub]) => (
+              {([["ดีลที่เปิด", `${deals.filter(isOpenDeal).length}`, fmtMoneyShort(deals.filter(isOpenDeal).reduce((a, d) => a + d.value, 0))], ["ยอดซื้อ (Won)", fmtMoneyShort(wonValue), ""], ["สัญญาที่ใช้งาน", `${activeK.length}`, activeK.length ? `${fmtTHB(activeK.reduce((a, k) => a + k.monthlyFee, 0))}/เดือน` : ""], [AUTO_PARTS ? "ข้อร้องเรียนเปิดอยู่" : "Ticket เปิดอยู่", `${tickets.filter(isOpenTicket).length}`, ""]] as const).filter(([k]) => !(AUTO_PARTS && k === "สัญญาที่ใช้งาน")).map(([k, v, sub]) => (
                 <div key={k} className="min-w-[120px] rounded-[4px] border border-hairline px-3 py-1.5 text-left">
                   <div className="text-[15px] font-semibold text-[#017E84]">{v}</div>
                   <div className="text-[11.5px] text-slate-600">{k}</div>
@@ -104,8 +105,8 @@ function CustomerView() {
               <TabsList>
                 <TabsTrigger value="deals">ดีล ({deals.length})</TabsTrigger>
                 <TabsTrigger value="quotes">ใบเสนอราคา ({quotes.length})</TabsTrigger>
-                <TabsTrigger value="contracts">สัญญา ({contracts.length})</TabsTrigger>
-                <TabsTrigger value="tickets">Ticket ({tickets.length})</TabsTrigger>
+                {!AUTO_PARTS && <TabsTrigger value="contracts">สัญญา ({contracts.length})</TabsTrigger>}
+                <TabsTrigger value="tickets">{AUTO_PARTS ? "ข้อร้องเรียนคุณภาพ" : "Ticket"} ({tickets.length})</TabsTrigger>
                 <TabsTrigger value="activity">กิจกรรม ({acts.length})</TabsTrigger>
               </TabsList>
               <div className="h-3" />
@@ -170,7 +171,7 @@ function CustomerView() {
               </div>
             </TabsContent>
             <TabsContent value="tickets" className="mt-0 divide-y divide-slate-100">
-              {tickets.length === 0 && <EmptyState title="ยังไม่มี Ticket" />}
+              {tickets.length === 0 && <EmptyState title={AUTO_PARTS ? "ยังไม่มีข้อร้องเรียน" : "ยังไม่มี Ticket"} />}
               {tickets.map((t) => (
                 <Link key={t.id} href={ticketHref(t.id)} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50">
                   <div className="min-w-0">
