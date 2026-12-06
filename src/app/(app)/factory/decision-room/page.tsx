@@ -153,7 +153,7 @@ export default function DecisionRoomPage() {
   const scenarios: { label: string; patch: Partial<OrderDraft> }[] = [
     { label: "ข้อมูลปัจจุบัน", patch: { supplierDelayDays: 0, machineDownDays: 0 } },
     { label: "ผู้ขายส่งช้า 2 วัน", patch: { supplierDelayDays: 2, machineDownDays: 0 } },
-    { label: "เครื่องคอขวดเสีย 2 วัน", patch: { supplierDelayDays: 0, machineDownDays: 2 } },
+    { label: "เครื่องคอขวดเสีย 3 วัน", patch: { supplierDelayDays: 0, machineDownDays: 3 } },
   ];
   const slow = ev.rates.find((x) => x.bottleneck);
 

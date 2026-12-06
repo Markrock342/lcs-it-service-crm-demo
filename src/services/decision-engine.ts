@@ -220,7 +220,7 @@ function materialsFor(i: EngineInput, qty: number): { shortages: Shortage[]; pro
   return { shortages, producibleNow };
 }
 
-export function evaluate(i: EngineInput): Evaluation {
+export function evaluate(i: EngineInput, baseline = false): Evaluation {
   const a = i.assumptions;
   const orderValue = i.qty * i.unitPrice;
   const baseProfit = i.qty * (i.unitPrice - i.unitCost);
@@ -291,12 +291,24 @@ export function evaluate(i: EngineInput): Evaluation {
     reasons.push(`ทางเลือก: เจรจาเลื่อนกำหนดส่งเป็น ${rec.deliverDay} วัน หรือลดจำนวนที่รับ`);
   }
   if (shortages.length) reasons.push(`วัตถุดิบขาด ${shortages.map((s) => `${s.name} ${N(s.short)} ${s.unit}`).join(", ")}`);
+  // A what-if that does not move the delivery date looks like a dead button: say why.
+  if (!baseline && (i.machineDownDays > 0 || i.supplierDelayDays > 0)) {
+    const before = evaluate({ ...i, machineDownDays: 0, supplierDelayDays: 0 }, true).plans.find((p) => p.key === rec.key);
+    if (before && before.deliverDay === rec.deliverDay) {
+      if (i.machineDownDays > 0 && shortages.length) reasons.push(`เครื่องคอขวดหยุด ${i.machineDownDays} วัน แต่ไม่กระทบวันส่ง เพราะช่วงที่เครื่องหยุดซ้อนกับช่วงรอวัตถุดิบที่สั่งเพิ่มอยู่แล้ว`);
+      else if (i.machineDownDays > 0) reasons.push(`เครื่องคอขวดหยุด ${i.machineDownDays} วัน แต่ยังส่งทันวันเดิม เพราะแผนนี้มีเวลาเหลือพอ`);
+      if (i.supplierDelayDays > 0) reasons.push(`ผู้ขายส่งช้า ${i.supplierDelayDays} วัน แต่ไม่กระทบวันส่ง เพราะของที่มีอยู่ผลิตได้นานพอจนวัตถุดิบมาถึง`);
+    } else if (before) {
+      reasons.push(`สถานการณ์นี้ทำให้แผน "${rec.name}" ส่งช้าลง ${rec.deliverDay - before.deliverDay} วัน เทียบกับข้อมูลปัจจุบัน`);
+    }
+  }
   const slow = rates.find((x) => x.bottleneck);
   if (slow) reasons.push(`คอขวดการผลิตอยู่ที่ขั้น "${slow.name}" ทำได้ ${N(slow.perDay)} ${i.unit}/วัน`);
 
   // Largest quantity the recommended plan can deliver by the due date (binary search on the same model).
   const recOpts: RunOpts = rec.key === "EXPRESS" ? { rateFactor: 1, leadFactor: a.expressLeadFactor, ignoreSupplierDelay: true } : rec.key === "OVERTIME" ? { rateFactor: 1 + a.overtimeBoost, leadFactor: 1, ignoreSupplierDelay: false } : { rateFactor: 1, leadFactor: 1, ignoreSupplierDelay: false };
   const arrivesOnTime = (q: number) => {
+    if (baseline) return true;
     const m = materialsFor(i, q);
     const x = run({ ...i, qty: q }, { ...m, ratePerDay, startDay }, recOpts);
     return Math.ceil(x.finish - 1e-9) + a.bufferDays <= i.dueDays;

@@ -52,3 +52,39 @@ assert.ok(d.plans.find((p) => p.key === a.recommended)!.onTime, "max quantity mu
 const over = evaluate(order({ qty: a.maxQtyOnTime + 1 }));
 assert.equal(over.plans.find((p) => p.key === a.recommended)!.onTime, false);
 console.log("\nผ่านทุกข้อ");
+
+// Auto-parts edition (same figures as src/services/mfg-seed-auto.ts after planned demand): Engine Mount Bracket
+const auto = (o: Partial<EngineInput> = {}): EngineInput => ({
+  productName: "ขายึดแท่นเครื่อง EB-210",
+  unit: "ชิ้น",
+  qty: 10000,
+  dueDays: 10,
+  unitPrice: 85,
+  unitCost: 48,
+  hoursPerDay: 16,
+  supplierDelayDays: 0,
+  machineDownDays: 0,
+  materials: [
+    { productId: "RM-SPHC-32", name: "เหล็กม้วน SPHC", unit: "กก.", qtyPer: 0.85, available: 6200 - 1275, unitCost: 28, leadDays: 5 },
+    { productId: "RM-NUT-M8", name: "Weld Nut M8", unit: "ตัว", qtyPer: 2, available: 14500 - 3000, unitCost: 1.2, leadDays: 2 },
+    { productId: "RM-ED-PNT", name: "สี ED", unit: "ลิตร", qtyPer: 0.02, available: 260 - 30, unitCost: 210, leadDays: 3 },
+    { productId: "RM-BOX-A", name: "กล่อง", unit: "ใบ", qtyPer: 0.02, available: 1500 - 30, unitCost: 9, leadDays: 2 },
+  ],
+  steps: [
+    { name: "ปั๊มตัดแผ่น", minPerUnit: 0.25, oee: 76, readyInDays: 0 },
+    { name: "ปั๊มขึ้นรูป", minPerUnit: 0.3, oee: 72, readyInDays: 0 },
+    { name: "เชื่อม Weld Nut", minPerUnit: 0.4, oee: 81, readyInDays: 0 },
+    { name: "พ่นสี ED", minPerUnit: 0.15, oee: 68, readyInDays: 1 },
+  ],
+  assumptions: DEFAULT_ASSUMPTIONS,
+  ...o,
+});
+const a1 = show("A1) รถยนต์: ข้อมูลปัจจุบัน", auto());
+assert.equal(a1.recommended, "NORMAL");
+const a2 = show("A2) รถยนต์: ผู้ขายส่งช้า 2 วัน", auto({ supplierDelayDays: 2 }));
+assert.equal(a2.recommended, "EXPRESS");
+const a3 = show("A3) รถยนต์: เครื่องคอขวดเสีย 3 วัน", auto({ machineDownDays: 3 }));
+assert.equal(a3.recommended, "OVERTIME");
+const a4 = evaluate(auto({ machineDownDays: 2 }));
+assert.ok(a4.reasons.some((r) => r.includes("ซ้อนกับช่วงรอวัตถุดิบ")), "a what-if that changes nothing must explain why");
+console.log("ผ่านทุกข้อ (รวมชุดรถยนต์)");
