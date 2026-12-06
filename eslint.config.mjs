@@ -11,5 +11,8 @@ export default [
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     },
   },
-  { ignores: [".next/**", "node_modules/**", "scripts/**", "docs/**"] },
+  // Node build scripts (CommonJS)
+  { files: ["deploy/**/*.cjs"], rules: { "@typescript-eslint/no-require-imports": "off" } },
+  // build output and generated files
+  { ignores: [".next/**", "node_modules/**", "scripts/**", "docs/**", "out/**", "deploy/_worker.js", "next-env.d.ts"] },
 ];
