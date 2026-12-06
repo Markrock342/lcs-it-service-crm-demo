@@ -9,7 +9,7 @@ import { quoteTotals } from "./domain";
 import { AUTO_ACT_TEXT, AUTO_COMPANIES, AUTO_DEAL_DESC, AUTO_DEAL_TITLES, AUTO_DESCRIPTION, AUTO_INDUSTRY, AUTO_SERVICE_CATALOG, AUTO_TASKS, AUTO_TICKET_SUBJECTS, AUTO_TITLES, AUTO_TITLES_MAIN, IS_AUTO } from "./auto-seed-data";
 const MAIL_DOMAIN = process.env.NEXT_PUBLIC_EDITION === "generic" ? "sample-demo.example" : "amporn-demo.example";
 
-export const DATA_VERSION = 18;
+export const DATA_VERSION = 19;
 
 function rng(seed: number) {
   let a = seed;

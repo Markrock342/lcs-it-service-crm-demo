@@ -79,7 +79,7 @@ export default function QuotationsPage() {
     <div>
       <PageHeader
         title="Quotations"
-        description={AUTO_PARTS ? "ใบเสนอราคา ชิ้นส่วนและงานบริการวิศวกรรม พร้อมกำไรขั้นต้น การอนุมัติ และแปลงเป็นใบสั่งขาย" : "ใบเสนอราคา Hardware + Software + บริการ พร้อมกำไรขั้นต้น การอนุมัติ และแปลงเป็นใบสั่งขาย"}
+        description={AUTO_PARTS ? "ใบเสนอราคาชิ้นส่วน งานแม่พิมพ์ และงานวิศวกรรม พร้อมกำไรขั้นต้น การอนุมัติ และแปลงเป็นใบสั่งขาย" : "ใบเสนอราคา Hardware + Software + บริการ พร้อมกำไรขั้นต้น การอนุมัติ และแปลงเป็นใบสั่งขาย"}
         actions={
           access("quotations", "edit") && (
             <Button onClick={() => setOpen(true)}>
