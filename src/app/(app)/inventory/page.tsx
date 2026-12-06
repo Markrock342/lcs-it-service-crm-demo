@@ -173,7 +173,7 @@ function Inner() {
           {tab === "stock" && (
             <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-3 pt-2.5">
               <Select className="w-48" value={wh} onChange={setWh} allowEmpty emptyLabel="ทุกคลัง" options={data.warehouses.map((w) => ({ value: w.id, label: `${w.code} · ${w.name}` }))} />
-              <Select className="w-48" value={cat} onChange={setCat} allowEmpty emptyLabel="ทุกหมวด" options={data.settings.categories.map((c) => ({ value: c, label: c }))} />
+              <Select className="w-48" value={cat} onChange={setCat} allowEmpty emptyLabel="ทุกหมวด" options={[...new Set(data.settings.categories)].map((c) => ({ value: c, label: c }))} />
               <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-600"><Checkbox checked={low} onCheckedChange={setLow} /> เฉพาะใกล้หมด</label>
             </div>
           )}
