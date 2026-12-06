@@ -258,6 +258,88 @@ a[role="button"]:active { transition-duration: 60ms; }
   border: 1px solid transparent;
 }
 
+/* the AI briefing at the top of the dashboard: frosted, with a soft gradient edge and glow */
+.ai-briefing {
+  position: relative;
+  border-radius: 20px;
+  background: linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.74)) padding-box, linear-gradient(120deg, rgba(113, 75, 103, 0.5), rgba(195, 163, 186, 0.35) 45%, rgba(1, 126, 132, 0.45)) border-box;
+  border: 1px solid transparent;
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: 0 20px 50px -28px rgba(113, 75, 103, 0.55), 0 2px 6px rgba(17, 24, 39, 0.04);
+}
+
+/* ---------- glass (iOS-style frosted surfaces over a soft tinted canvas) ---------- */
+@media screen {
+  body {
+    background:
+      radial-gradient(1100px 620px at 100% -10%, rgba(113, 75, 103, 0.13), transparent 60%),
+      radial-gradient(900px 560px at -10% 110%, rgba(1, 126, 132, 0.1), transparent 60%),
+      radial-gradient(700px 420px at 45% 40%, rgba(195, 163, 186, 0.1), transparent 70%),
+      #f4f3f7;
+    background-attachment: fixed;
+  }
+  [data-slot="card"],
+  [data-kpi-row] {
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(20px) saturate(170%);
+    backdrop-filter: blur(20px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    border-radius: 16px;
+    box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.045), 0 1px 2px rgba(17, 24, 39, 0.04), 0 12px 32px -18px rgba(43, 26, 39, 0.22);
+  }
+  [data-slot="card"] [data-slot="card"] {
+    background: rgba(255, 255, 255, 0.6);
+    box-shadow: none;
+    border-radius: 12px;
+  }
+  [data-testid="sidebar"] {
+    background: rgba(255, 255, 255, 0.55);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    border-right-color: rgba(255, 255, 255, 0.7);
+  }
+  main table thead th { background: transparent; }
+  footer { background: transparent; }
+}
+.glass-strong {
+  background: rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.06), 0 30px 70px -20px rgba(43, 26, 39, 0.45);
+}
+@media (max-width: 639px) {
+  .glass-strong { border-radius: 0; }
+}
+.glass-chip {
+  background: linear-gradient(135deg, rgba(113, 75, 103, 0.1), rgba(1, 126, 132, 0.08));
+  border: 1px solid rgba(113, 75, 103, 0.18);
+}
+.glass-chip:hover:not(:disabled) {
+  background: linear-gradient(135deg, rgba(113, 75, 103, 0.16), rgba(1, 126, 132, 0.12));
+  border-color: rgba(113, 75, 103, 0.32);
+}
+/* "ask AI" in the top bar: a frosted pill with a gradient edge */
+.ai-ask-bar {
+  background: linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)) padding-box, linear-gradient(120deg, rgba(113, 75, 103, 0.55), rgba(1, 126, 132, 0.5)) border-box;
+  border: 1px solid transparent;
+  box-shadow: 0 4px 14px -8px rgba(113, 75, 103, 0.55);
+}
+.ai-ask-bar:hover { box-shadow: 0 6px 18px -8px rgba(113, 75, 103, 0.7); }
+.ai-ask-bar:hover .ai-orb { animation: ai-turn 1.4s linear infinite; }
+.ai-link {
+  color: #5e3e56;
+  background: rgba(113, 75, 103, 0.09);
+  text-decoration: none;
+}
+.ai-link:hover { background: rgba(113, 75, 103, 0.16); }
+.ai-listening { animation: ai-listen 1.2s ease-in-out infinite; }
+@keyframes ai-listen {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(113, 75, 103, 0.45); }
+  50% { box-shadow: 0 0 0 7px rgba(113, 75, 103, 0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

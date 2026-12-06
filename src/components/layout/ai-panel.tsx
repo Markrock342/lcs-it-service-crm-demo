@@ -1,7 +1,9 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUp, Check, Copy, Maximize2, Minimize2, Minus, SquarePen, Square, X } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ArrowUp, Check, Copy, Maximize2, Mic, Minimize2, Minus, Sparkles, SquarePen, Square, X } from "lucide-react";
+import { AI_ASK_EVENT, questionsFor } from "@/lib/ai-bus";
 import { useData } from "@/store/crm-store";
 import { useAuth } from "@/components/shared/hooks";
 import { AI_QUESTIONS, answer, buildAIContext, classify, type AIAnswer } from "@/services/ai-sim";
@@ -17,7 +19,10 @@ type Msg = { id: number; role: "user" | "ai"; text: string; a?: AIAnswer; at: nu
 let seq = 0;
 
 /** Floating assistant. Typed questions stream from /api/ai with the data as context (falls back to the computed answer); preset questions are computed in the browser. */
-export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+export function AIPanel({ open, onOpenChange, menu = [] }: { open: boolean; onOpenChange: (o: boolean) => void; menu?: { label: string; href: string }[] }) {
+  const path = usePathname() || "/";
+  const pageQs = questionsFor(path);
+  const [listening, setListening] = React.useState(false);
   const data = useData();
   const { cap, user } = useAuth();
   const [msgs, setMsgs] = React.useState<Msg[]>([]);
@@ -41,6 +46,46 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
 
   const patch = (id: number, p: Partial<Msg>) => setMsgs((m) => m.map((x) => (x.id === id ? { ...x, ...p } : x)));
 
+  // open from anywhere (header bar, ⌘J, command palette, page cards) and optionally ask right away
+  const submitRef = React.useRef<(q?: string) => void>(() => {});
+  React.useEffect(() => {
+    const on = (e: Event) => {
+      const q = (e as CustomEvent<{ q: string }>).detail?.q;
+      onOpenChange(true);
+      if (q) setTimeout(() => submitRef.current(q), 80);
+    };
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        onOpenChange(true);
+      } else if (e.key === "Escape" && !document.querySelector('[role="dialog"]')) {
+        onOpenChange(false);
+      }
+    };
+    window.addEventListener(AI_ASK_EVENT, on);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener(AI_ASK_EVENT, on);
+      window.removeEventListener("keydown", key);
+    };
+  }, [onOpenChange]);
+
+  // voice input (Chrome / Edge / Safari): Thai speech → text box
+  const voiceOK = typeof window !== "undefined" && !!((window as unknown as { SpeechRecognition?: unknown }).SpeechRecognition || (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition);
+  const listen = () => {
+    const W = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
+    const SR = W.SpeechRecognition || W.webkitSpeechRecognition;
+    if (!SR || listening) return;
+    const r = new SR();
+    r.lang = "th-TH";
+    r.interimResults = true;
+    r.onresult = (e) => setText(Array.from(e.results).map((x) => x[0].transcript).join(""));
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    setListening(true);
+    r.start();
+  };
+
   const ask = (key: string, q: string) => {
     if (busy) return;
     const a = answer(key, data, perm);
@@ -51,10 +96,10 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
     setTimeout(() => patch(id, { text: a.text, a, status: "done", at: Date.now() }), 550);
   };
 
-  const submit = async () => {
-    const t = text.trim();
+  const submit = async (override?: string) => {
+    const t = (override ?? text).trim();
     if (!t || busy) return;
-    setText("");
+    if (override == null) setText("");
     const key = classify(t);
     const fallback = answer(key, data, perm);
     const links = key === "today" ? [] : fallback.links;
@@ -69,7 +114,7 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
     const ctrl = new AbortController();
     stopRef.current = ctrl;
     const reply = await streamAI(
-      { messages: [...history, { role: "user", content: t }], context: buildAIContext(data, perm) + "\n\n" + factoryContext(data), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" },
+      { messages: [...history, { role: "user", content: t }], context: screenContext(path, menu) + "\n\n" + buildAIContext(data, perm) + "\n\n" + factoryContext(data), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" },
       (soFar) => patch(id, { text: soFar, status: "streaming" }),
       ctrl.signal,
     );
@@ -79,6 +124,7 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
     else patch(id, { text: fallback.text, a: fallback, status: "done", at: Date.now() });
   };
 
+  submitRef.current = (q?: string) => void submit(q);
   const stop = () => stopRef.current?.abort();
   const reset = () => {
     stop();
@@ -101,14 +147,14 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
       {open && (
         <div
           className={cn(
-            "ai-panel fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden bg-white sm:bottom-5 sm:right-5 sm:rounded-2xl sm:border sm:border-black/[0.08] sm:shadow-[0_24px_60px_-12px_rgba(43,26,39,0.35)] print:hidden",
+            "ai-panel glass-strong fixed bottom-0 right-0 z-50 flex h-[100dvh] w-full flex-col overflow-hidden sm:bottom-5 sm:right-5 sm:rounded-[22px] print:hidden",
             wide ? "sm:h-[min(820px,calc(100vh-2.5rem))] sm:w-[min(760px,calc(100vw-2.5rem))]" : "sm:h-[640px] sm:max-h-[calc(100vh-6rem)] sm:w-[420px]",
           )}
           data-testid="ai-panel"
           role="dialog"
           aria-label="ผู้ช่วย AI"
         >
-          <div className="flex items-center gap-2.5 border-b border-black/[0.06] px-3.5 py-2.5">
+          <div className="flex items-center gap-2.5 border-b border-white/60 px-3.5 py-2.5">
             <AIOrb busy={busy} size={30} />
             <div className="min-w-0 flex-1 leading-tight">
               <div className="text-[14px] font-semibold text-ink">{AI_NAME}</div>
@@ -147,10 +193,20 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 <div className="ai-pop pt-6 sm:pt-10">
                   <AIOrb size={44} />
                   <h2 className="mt-4 text-[19px] font-semibold leading-snug text-ink">สวัสดีครับ{user ? ` คุณ${user.nickname}` : ""}</h2>
-                  <p className="mt-1 text-[13.5px] leading-relaxed text-slate-600">ถามเรื่องในระบบได้เลย เช่น ยอดขาย ลูกหนี้ค้างชำระ สต๊อกที่ควรสั่งซื้อ หรืองานผลิตที่เลยกำหนด ผมตอบจากข้อมูลที่บทบาทของคุณเห็นได้เท่านั้น</p>
-                  <div className={cn("mt-5 grid gap-2", wide ? "sm:grid-cols-2" : "")}>
+                  <p className="mt-1 text-[13.5px] leading-relaxed text-slate-600">ผมเห็นข้อมูลในระบบและหน้าจอที่คุณเปิดอยู่ ถามได้ทั้งตัวเลข สรุปงาน ให้ช่วยร่างอีเมลหรือข้อความ หรือถามว่าต้องทำอะไรที่เมนูไหน</p>
+                  <div className="mt-5 text-[12px] font-medium text-slate-500">เกี่ยวกับหน้านี้</div>
+                  <div className={cn("mt-1.5 grid gap-2", wide ? "sm:grid-cols-2" : "")}>
+                    {pageQs.map((q) => (
+                      <button key={q} onClick={() => submit(q)} className="glass-chip flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-[13px] font-medium text-[#5e3e56] transition active:scale-[0.99]">
+                        <Sparkles className="size-3.5 shrink-0" />
+                        {q}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-4 text-[12px] font-medium text-slate-500">คำถามที่ใช้บ่อย</div>
+                  <div className={cn("mt-1.5 grid gap-2", wide ? "sm:grid-cols-2" : "")}>
                     {AI_QUESTIONS.slice(0, 4).map((q) => (
-                      <button key={q.key} onClick={() => ask(q.key, q.q)} className="cursor-pointer rounded-xl border border-black/[0.08] bg-white px-3.5 py-2.5 text-left text-[13px] text-slate-700 transition hover:border-[#714B67]/40 hover:bg-[#f6f1f5] active:scale-[0.99]">
+                      <button key={q.key} onClick={() => ask(q.key, q.q)} className="cursor-pointer rounded-xl border border-black/[0.06] bg-white/70 px-3.5 py-2.5 text-left text-[13px] text-slate-700 transition hover:border-[#714B67]/40 hover:bg-white active:scale-[0.99]">
                         {q.q}
                       </button>
                     ))}
@@ -160,7 +216,7 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
               {msgs.map((m) =>
                 m.role === "user" ? (
                   <div key={m.id} className="ai-pop flex justify-end" data-role="user">
-                    <div className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-[#f1eaf0] px-3.5 py-2 text-[13.5px] leading-relaxed text-ink">{m.text}</div>
+                    <div className="max-w-[85%] whitespace-pre-line rounded-[18px] rounded-br-md bg-gradient-to-br from-[#7d5574] to-[#5e3e56] px-3.5 text-white shadow-[0_4px_14px_-6px_rgba(94,62,86,0.6)] py-2 text-[13.5px] leading-relaxed">{m.text}</div>
                   </div>
                 ) : (
                   <AIMessage key={m.id} m={m} time={time(m.at)} onType={toBottom} />
@@ -172,14 +228,20 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <div className="px-3 pb-3 pt-1">
             {msgs.length > 0 && (
               <div className="ai-chips mb-2 flex gap-1.5 overflow-x-auto pb-0.5">
+                {pageQs.map((q) => (
+                  <button key={q} disabled={busy} onClick={() => submit(q)} className="glass-chip flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-[#5e3e56] transition disabled:cursor-default disabled:opacity-50">
+                    <Sparkles className="size-3" />
+                    {q}
+                  </button>
+                ))}
                 {AI_QUESTIONS.map((q) => (
-                  <button key={q.key} disabled={busy} onClick={() => ask(q.key, q.q)} className="shrink-0 cursor-pointer rounded-full border border-black/[0.08] bg-white px-3 py-1 text-[12px] text-slate-600 transition hover:border-[#714B67]/50 hover:text-[#714B67] disabled:cursor-default disabled:opacity-50">
+                  <button key={q.key} disabled={busy} onClick={() => ask(q.key, q.q)} className="shrink-0 cursor-pointer rounded-full border border-black/[0.06] bg-white/70 px-3 py-1 text-[12px] text-slate-600 transition hover:border-[#714B67]/50 hover:text-[#714B67] disabled:cursor-default disabled:opacity-50">
                     {q.q}
                   </button>
                 ))}
               </div>
             )}
-            <div className="ai-input flex items-end gap-2 rounded-2xl border border-black/[0.1] bg-white py-1.5 pl-3.5 pr-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition focus-within:border-[#714B67]/60 focus-within:shadow-[0_0_0_3px_rgba(113,75,103,0.12)]">
+            <div className="ai-input flex items-end gap-1.5 rounded-2xl border border-black/[0.08] bg-white/90 py-1.5 pl-3.5 pr-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition focus-within:border-[#714B67]/60 focus-within:shadow-[0_0_0_3px_rgba(113,75,103,0.12)]">
               <textarea
                 ref={inputRef}
                 rows={1}
@@ -194,21 +256,26 @@ export function AIPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (
                     submit().then(() => inputRef.current && autoSize(inputRef.current));
                   }
                 }}
-                placeholder="ถามอะไรก็ได้เกี่ยวกับข้อมูลในระบบ"
+                placeholder={listening ? "กำลังฟัง… พูดได้เลย" : "ถามอะไรก็ได้ หรือให้ช่วยร่างข้อความ"}
                 aria-label="คำถาม"
                 className="max-h-[140px] min-h-[32px] flex-1 resize-none bg-transparent py-1.5 text-[13.5px] leading-relaxed focus:outline-none"
               />
+              {voiceOK && !busy && (
+                <button onClick={listen} aria-label="พูดคำถาม" title="พูดคำถาม (ภาษาไทย)" className={cn("flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-95", listening ? "ai-listening bg-[#714B67] text-white" : "text-slate-500 hover:bg-black/[0.05] hover:text-ink")}>
+                  <Mic className="size-4" />
+                </button>
+              )}
               {busy ? (
                 <button onClick={stop} aria-label="หยุดตอบ" data-testid="ai-stop" className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ink text-white transition hover:bg-black active:scale-95">
                   <Square className="size-3 fill-current" />
                 </button>
               ) : (
-                <button onClick={submit} aria-label="ส่งคำถาม" className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#714B67] text-white transition hover:bg-[#5f3f57] active:scale-95 disabled:cursor-default disabled:bg-slate-200 disabled:text-slate-400" disabled={!text.trim()}>
+                <button onClick={() => submit()} aria-label="ส่งคำถาม" className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#714B67] text-white transition hover:bg-[#5f3f57] active:scale-95 disabled:cursor-default disabled:bg-slate-200 disabled:text-slate-400" disabled={!text.trim()}>
                   <ArrowUp className="size-4" />
                 </button>
               )}
             </div>
-            <div className="mt-1.5 text-center text-[10.5px] text-slate-400">Enter ส่ง · Shift+Enter ขึ้นบรรทัดใหม่ · ผู้ช่วยไม่สร้างหรือแก้ไขเอกสาร ตรวจตัวเลขสำคัญกับรายงานก่อนใช้</div>
+            <div className="mt-1.5 text-center text-[10.5px] text-slate-400">⌘J เปิดผู้ช่วยจากทุกหน้า · ผู้ช่วยไม่สร้างหรือแก้ไขเอกสาร ตรวจตัวเลขสำคัญกับรายงานก่อนใช้</div>
           </div>
         </div>
       )}
@@ -266,4 +333,27 @@ function AIMessage({ m, time, onType }: { m: Msg; time: string; onType: () => vo
       </div>
     </div>
   );
+}
+
+type SpeechRec = {
+  lang: string;
+  interimResults: boolean;
+  onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+  onend: () => void;
+  onerror: () => void;
+  start: () => void;
+};
+
+/** What the user is looking at, so questions like "this quotation" make sense, plus the menu so answers can point to pages. */
+function screenContext(path: string, menu: { label: string; href: string }[]) {
+  const main = typeof document !== "undefined" ? document.querySelector("main") : null;
+  const title = main?.querySelector("h1")?.textContent?.trim() ?? "";
+  const screen = (main?.innerText ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").slice(0, 6000);
+  return [
+    "== หน้าจอที่ผู้ใช้เปิดอยู่ ==",
+    `หน้า: ${title} (${path})`,
+    screen,
+    "== เมนูที่ผู้ใช้เข้าได้ (ใช้ลิงก์รูปแบบ [ชื่อเมนู](/path/) เมื่อแนะนำให้ไปหน้าไหน) ==",
+    menu.map((m) => `${m.label}: ${m.href}`).join("\n"),
+  ].join("\n");
 }

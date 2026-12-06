@@ -19,6 +19,9 @@ import { daysBetween, todayISO } from "@/services/domain";
 import { docHref } from "@/services/docflow";
 import { fmt, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 import { AXIS, GRID, SERIES, TOOLTIP_STYLE } from "@/components/charts/theme";
+import { AIBriefing } from "@/components/ai/ai-briefing";
+import { buildAIContext } from "@/services/ai-sim";
+import { factoryContext } from "@/services/mfg-selectors";
 
 const short = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)}K` : String(v));
 
@@ -27,6 +30,7 @@ export default function DashboardPage() {
   return (
     <div>
       <PageHeader title="Executive Dashboard" description={`ภาพรวมธุรกิจ ณ ${fmtDate(todayISO())} ทุกตัวเลขคำนวณจากเอกสารในระบบ (ข้อมูลสมมติ)`} />
+      <AIDailyBrief />
       <Briefing />
       <Tabs defaultValue={role === "TECHNICIAN" ? "crm" : "erp"}>
         <TabsList>
@@ -56,6 +60,41 @@ function monthlyRevenue(invoices: { date: string; subtotal: number }[], n = 8) {
   return keys.map((k) => m.get(k) ?? 0);
 }
 const pct = (cur: number, prev: number) => (prev > 0 ? ((cur - prev) / prev) * 100 : null);
+
+const BRIEF_Q =
+  "สรุปธุรกิจวันนี้ให้ผู้บริหารอ่านจบใน 30 วินาที: เริ่มด้วยประโยคเดียวว่าภาพรวมเป็นอย่างไร แล้วตามด้วย 3 ข้อสั้นๆ ที่ควรทำวันนี้ เรียงตามผลกระทบต่อเงินและลูกค้า แต่ละข้อใส่ตัวเลขจริงและลิงก์เมนูที่เกี่ยวข้อง ถ้าเดือนนี้ยังไม่มียอดขายเพราะเพิ่งต้นเดือน ให้อ้างยอดขาย 12 เดือนแทน ห้ามใส่ตัวเลขที่ไม่มีในข้อมูล (ถ้าไม่ทราบยอดเงินให้ไม่ต้องระบุ)";
+
+/** The assistant writes today's briefing as soon as the dashboard opens (once per session) */
+function AIDailyBrief() {
+  const data = useData();
+  const { user, cap } = useAuth();
+  const perm = { finance: cap("VIEW_FINANCE"), cost: cap("VIEW_COST") };
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? "อรุณสวัสดิ์" : hour < 17 ? "สวัสดีตอนบ่าย" : "สวัสดีตอนเย็น";
+  const first = user?.name?.split(" ")[0] ?? "";
+  return (
+    <AIBriefing
+      cacheKey={`lcs-ai-brief-${todayISO()}-${user?.id ?? "x"}`}
+      title={`${hello}${first ? " คุณ" + first : ""} · AI สรุปวันนี้ให้แล้ว`}
+      subtitle="อ่านจากยอดขาย ลูกหนี้ สต๊อก การผลิต และงานที่รออนุมัติในระบบ"
+      question={BRIEF_Q}
+      context={() => buildAIContext(data, perm) + "\n\n" + factoryContext(data)}
+      company={data.settings.companyNameTh}
+      user={user ? `${user.name} (${user.position})` : ""}
+      fallback={() => {
+        const pendingAp = data.approvals.filter((a) => a.status === "PENDING").length;
+        const overdue = data.invoices.filter((i) => (i.status === "OPEN" || i.status === "PARTIAL") && daysBetween(i.dueDate, todayISO()) > 30);
+        return [
+          "ภาพรวมวันนี้จากตัวเลขในระบบ",
+          `- รออนุมัติ **${pendingAp}** รายการ — [อนุมัติเอกสาร](/approvals/)`,
+          `- ลูกหนี้ค้างเกิน 30 วัน **${overdue.length}** ใบ — [การเงิน](/finance/)`,
+          "- ดูรายละเอียดเพิ่มเติมในตารางด้านล่าง",
+        ].join("\n");
+      }}
+      followUps={["ลูกค้ารายไหนควรโทรตามหนี้ก่อน", "สินค้าตัวไหนต้องสั่งเพิ่ม", "ร่างอีเมลทวงหนี้ให้หน่อย"]}
+    />
+  );
+}
 
 /** Daily summary: three lines computed from live data */
 function Briefing() {
