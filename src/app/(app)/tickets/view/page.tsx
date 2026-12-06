@@ -18,6 +18,8 @@ import type { TicketPriority, TicketStatus } from "@/lib/types";
 import { isOpenTicket, slaRemaining, slaState } from "@/services/domain";
 import { ServicePanel, ServiceReport } from "@/components/erp/service-panel";
 import { cn, fmtDate, fmtDateTime } from "@/lib/utils";
+import { AUTO_PARTS } from "@/lib/brand";
+import { tx } from "@/lib/terms";
 
 export default function TicketViewPage() {
   return (
@@ -48,7 +50,7 @@ function TicketView() {
 
   return (
     <div>
-      <ServiceReport t={t} />
+      {!AUTO_PARTS && <ServiceReport t={t} />}
       <div className="print:hidden">
       <OdooForm
         breadcrumb={[{ label: "Support Tickets", href: "/tickets/" }, { label: t.no }]}
@@ -87,7 +89,7 @@ function TicketView() {
           </>}
       >
         <SheetHead
-          label={`งานบริการ (Service Ticket) · ${t.no}`}
+          label={`${AUTO_PARTS ? "ข้อร้องเรียนคุณภาพ" : "งานบริการ (Service Ticket)"} · ${t.no}`}
           plain
           title={t.subject}
           badge={<span className="inline-flex flex-wrap items-center gap-1.5"><TicketBadge s={t.status} /><PriorityBadge p={t.priority} /><SlaBadge s={s} /></span>}
@@ -96,7 +98,7 @@ function TicketView() {
         <FieldGroups
           groups={[
             [["ลูกค้า", <EntityLink key="c" href={companyHref(t.companyId)}>{L.coName(t.companyId)}</EntityLink>], ["ผู้แจ้ง", `${ct?.name ?? "-"}${ct?.phone ? ` · ${ct.phone}` : ""}`], ["ผู้รับผิดชอบ", L.empName(t.assigneeId)], ["หมวดหมู่", t.category]],
-            [["เปิดเมื่อ", fmtDateTime(t.createdAt)], ["กำหนด SLA", <span key="sla" className={s === "BREACHED" ? "text-red-600" : s === "AT_RISK" ? "text-amber-700" : ""}>{fmtDateTime(t.slaDueAt)}{open ? ` (${slaRemaining(t)})` : t.resolvedAt ? ` · แก้ไขเสร็จ ${fmtDateTime(t.resolvedAt)}` : ""}</span>], ["สัญญาบริการ", contract ? `${contract.no} · SLA ${SLA[contract.sla].label} · ถึง ${fmtDate(contract.endDate)}` : "ไม่มีสัญญา (SLA พื้นฐาน)"]],
+            [["เปิดเมื่อ", fmtDateTime(t.createdAt)], [tx("กำหนด SLA"), <span key="sla" className={s === "BREACHED" ? "text-red-600" : s === "AT_RISK" ? "text-amber-700" : ""}>{fmtDateTime(t.slaDueAt)}{open ? ` (${slaRemaining(t)})` : t.resolvedAt ? ` · แก้ไขเสร็จ ${fmtDateTime(t.resolvedAt)}` : ""}</span>], ...(AUTO_PARTS ? [] : [["สัญญาบริการ", contract ? `${contract.no} · SLA ${SLA[contract.sla].label} · ถึง ${fmtDate(contract.endDate)}` : "ไม่มีสัญญา (SLA พื้นฐาน)"] as [string, React.ReactNode]])],
           ]}
         />
         <div className="mb-4 rounded-[4px] border border-hairline bg-[#F9FAFB] px-4 py-3 text-sm text-slate-700"><div className="mb-1 text-[12px] font-semibold text-ink">รายละเอียดปัญหา</div>{t.description || "-"}</div>
@@ -138,7 +140,7 @@ function TicketView() {
           </CardContent>
         </Card>
         <div className="space-y-4">
-        <ServicePanel t={t} canEdit={canEdit} />
+        {!AUTO_PARTS && <ServicePanel t={t} canEdit={canEdit} />}
         {canEdit && (
           <Card>
             <CardHeader title="การจัดการ" />

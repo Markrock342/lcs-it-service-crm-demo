@@ -20,6 +20,7 @@ import { useAuth, useLookup } from "@/components/shared/hooks";
 import { TicketDialog } from "@/components/forms/other-forms";
 import { PRIORITY, TICKET_STATUS } from "@/lib/constants";
 import type { Ticket, TicketPriority, TicketStatus } from "@/lib/types";
+import { tx } from "@/lib/terms";
 import { isOpenTicket, slaRemaining, slaState } from "@/services/domain";
 import { fmtTHB, cn, downloadCSV, fmtDateTime } from "@/lib/utils";
 
@@ -95,12 +96,12 @@ function TicketsInner() {
     id: "tickets",
     rows,
     search: (t) => [t.no, t.subject, L.coName(t.companyId), t.category],
-    searchPlaceholder: "ค้นหา Ticket หัวข้อ ลูกค้า",
+    searchPlaceholder: tx("ค้นหา Ticket หัวข้อ ลูกค้า"),
     filters: [
-      { key: "breach", label: "เกิน SLA", group: "sla", test: (t: Ticket) => slaState(t) === "BREACHED" },
-      { key: "risk", label: "ใกล้เกิน SLA", group: "sla", test: (t: Ticket) => slaState(t) === "AT_RISK" },
-      { key: "warranty", label: "เคลมประกัน", group: "w", test: (t: Ticket) => !!t.warrantyClaim },
-      { key: "rma", label: "มี RMA", group: "rma", test: (t: Ticket) => !!t.rma },
+      { key: "breach", label: tx("เกิน SLA"), group: "sla", test: (t: Ticket) => slaState(t) === "BREACHED" },
+      { key: "risk", label: tx("ใกล้เกิน SLA"), group: "sla", test: (t: Ticket) => slaState(t) === "AT_RISK" },
+      { key: "warranty", label: tx("เคลมประกัน"), group: "w", test: (t: Ticket) => !!t.warrantyClaim },
+      { key: "rma", label: tx("มี RMA"), group: "rma", test: (t: Ticket) => !!t.rma },
     ],
     groupBys: [
       { key: "status", label: "สถานะ", get: (t) => TICKET_STATUS[t.status].label },
@@ -109,7 +110,7 @@ function TicketsInner() {
       { key: "customer", label: "ลูกค้า", get: (t) => L.coName(t.companyId) },
       { key: "category", label: "หมวดปัญหา", get: (t) => t.category },
     ],
-    measures: [{ key: "count", label: "จำนวน Ticket", get: () => 1 }],
+    measures: [{ key: "count", label: tx("จำนวน Ticket"), get: () => 1 }],
     views: ["list", "graph", "pivot"],
   });
   void q;
@@ -146,13 +147,13 @@ function TicketsInner() {
         <KpiCard label="รอลูกค้าตอบกลับ" value={openT.filter((t) => t.status === "WAITING").length} tone="amber" onClick={() => setStatus("WAITING")} />
       </div>
       <Card className="mb-4" data-testid="service-performance">
-        <CardHeader title="Service Performance" description="คำนวณจาก Ticket ทั้งหมดในระบบ" />
+        <CardHeader title={tx("Service Performance")} description={tx("คำนวณจาก Ticket ทั้งหมดในระบบ")} />
         <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_1.4fr]">
           <div className="grid grid-cols-2 gap-2.5">
             <KpiCard label="แก้ไขทัน SLA" value={`${perf.slaMet}%`} sub={`${perf.resolved} งานที่ปิดแล้ว`} tone={perf.slaMet >= 90 ? "green" : "amber"} />
             <KpiCard label="เวลาแก้ไขเฉลี่ย" value={`${perf.avgHours} ชม.`} tone="blue" />
-            <KpiCard label="RMA ระหว่างส่งซ่อม" value={perf.rmaOpen} tone="amber" />
-            <KpiCard label="เคลมประกัน" value={perf.warranty} sub={`ค่าบริการรวม ${fmtTHB(perf.charges)}`} tone="violet" />
+            <KpiCard label={tx("RMA ระหว่างส่งซ่อม")} value={perf.rmaOpen} tone="amber" />
+            <KpiCard label={tx("เคลมประกัน")} value={perf.warranty} sub={`${tx("ค่าบริการรวม")} ${fmtTHB(perf.charges)}`} tone="violet" />
           </div>
           <div className="h-[170px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -193,7 +194,7 @@ function TicketsInner() {
         {tkCp.view === "list" ? (
           <DataTable columns={cols} data={tkCp.rows} groupBy={tkCp.groupBy} onRowClick={(t) => pk.open(t.id, ticketHref(t.id), router.push)} initialSort={[{ id: "slaDueAt", desc: false }]} rowClassName={(t) => pk.rowClass(t.id) ?? (slaState(t) === "BREACHED" ? "bg-red-50/40" : undefined)} />
         ) : (
-          <GraphPivot rows={tkCp.rows} view={tkCp.view as "graph" | "pivot"} groupBy={tkCp.groupBy} groupBys={[{ key: "status", label: "สถานะ", get: (t: Ticket) => TICKET_STATUS[t.status].label }]} measures={[{ key: "count", label: "จำนวน Ticket", get: () => 1 }]} />
+          <GraphPivot rows={tkCp.rows} view={tkCp.view as "graph" | "pivot"} groupBy={tkCp.groupBy} groupBys={[{ key: "status", label: "สถานะ", get: (t: Ticket) => TICKET_STATUS[t.status].label }]} measures={[{ key: "count", label: tx("จำนวน Ticket"), get: () => 1 }]} />
         )}
       </Card>
       </SplitView>
