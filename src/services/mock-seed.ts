@@ -8,7 +8,7 @@ import type { Activity, ActivityKind, CatalogItem, Company, Contact, Contract, C
 import { quoteTotals } from "./domain";
 const MAIL_DOMAIN = process.env.NEXT_PUBLIC_EDITION === "generic" ? "sample-demo.example" : "amporn-demo.example";
 
-export const DATA_VERSION = 16;
+export const DATA_VERSION = 17;
 
 function rng(seed: number) {
   let a = seed;

@@ -1,4 +1,5 @@
 "use client";
+import { AI_NAME } from "@/lib/brand";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -165,9 +166,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Command className="size-3" />K
               </span>
             </button>
-            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="ai-ask-bar flex h-8 cursor-pointer items-center gap-2 rounded-full pl-1 pr-3 text-[12.5px] font-medium text-[#5e3e56] transition active:scale-[0.98]" title={t("ถาม AI")}>
+            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="ai-ask-bar flex h-8 cursor-pointer items-center gap-2 rounded-full pl-1 pr-3 text-[12.5px] font-medium text-[#5e3e56] transition active:scale-[0.98]" title={"ถาม " + AI_NAME}>
               <AIOrb size={24} />
-              <span className="hidden sm:inline">{t("ถาม AI")}</span>
+              <span className="hidden sm:inline">ถาม {AI_NAME}</span>
               <span className="hidden items-center gap-0.5 text-[10px] font-normal text-[#5e3e56]/60 lg:flex">
                 <Command className="size-3" />J
               </span>

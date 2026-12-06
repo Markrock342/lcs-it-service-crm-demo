@@ -40,6 +40,9 @@ export function classify(text: string): string {
   return "today";
 }
 
+/** markdown table (rendered as a framed table in the assistant UI) */
+const tbl = (head: string[], rows: string[][]) => [head, head.map(() => "---"), ...rows].map((r) => `| ${r.map((c) => c.replace(/\|/g, "/")).join(" | ")} |`).join("\n");
+
 export function answer(key: string, d: CRMData, perm: { finance: boolean; cost: boolean }): AIAnswer {
   const today = todayISO();
   const co = (id: string) => d.companies.find((c) => c.id === id)?.name ?? id;
@@ -63,26 +66,26 @@ export function answer(key: string, d: CRMData, perm: { finance: boolean; cost: 
     case "profitCust": {
       if (!perm.cost) return noFin;
       const xs = topCustomers(d, 40).sort((a, b) => b.gp - a.gp).slice(0, 5);
-      return { text: `ลูกค้าที่สร้างกำไรขั้นต้นสูงสุด 12 เดือน:\n${xs.map((x, i) => `${i + 1}. ${x.name} — กำไร ${B(x.gp)} จากยอดขาย ${B(x.revenue)} (${x.revenue ? ((x.gp / x.revenue) * 100).toFixed(1) : 0}%)`).join("\n")}`, links: xs.slice(0, 3).map((x) => ({ href: `/customers/view/?id=${x.id}`, label: x.name.replace("บริษัท ", "").slice(0, 22) })) };
+      return { text: `ลูกค้าที่สร้างกำไรขั้นต้นสูงสุด 12 เดือน\n${tbl(["#", "ลูกค้า", "ยอดขาย", "กำไรขั้นต้น", "GP%"], xs.map((x, i) => [String(i + 1), x.name, B(x.revenue), `**${B(x.gp)}**`, `${x.revenue ? ((x.gp / x.revenue) * 100).toFixed(1) : 0}%`]))}`, links: xs.slice(0, 3).map((x) => ({ href: `/customers/view/?id=${x.id}`, label: x.name.replace("บริษัท ", "").slice(0, 22) })) };
     }
     case "lowMargin": {
       if (!perm.cost) return noFin;
       const xs = topProducts(d, 25).filter((p) => p.marginPct < 12).slice(0, 5);
-      return { text: xs.length ? `สินค้าขายดีที่มีกำไรขั้นต้นต่ำกว่า 12%:\n${xs.map((p) => `• ${p.sku} — ขาย ${p.qty} หน่วย ยอดขาย ${B(p.revenue)} margin ${p.marginPct}%`).join("\n")}\nข้อเสนอ: ทบทวนราคาขายขั้นต่ำหรือเจรจาต้นทุนกับผู้ขาย` : "ไม่พบสินค้าขายดีที่ margin ต่ำกว่า 12%", links: xs.slice(0, 3).map((p) => ({ href: `/inventory/product/?id=${p.id}`, label: p.sku })) };
+      return { text: xs.length ? `สินค้าขายดีที่มีกำไรขั้นต้นต่ำกว่า 12%\n${tbl(["สินค้า", "ขาย (หน่วย)", "ยอดขาย", "Margin"], xs.map((p) => [p.sku, String(p.qty), B(p.revenue), `**${p.marginPct}%**`]))}\nข้อเสนอ: ทบทวนราคาขายขั้นต่ำหรือเจรจาต้นทุนกับผู้ขาย` : "ไม่พบสินค้าขายดีที่ margin ต่ำกว่า 12%", links: xs.slice(0, 3).map((p) => ({ href: `/inventory/product/?id=${p.id}`, label: p.sku })) };
     }
     case "overdue": {
       if (!perm.finance) return noFin;
       const xs = d.invoices.filter((i) => (i.status === "OPEN" || i.status === "PARTIAL") && daysBetween(i.dueDate, today) > 30).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
       const sum = xs.reduce((a, i) => a + i.total - i.paid, 0);
-      return { text: xs.length ? `ลูกหนี้เกินกำหนดชำระมากกว่า 30 วัน ${xs.length} ใบ รวม ${B(sum)}\n${xs.slice(0, 6).map((i) => `• ${i.no} ${co(i.customerId)} — ค้าง ${B(i.total - i.paid)} (เกิน ${daysBetween(i.dueDate, today)} วัน)`).join("\n")}` : "ไม่มีลูกหนี้ที่เกินกำหนดเกิน 30 วัน", links: [{ href: "/finance/?tab=aging", label: "AR Aging" }, ...xs.slice(0, 2).map((i) => ({ href: `/finance/invoice/?id=${i.id}`, label: i.no }))] };
+      return { text: xs.length ? `ลูกหนี้เกินกำหนดชำระมากกว่า 30 วัน ${xs.length} ใบ รวม **${B(sum)}**\n${tbl(["ใบแจ้งหนี้", "ลูกค้า", "ยอดค้าง", "เกินกำหนด"], xs.slice(0, 6).map((i) => [i.no, co(i.customerId), `**${B(i.total - i.paid)}**`, `${daysBetween(i.dueDate, today)} วัน`]))}` : "ไม่มีลูกหนี้ที่เกินกำหนดเกิน 30 วัน", links: [{ href: "/finance/?tab=aging", label: "AR Aging" }, ...xs.slice(0, 2).map((i) => ({ href: `/finance/invoice/?id=${i.id}`, label: i.no }))] };
     }
     case "openPO": {
       const xs = d.pos.filter((p) => ["APPROVED", "PARTIAL"].includes(p.status));
-      return { text: xs.length ? `Supplier PO ที่ยังรับสินค้าไม่ครบ ${xs.length} ใบ:\n${xs.slice(0, 6).map((p) => `• ${p.no} ${d.suppliers.find((s) => s.id === p.supplierId)?.name} — ค้างรับ ${p.lines.reduce((a, l) => a + l.qty - l.receivedQty, 0)} หน่วย กำหนดส่ง ${p.expectedDate}${p.expectedDate < today ? " (เลยกำหนด)" : ""}`).join("\n")}` : "ไม่มี PO ค้างรับ", links: xs.slice(0, 3).map((p) => ({ href: `/procurement/po/?id=${p.id}`, label: p.no })) };
+      return { text: xs.length ? `Supplier PO ที่ยังรับสินค้าไม่ครบ ${xs.length} ใบ\n${tbl(["PO", "ผู้ขาย", "ค้างรับ (หน่วย)", "กำหนดส่ง"], xs.slice(0, 6).map((p) => [p.no, d.suppliers.find((s) => s.id === p.supplierId)?.name ?? "", String(p.lines.reduce((a, l) => a + l.qty - l.receivedQty, 0)), p.expectedDate + (p.expectedDate < today ? " **(เลยกำหนด)**" : "")]))}` : "ไม่มี PO ค้างรับ", links: xs.slice(0, 3).map((p) => ({ href: `/procurement/po/?id=${p.id}`, label: p.no })) };
     }
     case "license": {
       const xs = d.licenses.filter((l) => l.status === "ACTIVE" && l.expiryDate && daysBetween(today, l.expiryDate) >= 0 && daysBetween(today, l.expiryDate) <= 60).sort((a, b) => a.expiryDate!.localeCompare(b.expiryDate!));
-      return { text: xs.length ? `License ที่จะหมดอายุใน 60 วัน ${xs.length} รายการ มูลค่าต่ออายุ ${B(xs.reduce((a, l) => a + l.price, 0))}:\n${xs.slice(0, 6).map((l) => `• ${l.no} ${co(l.customerId)} — ${d.products.find((p) => p.id === l.productId)?.name} หมด ${l.expiryDate} (${daysBetween(today, l.expiryDate!)} วัน)`).join("\n")}\nข้อเสนอ: สร้างโอกาสการขายต่ออายุจากหน้า Software Licenses` : "ไม่มี License ที่จะหมดอายุใน 60 วัน", links: [{ href: "/licenses/", label: "Software Licenses" }] };
+      return { text: xs.length ? `License ที่จะหมดอายุใน 60 วัน ${xs.length} รายการ มูลค่าต่ออายุ **${B(xs.reduce((a, l) => a + l.price, 0))}**\n${tbl(["License", "ลูกค้า", "สินค้า", "อีก (วัน)"], xs.slice(0, 6).map((l) => [l.no, co(l.customerId), d.products.find((p) => p.id === l.productId)?.name ?? "", String(daysBetween(today, l.expiryDate!))]))}\nข้อเสนอ: สร้างโอกาสการขายต่ออายุจากหน้า Software Licenses` : "ไม่มี License ที่จะหมดอายุใน 60 วัน", links: [{ href: "/licenses/", label: "Software Licenses" }] };
     }
     case "reorder": {
       const items = d.products
@@ -91,18 +94,18 @@ export function answer(key: string, d: CRMData, perm: { finance: boolean; cost: 
         .filter((x) => x.s.available + x.s.incoming < x.p.reorderPoint)
         .sort((a, b) => a.s.available - b.s.available);
       const shortSO = d.salesOrders.filter((s) => !["CANCELLED", "CLOSED"].includes(s.status) && soLineShortage(d, s).length);
-      return { text: `สินค้าต่ำกว่าจุดสั่งซื้อ (รวมของที่กำลังเข้า) ${items.length} รายการ:\n${items.slice(0, 6).map((x) => `• ${x.p.sku} — พร้อมขาย ${x.s.available} · กำลังเข้า ${x.s.incoming} · จุดสั่งซื้อ ${x.p.reorderPoint}`).join("\n")}${shortSO.length ? `\nใบสั่งขายที่ยังขาดสินค้า ${shortSO.length} ใบ — สร้างใบขอซื้อจากหน้าใบสั่งขายได้ทันที` : ""}`, links: [{ href: "/inventory/", label: "Inventory" }, { href: "/procurement/", label: "Procurement" }] };
+      return { text: `สินค้าต่ำกว่าจุดสั่งซื้อ (รวมของที่กำลังเข้า) ${items.length} รายการ\n${tbl(["สินค้า", "พร้อมขาย", "กำลังเข้า", "จุดสั่งซื้อ"], items.slice(0, 6).map((x) => [x.p.sku, `**${x.s.available}**`, String(x.s.incoming), String(x.p.reorderPoint)]))}${shortSO.length ? `\nใบสั่งขายที่ยังขาดสินค้า ${shortSO.length} ใบ — สร้างใบขอซื้อจากหน้าใบสั่งขายได้ทันที` : ""}`, links: [{ href: "/inventory/", label: "Inventory" }, { href: "/procurement/", label: "Procurement" }] };
     }
     case "project": {
       const xs = d.projects.filter((p) => projectCost(d, p) > p.budget);
       if (!perm.cost) return noFin;
-      return { text: xs.length ? `โครงการที่ต้นทุนจริงเกินงบ ${xs.length} โครงการ:\n${xs.map((p) => `• ${p.no} ${p.name} — ต้นทุน ${B(projectCost(d, p))} / งบ ${B(p.budget)} (เกิน ${B(projectCost(d, p) - p.budget)})`).join("\n")}` : "ไม่มีโครงการที่ต้นทุนเกินงบประมาณ", links: xs.slice(0, 3).map((p) => ({ href: `/projects/view/?id=${p.id}`, label: p.no })) };
+      return { text: xs.length ? `โครงการที่ต้นทุนจริงเกินงบ ${xs.length} โครงการ\n${tbl(["โครงการ", "ต้นทุนจริง", "งบ", "เกินงบ"], xs.map((p) => [`${p.no} ${p.name}`, B(projectCost(d, p)), B(p.budget), `**${B(projectCost(d, p) - p.budget)}**`]))}` : "ไม่มีโครงการที่ต้นทุนเกินงบประมาณ", links: xs.slice(0, 3).map((p) => ({ href: `/projects/view/?id=${p.id}`, label: p.no })) };
     }
     case "hwsw": {
       if (!perm.finance) return noFin;
       const g = salesByGroup(d);
       const tot = g.reduce((a, x) => a + x.value, 0) || 1;
-      return { text: `สัดส่วนยอดขายจากใบแจ้งหนี้ทั้งหมด:\n${g.map((x) => `• ${x.name}: ${B(x.value)} (${((x.value / tot) * 100).toFixed(1)}%)`).join("\n")}\nข้อสังเกต: ยอดขาย Software/Subscription เป็นรายได้ต่ออายุได้ — ติดตามที่หน้า License`, links: [{ href: "/dashboard/", label: "Dashboard" }] };
+      return { text: `สัดส่วนยอดขายจากใบแจ้งหนี้ทั้งหมด\n${tbl(["กลุ่มสินค้า", "ยอดขาย", "สัดส่วน"], g.map((x) => [x.name, B(x.value), `${((x.value / tot) * 100).toFixed(1)}%`]))}\nข้อสังเกต: ยอดขาย Software/Subscription เป็นรายได้ต่ออายุได้ — ติดตามที่หน้า License`, links: [{ href: "/dashboard/", label: "Dashboard" }] };
     }
     default: {
       const overdue = d.invoices.filter((i) => (i.status === "OPEN" || i.status === "PARTIAL") && i.dueDate < today).length;
