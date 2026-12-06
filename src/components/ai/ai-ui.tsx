@@ -1,5 +1,7 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -31,11 +33,20 @@ export function AIThinking({ label }: { label?: string }) {
   );
 }
 
-const inline = (s: string, key: string) => {
-  // **bold** only; everything else stays plain text
-  const parts = s.split(/(\*\*[^*]+\*\*)/g);
-  return parts.map((p, i) => (p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <strong key={key + i} className="font-semibold text-ink">{p.slice(2, -2)}</strong> : <React.Fragment key={key + i}>{p.replace(/\*\*/g, "")}</React.Fragment>));
-};
+const bold = (s: string, key: string) =>
+  s.split(/(\*\*[^*]+\*\*)/g).map((p, i) => (p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <strong key={key + i} className="font-semibold text-ink">{p.slice(2, -2)}</strong> : <React.Fragment key={key + i}>{p.replace(/\*\*/g, "")}</React.Fragment>));
+// [label](/path) → in-app link; **bold**; everything else plain text
+const inline = (s: string, key: string) =>
+  s.split(/(\[[^\]]+\]\(\/[^)\s]*\))/g).map((p, i) => {
+    const m = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(p);
+    if (!m) return <React.Fragment key={key + "t" + i}>{bold(p, key + i + "-")}</React.Fragment>;
+    return (
+      <Link key={key + "l" + i} href={m[2].replace(/^\/demo_erp_ai/, "")} className="ai-link mx-0.5 inline-flex items-center gap-0.5 rounded-md px-1.5 py-px align-baseline text-[12.5px] font-medium">
+        {m[1].replace(/\*\*/g, "")}
+        <ArrowUpRight className="size-3" />
+      </Link>
+    );
+  });
 
 /** Renders assistant text: paragraphs, "- " bullets, "1. " steps and **bold**. A caret follows the last character while streaming. */
 export function AIText({ text, streaming = false, className }: { text: string; streaming?: boolean; className?: string }) {

@@ -15,13 +15,13 @@ import {
   Rows4,
   Search,
   ShieldAlert,
-  MessageSquare,
   UserCog,
   X,
 } from "lucide-react";
 import { useLang, useT } from "@/lib/i18n";
 import { useDensity } from "@/lib/density";
 import { AIPanel } from "./ai-panel";
+import { AIOrb } from "@/components/ai/ai-ui";
 import { Sidebar } from "./sidebar";
 import { CommandPalette } from "./command-palette";
 import { Notifications } from "./notifications";
@@ -97,6 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const app = appForPath(path) ?? APPS[0];
   const visibleApps = APPS.filter((a) => a.sections.some((sec) => sec.items.some((it) => canAccess(session.role, it.module, "view"))));
+  const aiMenu = visibleApps.flatMap((a) => a.sections.flatMap((sec) => sec.items.filter((it) => canAccess(session.role, it.module, "view")).map((it) => ({ label: `${a.name} › ${it.label}`, href: it.href }))));
   const sections = app.sections.map((sec) => ({ ...sec, items: sec.items.filter((it) => canAccess(session.role, it.module, "view")) })).filter((sec) => sec.items.length);
   const L = (th: string, en: string) => (lang === "th" ? th : en);
   const curHref = typeof window !== "undefined" ? window.location.pathname + window.location.search : path;
@@ -165,9 +166,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Command className="size-3" />K
               </span>
             </button>
-            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05]" title={t("AI ผู้ช่วย")}>
-              <MessageSquare className="size-4" />
-              <span className="hidden xl:inline">{t("AI ผู้ช่วย")}</span>
+            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="ai-ask-bar flex h-8 cursor-pointer items-center gap-2 rounded-full pl-1 pr-3 text-[12.5px] font-medium text-[#5e3e56] transition active:scale-[0.98]" title={t("ถาม AI")}>
+              <AIOrb size={24} />
+              <span className="hidden sm:inline">{t("ถาม AI")}</span>
+              <span className="hidden items-center gap-0.5 text-[10px] font-normal text-[#5e3e56]/60 lg:flex">
+                <Command className="size-3" />J
+              </span>
             </button>
             <div className="[&_button]:text-slate-600 [&_button:hover]:bg-white/10">
               <Notifications />
@@ -309,7 +313,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         confirmText="Reset ข้อมูล"
         onConfirm={() => resetDemo()}
       />
-      <AIPanel open={aiOpen} onOpenChange={setAiOpen} />
+      <AIPanel open={aiOpen} onOpenChange={setAiOpen} menu={aiMenu} />
     </TooltipProvider>
   );
 }

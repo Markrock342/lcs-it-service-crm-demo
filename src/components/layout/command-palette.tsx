@@ -1,8 +1,9 @@
 "use client";
+import { askAssistant } from "@/lib/ai-bus";
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CornerDownLeft, FilePlus2, Headset, KanbanSquare, Search, MessageSquare, Truck } from "lucide-react";
+import { ArrowRight, CornerDownLeft, FilePlus2, Headset, KanbanSquare, Search, MessageSquare, Sparkles, Truck } from "lucide-react";
 import { useData, useSession } from "@/store/crm-store";
 import { canAccess } from "@/lib/permissions";
 import { searchAll } from "@/lib/search";
@@ -45,7 +46,8 @@ export function CommandPalette({ open, onOpenChange, onAI }: { open: boolean; on
       return { id: "n-" + n.href, group: "ไปที่หน้า", label: n.th, sub: n.label, href: n.href, icon: <Icon /> };
     });
     const hits: Item[] = searchAll(data, q, 12).map((h, i) => ({ id: "h-" + i, group: "ผลการค้นหา", label: h.label, sub: h.sub, href: h.href, kind: h.kind }));
-    return s ? [...hits, ...actions, ...nav] : [...actions, ...nav];
+    const askAI: Item[] = s ? [{ id: "ai-ask", group: "ถาม AI", label: `ถาม AI: “${q.trim()}”`, sub: "ให้ผู้ช่วยตอบจากข้อมูลในระบบ", icon: <Sparkles />, run: () => askAssistant(q) }] : [];
+    return s ? [...askAI, ...hits, ...actions, ...nav] : [...actions, ...nav];
   }, [q, data, role, onAI]);
 
   React.useEffect(() => setIdx(0), [q]);
