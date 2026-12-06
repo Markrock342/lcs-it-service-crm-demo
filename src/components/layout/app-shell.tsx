@@ -110,7 +110,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <TooltipProvider>
       <div className="flex min-h-screen flex-col">
         {/* ---------- Top navigation bar (app switcher + app menus) ---------- */}
-        <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-hairline bg-white px-2 text-[#374151] sm:px-3 print:hidden">
+        <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-black/[0.07] bg-white/85 px-2 backdrop-blur-md backdrop-saturate-150 text-[#374151] sm:px-3 print:hidden">
           <Link href="/apps/" className="flex size-9 shrink-0 items-center justify-center rounded-[4px] hover:bg-black/[0.05]" title={L("แอปทั้งหมด", "All apps")} data-testid="apps-button" aria-label={L("แอปทั้งหมด", "All apps")}>
             <Grip className="size-[18px]" />
           </Link>
@@ -247,7 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-col">
         <main data-route={path} className="min-w-0 flex-1 px-3 py-4 sm:px-5 lg:px-6 print:p-0">
           {allowed ? (
-            children
+            <div key={path} className="page-enter">{children}</div>
           ) : (
             <div className="mx-auto mt-16 max-w-md rounded-md border border-hairline bg-white p-6 text-center">
               <ShieldAlert className="mx-auto size-8 text-amber-500" />

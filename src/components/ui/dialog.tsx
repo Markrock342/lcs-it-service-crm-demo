@@ -12,10 +12,10 @@ export function DialogContent({ className, children, title, description, size = 
   const w = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-3xl", xl: "max-w-5xl" }[size];
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Overlay className="lcs-fade fixed inset-0 z-50 bg-[#1b1119]/35 backdrop-blur-[2px]" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-[6vh] z-50 flex max-h-[88vh] w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col rounded-[4px] border border-hairline bg-white shadow-[0_10px_30px_rgba(0,0,0,0.25)] focus:outline-none lcs-in",
+          "fixed left-1/2 top-[6vh] z-50 flex max-h-[88vh] w-[calc(100%-1.5rem)] -translate-x-1/2 flex-col rounded-xl border border-black/[0.08] bg-white shadow-[0_24px_60px_-12px_rgba(27,17,25,0.35)] focus:outline-none lcs-pop overflow-hidden",
           w,
           className,
         )}
@@ -45,8 +45,8 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/30" />
-        <DialogPrimitive.Content className={cn("fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl focus:outline-none", width)}>
+        <DialogPrimitive.Overlay className="lcs-fade fixed inset-0 z-50 bg-[#1b1119]/30 backdrop-blur-[2px]" />
+        <DialogPrimitive.Content className={cn("lcs-slide fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl focus:outline-none", width)}>
           <div className="flex items-start justify-between gap-4 border-b border-hairline px-5 py-3.5">
             <div>
               <DialogPrimitive.Title className="text-[15px] font-semibold tracking-tight text-ink">{title}</DialogPrimitive.Title>
