@@ -18,6 +18,7 @@ import {
   Truck,
 } from "lucide-react";
 import type { ModuleKey } from "@/lib/permissions";
+import { tx } from "@/lib/terms";
 
 export interface AppMenuItem {
   label: string;
@@ -204,4 +205,7 @@ export function appForPath(path: string): AppDef | undefined {
 /** the factory app is part of the generic (LCS) edition only */
 /** apps that belong to an IT reseller and make no sense in the auto-parts factory build */
 const IT_ONLY = ["licenses", "service", "projects"];
-export const APPS: AppDef[] = ALL_APPS.filter((a) => (a.key !== "factory" || process.env.NEXT_PUBLIC_EDITION === "generic") && !(process.env.NEXT_PUBLIC_INDUSTRY === "auto" && IT_ONLY.includes(a.key)));
+const APPS_RAW: AppDef[] = ALL_APPS.filter((a) => (a.key !== "factory" || process.env.NEXT_PUBLIC_EDITION === "generic") && !(process.env.NEXT_PUBLIC_INDUSTRY === "auto" && IT_ONLY.includes(a.key)));
+
+/** auto-parts edition: Odoo-style Thai menu names (tx is a no-op elsewhere) */
+export const APPS: AppDef[] = APPS_RAW.map((a) => ({ ...a, name: tx(a.name), sections: a.sections.map((sec) => ({ ...sec, label: tx(sec.label), items: sec.items.map((it) => ({ ...it, label: tx(it.label) })) })) }));

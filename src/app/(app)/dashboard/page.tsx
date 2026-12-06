@@ -371,7 +371,7 @@ function ChartCard({ title, description, children }: { title: string; descriptio
 function AC({ title, items }: { title: string; items: { href: string; t: string; s: string; r: string }[] }) {
   return (
     <div className="p-3">
-      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700"><span>{title}</span><span className="num font-normal text-slate-500">{items.length}</span></div>
+      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-700"><span>{tx(title)}</span><span className="num font-normal text-slate-500">{items.length}</span></div>
       {items.length === 0 && <div className="py-2 text-xs text-slate-400">ไม่มีรายการ</div>}
       {items.map((i) => (
         <Link key={i.href + i.t} href={i.href} className="flex items-center justify-between gap-2 rounded px-1.5 py-1 hover:bg-slate-50">

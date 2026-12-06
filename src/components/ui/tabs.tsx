@@ -2,12 +2,13 @@
 import * as React from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { cn } from "@/lib/utils";
+import { txNode } from "@/lib/terms";
 
 export const Tabs = TabsPrimitive.Root;
 export function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return <TabsPrimitive.List className={cn("flex max-w-full items-end gap-0.5 overflow-x-auto border-b border-hairline", className)} {...props} />;
 }
-export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+export function TabsTrigger({ className, children, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
   return (
     <TabsPrimitive.Trigger
       className={cn(
@@ -15,7 +16,9 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
         className,
       )}
       {...props}
-    />
+    >
+      {React.Children.map(children, txNode)}
+    </TabsPrimitive.Trigger>
   );
 }
 export function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Content>) {

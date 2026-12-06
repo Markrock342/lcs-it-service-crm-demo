@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { NAV } from "@/components/layout/nav";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { tx, txNode } from "@/lib/terms";
 
 /** Odoo-style control panel header: primary actions on the left, breadcrumb title beside them */
 export function PageHeader({ title, description, actions, badge }: { title: string; description?: React.ReactNode; actions?: React.ReactNode; badge?: React.ReactNode }) {
@@ -18,15 +19,15 @@ export function PageHeader({ title, description, actions, badge }: { title: stri
         <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[18px] leading-tight">
           {nav && (
             <>
-              <span className="text-[#017e84]">{t(nav.group)}</span>
+              <span className="text-[#017e84]">{tx(t(nav.group))}</span>
               <span className="text-slate-400">/</span>
             </>
           )}
-          <h1 className="text-[18px] font-normal text-ink">{title}</h1>
+          <h1 className="text-[18px] font-normal text-ink">{tx(title)}</h1>
           {badge && <span className="ml-1">{badge}</span>}
         </div>
       </div>
-      {description && <p className="mt-1 max-w-4xl text-[12.5px] leading-relaxed text-slate-500">{description}</p>}
+      {description && <p className="mt-1 max-w-4xl text-[12.5px] leading-relaxed text-slate-500">{txNode(description)}</p>}
     </div>
   );
 }
@@ -79,13 +80,13 @@ export function KpiCard({
       className={cn("flex min-w-0 flex-col px-4 py-3 text-left", onClick && "cursor-pointer hover:bg-paper", className)}
     >
       <div className="min-w-0">
-        <div className="truncate text-[12px] text-slate-500">{label}</div>
+        <div className="truncate text-[12px] text-slate-500">{tx(label)}</div>
         <div className={cn("num mt-1 truncate text-[21px] font-semibold leading-tight", valueColor)}>{value}</div>
       </div>
       {(sub || delta != null) && (
         <div className="mt-1 flex min-w-0 items-baseline gap-1.5 text-[11.5px] text-slate-500">
           <Delta value={delta} invert={deltaInvert} />
-          {sub && <span className="truncate">{sub}</span>}
+          {sub && <span className="truncate">{txNode(sub)}</span>}
         </div>
       )}
     </Comp>

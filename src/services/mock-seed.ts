@@ -9,7 +9,7 @@ import { quoteTotals } from "./domain";
 import { AUTO_ACT_TEXT, AUTO_COMPANIES, AUTO_DEAL_DESC, AUTO_DEAL_TITLES, AUTO_DESCRIPTION, AUTO_INDUSTRY, AUTO_SERVICE_CATALOG, AUTO_TASKS, AUTO_TICKET_SUBJECTS, AUTO_TITLES, AUTO_TITLES_MAIN, IS_AUTO } from "./auto-seed-data";
 const MAIL_DOMAIN = process.env.NEXT_PUBLIC_EDITION === "generic" ? "sample-demo.example" : "amporn-demo.example";
 
-export const DATA_VERSION = 17;
+export const DATA_VERSION = 18;
 
 function rng(seed: number) {
   let a = seed;
@@ -23,7 +23,7 @@ function rng(seed: number) {
 }
 const z = (n: number, l = 2) => String(n).padStart(l, "0");
 
-export const EMPLOYEES: Employee[] = [
+const EMPLOYEES_BASE: Employee[] = [
   { id: "E01", name: "สมบัติ ธนากรวงศ์", nickname: "บัติ", role: "CEO", position: "Managing Director", email: `md@${MAIL_DOMAIN}`, department: "บริหาร" },
   { id: "E02", name: "ปิยะนุช แสงทอง", nickname: "นุช", role: "SALES_MANAGER", position: "Sales Manager", email: `piyanuch@${MAIL_DOMAIN}`, department: "ฝ่ายขาย" },
   { id: "E03", name: "กิตติพัฒน์ บุญมา", nickname: "กิต", role: "SALES", position: "Sales Executive", email: `kittipat@${MAIL_DOMAIN}`, department: "ฝ่ายขาย" },
@@ -38,6 +38,24 @@ export const EMPLOYEES: Employee[] = [
   { id: "E12", name: "มณีรัตน์ ศรีวงศ์", nickname: "มณี", role: "ACCOUNTING", position: "Accounting Officer", email: `accounting@${MAIL_DOMAIN}`, department: "บัญชีและการเงิน" },
   { id: "E13", name: "วีรยุทธ แก้วมณี", nickname: "ยุทธ", role: "TECHNICIAN", position: "CCTV & Security Technician", email: `weerayut@${MAIL_DOMAIN}`, department: "ฝ่ายโครงการ" },
 ];
+/** auto-parts edition: Thai job titles and factory departments */
+const AUTO_STAFF: Record<string, [string, string]> = {
+  E01: ["กรรมการผู้จัดการ", "บริหาร"],
+  E02: ["ผู้จัดการฝ่ายขาย", "ฝ่ายขาย"],
+  E03: ["พนักงานขาย", "ฝ่ายขาย"],
+  E04: ["พนักงานดูแลลูกค้าองค์กร", "ฝ่ายขาย"],
+  E05: ["เจ้าหน้าที่คุณภาพลูกค้า", "ฝ่ายประกันคุณภาพ"],
+  E06: ["ช่างซ่อมบำรุง", "ฝ่ายซ่อมบำรุง"],
+  E07: ["วิศวกรกระบวนการผลิต", "ฝ่ายผลิต"],
+  E08: ["ผู้ดูแลระบบ", "ฝ่ายระบบสารสนเทศ"],
+  E09: ["เจ้าหน้าที่จัดซื้อ", "ฝ่ายจัดซื้อ"],
+  E10: ["เจ้าหน้าที่คลังสินค้าและ QC", "คลังสินค้า"],
+  E11: ["ผู้จัดการฝ่ายผลิต", "ฝ่ายผลิต"],
+  E12: ["เจ้าหน้าที่บัญชี", "บัญชีและการเงิน"],
+  E13: ["ช่างเทคนิคแม่พิมพ์", "ฝ่ายผลิต"],
+};
+export const EMPLOYEES: Employee[] = IS_AUTO ? EMPLOYEES_BASE.map((e) => (AUTO_STAFF[e.id] ? { ...e, position: AUTO_STAFF[e.id][0], department: AUTO_STAFF[e.id][1] } : e)) : EMPLOYEES_BASE;
+
 
 const INDUSTRY_IT: Record<string, string> = {
   food: "อาหารและเครื่องดื่ม",
@@ -457,7 +475,7 @@ export function createCrmBase(base = new Date()): Omit<CRMData, ERPKeys> {
       id: `K${z(i + 1, 3)}`,
       no: `CT-${String(s.getFullYear()).slice(2)}${z(s.getMonth() + 1)}-${z(i + 1, 3)}`,
       companyId: co.id,
-      title: cat === "MA" ? "สัญญาบริการดูแลระบบ IT (MA)" : cat === "CLOUD" ? "บริการ Cloud Hosting และ Backup" : cat === "SECURITY" ? "บริการ Security Monitoring" : "บริการดูแลระบบ Network",
+      title: IS_AUTO ? "ข้อตกลงคุณภาพและการส่งมอบรายปี (Quality Agreement)" : cat === "MA" ? "สัญญาบริการดูแลระบบ IT (MA)" : cat === "CLOUD" ? "บริการ Cloud Hosting และ Backup" : cat === "SECURITY" ? "บริการ Security Monitoring" : "บริการดูแลระบบ Network",
       category: cat,
       startDate: iso(s),
       endDate: iso(e),

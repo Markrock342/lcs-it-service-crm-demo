@@ -9,6 +9,7 @@ import { useData } from "@/store/crm-store";
 import { BILL_STATUS, PO_STATUS, PR_STATUS, PROJECT_STATUS, QUOTE_STATUS, SO_STATUS, STAGE, TICKET_STATUS } from "@/lib/constants";
 import { docHref } from "@/services/docflow";
 import { cn } from "@/lib/utils";
+import { tx } from "@/lib/terms";
 
 export type FT = "QT" | "SO" | "PO" | "PR" | "INV" | "PJ" | "OPP" | "TK";
 const STAGES: Record<FT, { keys: string[]; labels: Record<string, { label: string }>; terminal?: string[] }> = {
@@ -151,7 +152,7 @@ export function OdooForm({
                 {i > 0 && <span>/</span>}
                 {it.href ? (
                   <Link href={it.href} className="text-[#017e84] hover:underline">
-                    {it.label}
+                    {tx(it.label)}
                   </Link>
                 ) : (
                   <span className="docno text-ink">{it.label}</span>
@@ -201,7 +202,7 @@ export function SheetHead({ label, title, badge, subtitle, smart, plain }: { lab
   return (
     <div className="mb-5">
       {smart && <div className="o-smart mb-4">{smart}</div>}
-      <div className="text-[13px] text-slate-500">{label}</div>
+      <div className="text-[13px] text-slate-500">{tx(label)}</div>
       <div className="flex flex-wrap items-center gap-2">
         <h1 className={`${plain ? "" : "docno "}text-[26px] font-semibold leading-tight text-ink`}>{title}</h1>
         {badge}

@@ -5,7 +5,7 @@ export type Tone = "slate" | "blue" | "amber" | "green" | "red" | "violet" | "cy
 export const STAGE_ORDER: DealStage[] = ["LEAD", "CONTACTED", "DISCOVERY", "PROPOSAL", "NEGOTIATION", "WON", "LOST"];
 export const OPEN_STAGES: DealStage[] = ["LEAD", "CONTACTED", "DISCOVERY", "PROPOSAL", "NEGOTIATION"];
 
-export const STAGE: Record<DealStage, { label: string; short: string; tone: Tone; probability: number }> = {
+const STAGE_BASE: Record<DealStage, { label: string; short: string; tone: Tone; probability: number }> = {
   LEAD: { label: "New Lead", short: "New Lead", tone: "slate", probability: 10 },
   CONTACTED: { label: "Contacted", short: "Contacted", tone: "cyan", probability: 20 },
   DISCOVERY: { label: "Requirement Gathering", short: "Requirement", tone: "cyan", probability: 35 },
@@ -16,6 +16,11 @@ export const STAGE: Record<DealStage, { label: string; short: string; tone: Tone
 };
 
 const AUTO_BUILD = process.env.NEXT_PUBLIC_EDITION === "generic" && process.env.NEXT_PUBLIC_INDUSTRY === "auto";
+/** auto-parts edition: Odoo-style Thai stage names */
+const STAGE_TH: Record<DealStage, string> = { LEAD: "ลีดใหม่", CONTACTED: "ติดต่อแล้ว", DISCOVERY: "เก็บความต้องการ", PROPOSAL: "เสนอราคา", NEGOTIATION: "เจรจาต่อรอง", WON: "ชนะ", LOST: "แพ้" };
+export const STAGE: Record<DealStage, { label: string; short: string; tone: Tone; probability: number }> = AUTO_BUILD
+  ? (Object.fromEntries(Object.entries(STAGE_BASE).map(([k, v]) => [k, { ...v, label: STAGE_TH[k as DealStage], short: STAGE_TH[k as DealStage] }])) as typeof STAGE_BASE)
+  : STAGE_BASE;
 const CATEGORY_AUTO: Record<ServiceCategory, { label: string; short: string }> = {
   WEB: { label: "ชิ้นส่วนงานปั๊มโลหะ", short: "งานปั๊ม" },
   MOBILE: { label: "ชิ้นส่วนพลาสติกฉีด", short: "พลาสติก" },
@@ -100,7 +105,7 @@ export const TIER: Record<CustomerTier, { label: string; tone: Tone }> = {
   PLATINUM: { label: "Platinum", tone: "violet" },
 };
 
-export const ROLE_LABEL: Record<RoleKey, string> = {
+const ROLE_LABEL_BASE: Record<RoleKey, string> = {
   CEO: "CEO / Managing Director",
   SALES_MANAGER: "Sales Manager",
   SALES: "Sales Executive",
@@ -112,6 +117,21 @@ export const ROLE_LABEL: Record<RoleKey, string> = {
   SERVICE: AUTO_BUILD ? "Customer Quality Officer" : "Service Officer",
   ADMIN: "System Administrator",
 };
+/** auto-parts edition: Thai job titles (Odoo-style Thai UI) */
+const ROLE_LABEL_AUTO: Record<RoleKey, string> = {
+  CEO: "ผู้บริหาร / กรรมการผู้จัดการ",
+  SALES_MANAGER: "ผู้จัดการฝ่ายขาย",
+  SALES: "พนักงานขาย",
+  PURCHASING: "เจ้าหน้าที่จัดซื้อ",
+  WAREHOUSE: "เจ้าหน้าที่คลังสินค้าและ QC",
+  PM: "ผู้จัดการฝ่ายผลิต",
+  TECHNICIAN: "ช่างซ่อมบำรุง",
+  ACCOUNTING: "เจ้าหน้าที่บัญชี",
+  SERVICE: "เจ้าหน้าที่คุณภาพลูกค้า",
+  ADMIN: "ผู้ดูแลระบบ",
+};
+export const ROLE_LABEL: Record<RoleKey, string> = AUTO_BUILD ? ROLE_LABEL_AUTO : ROLE_LABEL_BASE;
+
 
 export const ROLE_DESC: Record<RoleKey, string> = {
   CEO: "ผู้บริหาร ดูภาพรวมยอดขาย กำไร ลูกหนี้ และอนุมัติรายการสำคัญ",
@@ -132,13 +152,13 @@ export const DEAL_SOURCES = ["เว็บไซต์", "ลูกค้าแ�
 // ===================== ERP =====================
 export const ITEM_TYPE: Record<ItemType, { label: string; stock: boolean }> = {
   HARDWARE: { label: AUTO_BUILD ? "สินค้า (นับสต๊อก)" : "Hardware", stock: true },
-  SERIAL_HW: { label: "Hardware (Serial)", stock: true },
-  LICENSE: { label: "Software License", stock: false },
-  SUBSCRIPTION: { label: "Subscription", stock: false },
+  SERIAL_HW: { label: AUTO_BUILD ? "สินค้า (ติดตามหมายเลข)" : "Hardware (Serial)", stock: true },
+  LICENSE: { label: AUTO_BUILD ? "สิทธิ์การใช้งาน" : "Software License", stock: false },
+  SUBSCRIPTION: { label: AUTO_BUILD ? "ค่าบริการรายงวด" : "Subscription", stock: false },
   INSTALL: { label: AUTO_BUILD ? "บริการวิศวกรรม" : "Installation Service", stock: false },
-  MAINT: { label: "Maintenance Service", stock: false },
+  MAINT: { label: AUTO_BUILD ? "งานซ่อมบำรุง" : "Maintenance Service", stock: false },
   PROJECT: { label: AUTO_BUILD ? "แม่พิมพ์ / งานโครงการ" : "IT Project", stock: false },
-  BUNDLE: { label: "Bundle", stock: false },
+  BUNDLE: { label: AUTO_BUILD ? "ชุดสินค้า" : "Bundle", stock: false },
 };
 export const isStockType = (t: ItemType) => ITEM_TYPE[t].stock;
 
@@ -220,7 +240,7 @@ export const DOC_LABEL: Record<DocType, { th: string; en: string }> = {
   CN: { th: "ใบลดหนี้", en: "Credit Note" },
   DBN: { th: "ใบเพิ่มหนี้", en: "Debit Note" },
   PJ: { th: "โครงการติดตั้ง", en: "Project" },
-  LIC: { th: "Software License", en: "License" },
+  LIC: { th: AUTO_BUILD ? "สิทธิ์การใช้งาน" : "Software License", en: "License" },
   ADJ: { th: "ปรับยอดสต๊อก", en: "Stock Adjustment" },
   DEP: { th: "ใบรับเงินมัดจำ", en: "Deposit Receipt" },
   SR: { th: "ใบรับคืนสินค้า / ลดหนี้", en: "Sales Return" },

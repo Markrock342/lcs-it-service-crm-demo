@@ -3,7 +3,7 @@
 import type { Product, ServiceCategory } from "./types";
 import { asset } from "@/lib/asset";
 
-export const PRODUCT_PHOTO_CREDIT = "ภาพสินค้า: Unsplash (ภาพตัวอย่างประกอบ)";
+export const PRODUCT_PHOTO_CREDIT = process.env.NEXT_PUBLIC_INDUSTRY === "auto" && process.env.NEXT_PUBLIC_EDITION === "generic" ? "" : "ภาพสินค้า: Unsplash (ภาพตัวอย่างประกอบ)";
 
 const IMG = (n: string) => asset(`/img/cat/${n}.jpg`);
 

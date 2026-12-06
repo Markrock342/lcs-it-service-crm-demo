@@ -12,6 +12,7 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "./misc";
+import { tx } from "@/lib/terms";
 
 export type { ColumnDef };
 
@@ -71,7 +72,7 @@ export function DataTable<T>({
   const exportSel = () => {
     const rows = table.getCoreRowModel().rows.filter((r) => sel.has(r.id));
     const cols = table.getVisibleLeafColumns();
-    const head = cols.map((c) => (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id));
+    const head = cols.map((c) => (typeof c.columnDef.header === "string" ? tx(c.columnDef.header) : c.id));
     const body = rows.map((r) => r.getVisibleCells().map((c) => {
       const v = c.getValue();
       return v == null ? "" : typeof v === "object" ? "" : String(v);
@@ -142,11 +143,11 @@ export function DataTable<T>({
                     <th key={h.id} className={cn("whitespace-nowrap px-3 py-2 text-left text-[13px] font-semibold text-[#374151]", meta?.align === "right" && "text-right", meta?.align === "center" && "text-center", meta?.className)}>
                       {h.isPlaceholder ? null : can ? (
                         <button type="button" onClick={h.column.getToggleSortingHandler()} className={cn("inline-flex cursor-pointer items-center gap-1 hover:text-slate-800", meta?.align === "right" && "flex-row-reverse")}>
-                          {flexRender(h.column.columnDef.header, h.getContext())}
+                          {(typeof h.column.columnDef.header === "string" ? tx(h.column.columnDef.header) : flexRender(h.column.columnDef.header, h.getContext()))}
                           {dir === "asc" ? <ArrowUp className="size-3" /> : dir === "desc" ? <ArrowDown className="size-3" /> : <ArrowUpDown className="size-3 opacity-40" />}
                         </button>
                       ) : (
-                        flexRender(h.column.columnDef.header, h.getContext())
+                        (typeof h.column.columnDef.header === "string" ? tx(h.column.columnDef.header) : flexRender(h.column.columnDef.header, h.getContext()))
                       )}
                     </th>
                   );

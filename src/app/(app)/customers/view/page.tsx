@@ -20,6 +20,7 @@ import { CATEGORY, SLA } from "@/lib/constants";
 import { fmtDate, fmtDateTime, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 import { contractStatus, isOpenDeal, isOpenTicket, quoteTotals, slaState } from "@/services/domain";
 import { AUTO_PARTS } from "@/lib/brand";
+import { tx } from "@/lib/terms";
 
 export default function CustomerViewPage() {
   return (
@@ -84,7 +85,7 @@ function CustomerView() {
               {([["ดีลที่เปิด", `${deals.filter(isOpenDeal).length}`, fmtMoneyShort(deals.filter(isOpenDeal).reduce((a, d) => a + d.value, 0))], ["ยอดซื้อ (Won)", fmtMoneyShort(wonValue), ""], ["สัญญาที่ใช้งาน", `${activeK.length}`, activeK.length ? `${fmtTHB(activeK.reduce((a, k) => a + k.monthlyFee, 0))}/เดือน` : ""], [AUTO_PARTS ? "ข้อร้องเรียนเปิดอยู่" : "Ticket เปิดอยู่", `${tickets.filter(isOpenTicket).length}`, ""]] as const).filter(([k]) => !(AUTO_PARTS && k === "สัญญาที่ใช้งาน")).map(([k, v, sub]) => (
                 <div key={k} className="min-w-[120px] rounded-[4px] border border-hairline px-3 py-1.5 text-left">
                   <div className="text-[15px] font-semibold text-[#017E84]">{v}</div>
-                  <div className="text-[11.5px] text-slate-600">{k}</div>
+                  <div className="text-[11.5px] text-slate-600">{tx(k)}</div>
                   {sub && <div className="text-[10.5px] text-slate-400">{sub}</div>}
                 </div>
               ))}

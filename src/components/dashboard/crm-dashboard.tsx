@@ -70,7 +70,7 @@ export function CrmDashboard() {
       </Card>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Pipeline ตามสถานะ" description="มูลค่าดีลที่ยังเปิดอยู่ในแต่ละขั้นตอน (บาท)" action={<Link href="/deals/" className="text-xs font-medium text-blue-700 hover:underline">ดู Kanban</Link>}>
+        <ChartCard title="Pipeline ตามสถานะ" description="มูลค่าดีลที่ยังเปิดอยู่ในแต่ละขั้นตอน (บาท)" action={<Link href="/deals/" className="text-xs font-medium text-blue-700 hover:underline">{tx("ดู Kanban")}</Link>}>
           <BarChart data={pipe} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="name" {...AXIS} />
@@ -101,7 +101,7 @@ export function CrmDashboard() {
             </Bar>
           </BarChart>
         </ChartCard>
-        <ChartCard title={tx("ปริมาณ Ticket")} description={tx("จำนวน Ticket ที่เปิดใหม่และแก้ไขเสร็จ รายสัปดาห์")} action={<Link href="/tickets/" className="text-xs font-medium text-blue-700 hover:underline">ดู Helpdesk</Link>}>
+        <ChartCard title={tx("ปริมาณ Ticket")} description={tx("จำนวน Ticket ที่เปิดใหม่และแก้ไขเสร็จ รายสัปดาห์")} action={<Link href="/tickets/" className="text-xs font-medium text-blue-700 hover:underline">{tx("ดู Helpdesk")}</Link>}>
           <BarChart data={vol} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="label" {...AXIS} />

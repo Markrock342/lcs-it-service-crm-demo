@@ -23,6 +23,7 @@ import { ReasonDialog } from "@/components/erp/dialogs";
 import { docHref } from "@/services/docflow";
 import { fmt, fmtDate, fmtDateTime, fmtTHB } from "@/lib/utils";
 import { todayISO } from "@/services/domain";
+import { tx } from "@/lib/terms";
 
 export default function QuotationViewPage() {
   return (
@@ -175,7 +176,7 @@ function Inner() {
           <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-hairline bg-hairline text-sm sm:grid-cols-4" data-testid="q-profit">
             {[["ยอดขายก่อน VAT", fmtTHB(t.net)], ["ต้นทุนรวม", fmtTHB(t.cost)], ["กำไรขั้นต้น", fmtTHB(t.gp)], ["Gross Margin", `${fmt(t.marginPct, 2)}%`]].map(([k, v]) => (
               <div key={k} className="bg-white px-3 py-2">
-                <div className="text-[11.5px] text-slate-500">{k}</div>
+                <div className="text-[11.5px] text-slate-500">{k === "Gross Margin" ? tx("อัตรากำไรขั้นต้น (Gross Margin)") : k}</div>
                 <div className={`tabular-nums font-semibold ${k === "Gross Margin" && t.marginPct < data.settings.marginThresholdPct ? "text-amber-700" : "text-ink"}`}>{v}</div>
               </div>
             ))}

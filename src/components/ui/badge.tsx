@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import type { Tone } from "@/lib/constants";
+import { txNode } from "@/lib/terms";
 
 const TONES: Record<Tone, string> = {
   slate: "bg-slate-100 text-slate-700",
@@ -28,7 +29,7 @@ export function Badge({ tone = "slate", children, className, dot }: { tone?: Ton
   return (
     <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-px text-[11.5px] font-medium", TONES[tone], className)}>
       {dot && null}
-      {children}
+      {React.Children.map(children, txNode)}
     </span>
   );
 }

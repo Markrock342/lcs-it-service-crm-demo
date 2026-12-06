@@ -65,7 +65,7 @@ export default function ReportsPage() {
     for (const i of invR) { const k = i.date.slice(0, 7); const x = m.get(k) ?? { n: 0, rev: 0, cost: 0 }; x.n++; x.rev += i.subtotal; x.cost += lineCost(i); m.set(k, x); }
     rows = [...m].sort((a, b) => a[0].localeCompare(b[0])).map(([k, x]) => [k, x.n, Math.round(x.rev), Math.round(x.cost), Math.round(x.rev - x.cost), pct(x.rev - x.cost, x.rev)]);
     const rev = invR.reduce((a, i) => a + i.subtotal, 0); const cst = invR.reduce((a, i) => a + lineCost(i), 0);
-    summary = [["ยอดขาย", fmtTHB(rev)], ["กำไรขั้นต้น", fmtTHB(rev - cst)], ["Margin", `${pct(rev - cst, rev)}%`], ["ใบแจ้งหนี้", fmt(invR.length)]];
+    summary = [["ยอดขาย", fmtTHB(rev)], ["กำไรขั้นต้น", fmtTHB(rev - cst)], [tx("Margin"), `${pct(rev - cst, rev)}%`], ["ใบแจ้งหนี้", fmt(invR.length)]];
   } else if (rep === "profitCust") {
     head = ["ลูกค้า", "ใบแจ้งหนี้", "ยอดขาย", "ต้นทุน", "กำไรขั้นต้น", "Margin (%)"];
     const m = new Map<string, { n: number; rev: number; cost: number }>();
@@ -171,8 +171,8 @@ export default function ReportsPage() {
             <React.Fragment key={r.key}>
             {(i === 0 || REPORT_LIST[i - 1].group !== r.group) && <div className="px-3 pb-1 pt-2 text-[10.5px] font-semibold text-slate-500">{r.group === "ERP" ? "ERP / การเงิน" : AUTO_PARTS ? "CRM / ลูกค้า" : "CRM / บริการ"}</div>}
             <button onClick={() => setRep(r.key)} className={cn("mb-1 w-full cursor-pointer rounded-md px-3 py-2 text-left", rep === r.key ? "bg-blue-50 ring-1 ring-blue-200" : "hover:bg-slate-50")}>
-              <div className="text-sm font-medium text-slate-800">{r.title}</div>
-              <div className="text-[11px] leading-snug text-slate-500">{r.desc}</div>
+              <div className="text-sm font-medium text-slate-800">{tx(r.title)}</div>
+              <div className="text-[11px] leading-snug text-slate-500">{tx(r.desc)}</div>
             </button>
             </React.Fragment>
           ))}
@@ -215,7 +215,7 @@ export default function ReportsPage() {
                 <tr className="border-b border-slate-200 bg-slate-50/80">
                   {head.map((h, i) => (
                     <th key={h} className={cn("whitespace-nowrap px-3 py-2 text-left text-[11px] font-semibold text-slate-500", i > 0 && typeof rows[0]?.[i] === "number" && "text-right")}>
-                      {h}
+                      {tx(h)}
                     </th>
                   ))}
                 </tr>

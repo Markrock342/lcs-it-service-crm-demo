@@ -19,6 +19,16 @@ import { todayISO } from "@/services/domain";
 import { DEFAULT_DOC_TEXTS, DOC_KIND_LABEL, getDocText, type DocKind, type DocText } from "@/lib/doc-templates";
 import { Select } from "@/components/ui/select";
 import { APP_NAME } from "@/lib/brand";
+import { AUTO_PARTS } from "@/lib/brand";
+
+const MASTER_LABEL: Record<"paymentTerms" | "deliveryTerms" | "uoms" | "departments" | "categories" | "brands", string> = {
+  paymentTerms: "เงื่อนไขการชำระเงิน",
+  deliveryTerms: "เงื่อนไขการส่งของ",
+  uoms: "หน่วยนับ",
+  departments: "แผนก",
+  categories: "หมวดสินค้า",
+  brands: "ยี่ห้อ",
+};
 
 export default function SettingsPage() {
   const data = useData();
@@ -29,7 +39,7 @@ export default function SettingsPage() {
   React.useEffect(() => setS(data.settings), [data.settings]);
   const save = (patch?: Partial<ERPSettings>) => exec((d, c) => updateSettings(d, patch ?? s, c));
   const list = (k: "paymentTerms" | "deliveryTerms" | "uoms" | "departments" | "categories" | "brands") => (
-    <Field label={k}>
+    <Field label={MASTER_LABEL[k]}>
       <Textarea rows={4} value={s[k].join("\n")} onChange={(e) => setS({ ...s, [k]: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} disabled={!canEdit} />
     </Field>
   );
@@ -153,7 +163,7 @@ export default function SettingsPage() {
         </TabsContent>
       </Tabs>
       <div className="mt-6 border-t border-hairline pt-3 text-[11.5px] text-slate-500">
-        เกี่ยวกับระบบ: {APP_NAME} (Demo) · พัฒนาโดย Limit Code Studio · {PRODUCT_PHOTO_CREDIT} — ภาพแสดงหมวดสินค้าเท่านั้น ไม่ใช่ภาพสินค้ารุ่นจริง · ภาพหน้าเข้าสู่ระบบ: Unsplash
+        เกี่ยวกับระบบ: {APP_NAME} (Demo) · พัฒนาโดย Limit Code Studio{!AUTO_PARTS && <> · {PRODUCT_PHOTO_CREDIT} — ภาพแสดงหมวดสินค้าเท่านั้น ไม่ใช่ภาพสินค้ารุ่นจริง · ภาพหน้าเข้าสู่ระบบ: Unsplash</>}
       </div>
     </div>
   );
@@ -181,8 +191,12 @@ function DocTextsEditor({ s, setS, canEdit, onSave }: { s: ERPSettings; setS: Re
     setS((x) => ({ ...x, template: { ...x.template, docs: { ...(x.template.docs ?? {}), [kind]: { ...(x.template.docs?.[kind] ?? {}), [k]: v } } } }));
   const reset = () => setS((x) => { const docs = { ...(x.template.docs ?? {}) }; delete docs[kind]; return { ...x, template: { ...x.template, docs } }; });
   const sampleLines = [
-    { no: 1, code: "SKU002324", description: "Firewall Fortigate-60F Renew Coterm", sub: "S/N FGT60F0000000001", qty: 1, unit: "ชิ้น", unitPrice: 18600, amount: 18600 },
-    { no: 2, code: "SKU002235", description: "Endpoint Security 1 Year", qty: 11, unit: "ชุด", unitPrice: 716, amount: 7876 },
+    AUTO_PARTS
+      ? { no: 1, code: "EB-210", description: "ขายึดแท่นเครื่อง (Engine Mount Bracket) EB-210", sub: "ล็อต 2612-01", qty: 400, unit: "ชิ้น", unitPrice: 46.5, amount: 18600 }
+      : { no: 1, code: "SKU002324", description: "Firewall Fortigate-60F Renew Coterm", sub: "S/N FGT60F0000000001", qty: 1, unit: "ชิ้น", unitPrice: 18600, amount: 18600 },
+    AUTO_PARTS
+      ? { no: 2, code: "SP-205", description: "แผ่นกันความร้อน (Heat Shield) SP-205", qty: 196, unit: "ชิ้น", unitPrice: 40.18, amount: 7876 }
+      : { no: 2, code: "SKU002235", description: "Endpoint Security 1 Year", qty: 11, unit: "ชุด", unitPrice: 716, amount: 7876 },
   ];
   const sub = 26476;
   return (
