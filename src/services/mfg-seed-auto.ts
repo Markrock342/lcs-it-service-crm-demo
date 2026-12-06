@@ -1,85 +1,33 @@
 // Factory sample data for NEXT_PUBLIC_INDUSTRY=auto: a fictional Tier-2 auto-parts plant
 // (metal stamping, robot welding, ED painting, plastic injection). Every name and figure is invented.
-import type { CRMData, Product, Supplier } from "@/lib/types";
+import type { CRMData } from "@/lib/types";
+import { AUTO_SCENARIO } from "./auto-seed-data";
 import type { Bom, Machine, MfgData, QCRecord, WorkOrder } from "@/lib/mfg-types";
 
 type H = { day: (off: number) => string; at: (off: number, h?: number) => string; no: (type: string, iso: string) => string };
 
 export function seedAutoFactory(out: CRMData, h: H) {
-  // Material suppliers of an auto-parts plant (fictional); lead times drive the Decision Room.
-  const SUP: [string, string, number, number][] = [
-    ["SA01", "บริษัท ตัวอย่าง สตีลเซอร์วิสเซ็นเตอร์ จำกัด", 30, 5],
-    ["SA02", "บริษัท ตัวอย่าง โพลิเมอร์ จำกัด", 30, 4],
-    ["SA03", "บริษัท ตัวอย่าง เคมีภัณฑ์อุตสาหกรรม จำกัด", 45, 3],
-    ["SA04", "บริษัท ตัวอย่าง ฟาสเทนเนอร์ จำกัด", 30, 2],
-    ["SA05", "บริษัท ตัวอย่าง แพ็กเกจจิ้ง จำกัด", 30, 2],
-  ];
-  const suppliers: Supplier[] = SUP.map(([id, name, term, lead], i) => ({
-    id,
-    code: `SUP-A${String(i + 1).padStart(2, "0")}`,
-    name,
-    taxId: "0000000000000",
-    contactName: ["คุณวิชัย", "คุณนภา", "คุณสมพร", "คุณกิตติ", "คุณอรวรรณ"][i],
-    phone: `02-000-${1000 + i}`,
-    email: `sales.a${i + 1}@supplier-demo.example`,
-    termDays: term,
-    leadTimeDays: lead,
-    brands: [],
-  }));
-  out.suppliers.push(...suppliers);
-
-  const P = (sku: string, name: string, unit: string, cost: number, price: number, reorderPoint: number, category: string, supplierId?: string): Product => ({
-    id: `MP-${sku}`,
-    sku,
-    name,
-    brand: "In-house",
-    model: sku,
-    category,
-    type: "HARDWARE",
-    supplierId,
-    cost,
-    price,
-    minPrice: price * 0.9,
-    vat: true,
-    warrantyMonths: 0,
-    reorderPoint,
-    serialTracked: false,
-    licenseTracked: false,
-    unit,
-    active: true,
-  });
-  const RM = "วัตถุดิบ";
-  const FG = "สินค้าสำเร็จรูป";
-  const products: Product[] = [
-    P("RM-SPHC-32", "เหล็กม้วน SPHC หนา 3.2 มม.", "กก.", 28, 0, 3000, RM, "SA01"),
-    P("RM-SPCC-16", "เหล็กแผ่น SPCC หนา 1.6 มม.", "กก.", 32, 0, 2000, RM, "SA01"),
-    P("RM-PP-T20", "เม็ดพลาสติก PP ผสม Talc 20%", "กก.", 62, 0, 500, RM, "SA02"),
-    P("RM-ED-PNT", "สี ED (Electro-deposition) สีดำ", "ลิตร", 210, 0, 200, RM, "SA03"),
-    P("RM-NUT-M8", "Weld Nut M8", "ตัว", 1.2, 0, 10000, RM, "SA04"),
-    P("RM-CLP-01", "คลิปล็อกพลาสติก", "ตัว", 0.8, 0, 5000, RM, "SA04"),
-    P("RM-BOX-A", "กล่องลูกฟูกบรรจุชิ้นส่วน", "ใบ", 9, 0, 600, RM, "SA05"),
-    P("FG-BRK-ENG", "ขายึดแท่นเครื่อง (Engine Mount Bracket) EB-210", "ชิ้น", 48, 85, 3000, FG),
-    P("FG-RNF-BPL", "แผ่นเสริมเสาประตู (B-Pillar Reinforcement) BP-420", "ชิ้น", 62, 105, 1500, FG),
-    P("FG-CVR-BAT", "ฝาครอบแบตเตอรี่ PP (Battery Cover) BC-115", "ชิ้น", 35, 62, 800, FG),
-  ];
-  const id = (sku: string) => `MP-${sku}`;
-  const opening: [string, number][] = [
-    ["RM-SPHC-32", 6200],
-    ["RM-SPCC-16", 2600],
-    ["RM-PP-T20", 380],
-    ["RM-ED-PNT", 260],
-    ["RM-NUT-M8", 14500],
-    ["RM-CLP-01", 9000],
-    ["RM-BOX-A", 1500],
-    ["FG-BRK-ENG", 4200],
-    ["FG-RNF-BPL", 1800],
-    ["FG-CVR-BAT", 900],
-  ];
-  out.products.push(...products);
-  opening.forEach(([sku, qty], i) => {
-    out.stock.push({ productId: id(sku), warehouseId: "WH1", onHand: qty });
-    out.moves.push({ id: `MVF${String(i + 1).padStart(4, "0")}`, at: h.at(-40, 8), type: "OPENING", productId: id(sku), warehouseId: "WH1", qty, balanceAfter: qty, by: "E10", note: "ยอดยกมา (โรงงาน)", unitCost: products.find((p) => p.sku === sku)!.cost });
-  });
+  // Materials and finished goods are the ERP catalog's own products (src/services/auto-seed-data.ts),
+  // so stock, purchasing and sales all point at the same items. Stock balances are set by the ERP seed.
+  const bySku = (sku: string) => {
+    const p = out.products.find((x) => x.sku === sku);
+    if (!p) throw new Error(`auto factory seed: product ${sku} missing from the catalog`);
+    return p.id;
+  };
+  const S = AUTO_SCENARIO.bomSku;
+  const map: Record<string, string> = {
+    "RM-SPHC-32": bySku(S.SPHC),
+    "RM-SPCC-16": bySku(S.SPCC),
+    "RM-PP-T20": bySku(S.PP),
+    "RM-ED-PNT": bySku(S.ED),
+    "RM-NUT-M8": bySku(S.NUT),
+    "RM-CLP-01": bySku(S.CLIP),
+    "RM-BOX-A": bySku(S.BOX),
+    "FG-BRK-ENG": bySku(S.BRK),
+    "FG-RNF-BPL": bySku(S.RNF),
+    "FG-CVR-BAT": bySku(S.CVR),
+  };
+  const id = (sku: string) => map[sku];
 
   const machines: Machine[] = [
     { id: "MC01", code: "PRS-300", name: "เครื่องปั๊ม 300 ตัน (ตัดแผ่น)", process: "ปั๊มตัดแผ่น", status: "RUNNING", oee: 76, nextPM: h.day(9) },

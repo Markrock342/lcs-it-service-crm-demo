@@ -15,7 +15,17 @@ export const STAGE: Record<DealStage, { label: string; short: string; tone: Tone
   LOST: { label: "Lost", short: "Lost", tone: "red", probability: 0 },
 };
 
-export const CATEGORY: Record<ServiceCategory, { label: string; short: string }> = {
+const AUTO_BUILD = process.env.NEXT_PUBLIC_EDITION === "generic" && process.env.NEXT_PUBLIC_INDUSTRY === "auto";
+const CATEGORY_AUTO: Record<ServiceCategory, { label: string; short: string }> = {
+  WEB: { label: "ชิ้นส่วนงานปั๊มโลหะ", short: "งานปั๊ม" },
+  MOBILE: { label: "ชิ้นส่วนพลาสติกฉีด", short: "พลาสติก" },
+  ERP: { label: "ชุดเชื่อมประกอบ", short: "งานเชื่อม" },
+  CLOUD: { label: "งานกลึงและชิ้นส่วนยาง", short: "กลึง/ยาง" },
+  MA: { label: "อะไหล่ทดแทน (Aftermarket)", short: "Aftermarket" },
+  SECURITY: { label: "ชิ้นส่วนรถไฟฟ้า (EV)", short: "EV" },
+  NETWORK: { label: "เครื่องจักรกลและรถบรรทุก", short: "เครื่องจักรกล" },
+};
+const CATEGORY_IT: Record<ServiceCategory, { label: string; short: string }> = {
   WEB: { label: "Computer & Notebook", short: "PC/NB" },
   MOBILE: { label: "Software & License", short: "Software" },
   ERP: { label: "Server & Storage", short: "Server" },
@@ -24,6 +34,7 @@ export const CATEGORY: Record<ServiceCategory, { label: string; short: string }>
   SECURITY: { label: "Network Security", short: "Security" },
   NETWORK: { label: "Network & CCTV", short: "Network/CCTV" },
 };
+export const CATEGORY = AUTO_BUILD ? CATEGORY_AUTO : CATEGORY_IT;
 export const CATEGORY_KEYS = Object.keys(CATEGORY) as ServiceCategory[];
 
 export const QUOTE_STATUS: Record<QuotationStatus, { label: string; tone: Tone }> = {
@@ -96,9 +107,9 @@ export const ROLE_LABEL: Record<RoleKey, string> = {
   PURCHASING: "Purchasing Officer",
   WAREHOUSE: process.env.NEXT_PUBLIC_EDITION === "generic" ? "Warehouse & QC Officer" : "Warehouse Officer",
   PM: process.env.NEXT_PUBLIC_EDITION === "generic" ? "Production Manager" : "Project Manager",
-  TECHNICIAN: "IT Technician",
+  TECHNICIAN: AUTO_BUILD ? "Maintenance Technician" : "IT Technician",
   ACCOUNTING: "Accounting Officer",
-  SERVICE: "Service Officer",
+  SERVICE: AUTO_BUILD ? "Customer Quality Officer" : "Service Officer",
   ADMIN: "System Administrator",
 };
 
@@ -109,9 +120,9 @@ export const ROLE_DESC: Record<RoleKey, string> = {
   PURCHASING: "ใบขอซื้อ ใบสั่งซื้อถึงผู้ขาย และติดตามการส่งของ",
   WAREHOUSE: process.env.NEXT_PUBLIC_EDITION === "generic" ? "รับวัตถุดิบ เบิกจ่าย ตรวจคุณภาพ QC และส่งของ" : "รับสินค้า ตัดจ่าย โอนย้าย Serial Number และส่งของ",
   PM: process.env.NEXT_PUBLIC_EDITION === "generic" ? "วางแผนการผลิต ปล่อยใบสั่งผลิต ติดตามงานผลิตและเครื่องจักร" : "บริหารโครงการติดตั้ง มอบหมายช่าง และส่งมอบงาน",
-  TECHNICIAN: "งานติดตั้งและงานบริการที่ได้รับมอบหมาย",
+  TECHNICIAN: AUTO_BUILD ? "ซ่อมบำรุงเครื่องจักรและงานที่ได้รับมอบหมาย" : "งานติดตั้งและงานบริการที่ได้รับมอบหมาย",
   ACCOUNTING: "ใบแจ้งหนี้ รับชำระ เจ้าหนี้ ลูกหนี้ และรายงานการเงิน",
-  SERVICE: "รับเรื่องบริการ ประกัน RMA และสัญญา MA",
+  SERVICE: AUTO_BUILD ? "รับข้อร้องเรียนคุณภาพจากลูกค้าและติดตามการแก้ไข" : "รับเรื่องบริการ ประกัน RMA และสัญญา MA",
   ADMIN: "ผู้ดูแลระบบ เข้าถึงทุกโมดูลและตั้งค่าข้อมูลหลัก",
 };
 
@@ -120,13 +131,13 @@ export const DEAL_SOURCES = ["เว็บไซต์", "ลูกค้าแ�
 
 // ===================== ERP =====================
 export const ITEM_TYPE: Record<ItemType, { label: string; stock: boolean }> = {
-  HARDWARE: { label: "Hardware", stock: true },
+  HARDWARE: { label: AUTO_BUILD ? "สินค้า (นับสต๊อก)" : "Hardware", stock: true },
   SERIAL_HW: { label: "Hardware (Serial)", stock: true },
   LICENSE: { label: "Software License", stock: false },
   SUBSCRIPTION: { label: "Subscription", stock: false },
-  INSTALL: { label: "Installation Service", stock: false },
+  INSTALL: { label: AUTO_BUILD ? "บริการวิศวกรรม" : "Installation Service", stock: false },
   MAINT: { label: "Maintenance Service", stock: false },
-  PROJECT: { label: "IT Project", stock: false },
+  PROJECT: { label: AUTO_BUILD ? "แม่พิมพ์ / งานโครงการ" : "IT Project", stock: false },
   BUNDLE: { label: "Bundle", stock: false },
 };
 export const isStockType = (t: ItemType) => ITEM_TYPE[t].stock;

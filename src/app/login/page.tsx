@@ -4,12 +4,12 @@ import { useCRM, useSession } from "@/store/crm-store";
 import { HOME_BY_ROLE } from "@/lib/permissions";
 import { ROLE_DESC, ROLE_LABEL } from "@/lib/constants";
 import type { RoleKey } from "@/lib/types";
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME, AUTO_PARTS } from "@/lib/brand";
 import { asset } from "@/lib/asset";
 
 const DEPT: { title: string; roles: RoleKey[] }[] = [
   { title: "ผู้บริหารและงานขาย", roles: ["CEO", "SALES_MANAGER", "SALES"] },
-  { title: "จัดซื้อ คลัง และโครงการ", roles: ["PURCHASING", "WAREHOUSE", "PM", "TECHNICIAN"] },
+  { title: AUTO_PARTS ? "จัดซื้อ คลัง และการผลิต" : "จัดซื้อ คลัง และโครงการ", roles: ["PURCHASING", "WAREHOUSE", "PM", "TECHNICIAN"] },
   { title: "บัญชี บริการ และระบบ", roles: ["ACCOUNTING", "SERVICE", "ADMIN"] },
 ];
 
@@ -28,15 +28,15 @@ export default function LoginPage() {
       {/* Brand panel — real photo (Unsplash) */}
       <div className="relative flex min-h-[240px] flex-col justify-end overflow-hidden bg-navy-900 px-6 py-8 text-white sm:px-10 lg:px-12 lg:py-12">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={asset("/img/login-network.jpg")} alt="ตู้สายสัญญาณเครือข่าย (Network patch panel)" className="absolute inset-0 size-full object-cover" />
+        {!AUTO_PARTS && <img src={asset("/img/login-network.jpg")} alt="ตู้สายสัญญาณเครือข่าย (Network patch panel)" className="absolute inset-0 size-full object-cover" />}
         <div className="absolute inset-0 bg-navy-950/70" />
         <div className="relative mt-auto max-w-md">
           <h1 className="text-[28px] font-semibold leading-snug">{APP_NAME}</h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-slate-200">ระบบบริหารงานขาย จัดซื้อ คลังสินค้า โครงการ และบริการหลังการขาย สำหรับธุรกิจ IT</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-slate-200">{AUTO_PARTS ? "ระบบบริหารโรงงานผลิตชิ้นส่วนยานยนต์ ตั้งแต่รับคำสั่งซื้อ วางแผนผลิต วัตถุดิบ คุณภาพ จนถึงส่งมอบและวางบิล พร้อมผู้ช่วย AI ช่วยตัดสินใจ" : <>ระบบบริหารงานขาย จัดซื้อ คลังสินค้า โครงการ และบริการหลังการขาย สำหรับธุรกิจ IT</>}</p>
         </div>
         <div className="relative mt-8 flex flex-wrap items-end justify-between gap-2 text-[11.5px] text-slate-300">
           <span>Demo · Powered by Limit Code Studio</span>
-          <span className="text-[10.5px] text-slate-400">ภาพ: Unsplash</span>
+          {!AUTO_PARTS && <span className="text-[10.5px] text-slate-400">ภาพ: Unsplash</span>}
         </div>
       </div>
 

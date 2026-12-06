@@ -6,9 +6,10 @@ import { CATEGORY_KEYS, DEAL_SOURCES, LOST_REASONS, PRIORITY, SLA, STAGE } from 
 import type { ERPKeys } from "./erp-seed";
 import type { Activity, ActivityKind, CatalogItem, Company, Contact, Contract, CRMData, Deal, DealStage, Employee, Quotation, ServiceCategory, SlaLevel, Task, TaskType, Ticket, TicketPriority, TicketStatus } from "@/lib/types";
 import { quoteTotals } from "./domain";
+import { AUTO_ACT_TEXT, AUTO_COMPANIES, AUTO_DEAL_DESC, AUTO_DEAL_TITLES, AUTO_DESCRIPTION, AUTO_INDUSTRY, AUTO_SERVICE_CATALOG, AUTO_TASKS, AUTO_TICKET_SUBJECTS, AUTO_TITLES, AUTO_TITLES_MAIN, IS_AUTO } from "./auto-seed-data";
 const MAIL_DOMAIN = process.env.NEXT_PUBLIC_EDITION === "generic" ? "sample-demo.example" : "amporn-demo.example";
 
-export const DATA_VERSION = 16;
+export const DATA_VERSION = 17;
 
 function rng(seed: number) {
   let a = seed;
@@ -38,7 +39,7 @@ export const EMPLOYEES: Employee[] = [
   { id: "E13", name: "วีรยุทธ แก้วมณี", nickname: "ยุทธ", role: "TECHNICIAN", position: "CCTV & Security Technician", email: `weerayut@${MAIL_DOMAIN}`, department: "ฝ่ายโครงการ" },
 ];
 
-const INDUSTRY: Record<string, string> = {
+const INDUSTRY_IT: Record<string, string> = {
   food: "อาหารและเครื่องดื่ม",
   logistics: "โลจิสติกส์",
   healthcare: "โรงพยาบาล / สุขภาพ",
@@ -53,7 +54,7 @@ const INDUSTRY: Record<string, string> = {
   government: "หน่วยงานรัฐ",
 };
 
-const DESCRIPTION: Record<string, string> = {
+const DESCRIPTION_IT: Record<string, string> = {
   food: "ผู้ผลิตและจัดจำหน่ายสินค้าอาหาร กำลังขยายช่องทางขายออนไลน์",
   logistics: "ผู้ให้บริการขนส่งและคลังสินค้า สนใจระบบติดตามพัสดุและแอปสำหรับคนขับ",
   healthcare: "สถานพยาบาลที่ให้ความสำคัญกับความปลอดภัยของข้อมูลผู้ป่วยตาม PDPA",
@@ -69,7 +70,10 @@ const DESCRIPTION: Record<string, string> = {
 };
 
 // [name, code, industry, employees, province, domain]
-const COMPANIES: [string, string, string, number, string, string][] = [
+const INDUSTRY = IS_AUTO ? AUTO_INDUSTRY : INDUSTRY_IT;
+const DESCRIPTION = IS_AUTO ? AUTO_DESCRIPTION : DESCRIPTION_IT;
+
+const COMPANIES_IT: [string, string, string, number, string, string][] = [
   ["บริษัท ชลธารา ฟู้ดส์ จำกัด", "CF", "food", 250, "ชลบุรี", "chonthara-foods"],
   ["บริษัท ไพศาลโลจิสติกส์ จำกัด", "PL", "logistics", 250, "สมุทรปราการ", "paisal-logistics"],
   ["โรงพยาบาลเวชรักษ์การุณย์", "VK", "healthcare", 500, "กรุงเทพมหานคร", "vejrak-hospital"],
@@ -112,15 +116,19 @@ const COMPANIES: [string, string, string, number, string, string][] = [
   ["บริษัท กรีนเอนเนอร์จี โซลูชั่น จำกัด", "GE", "energy", 75, "ชลบุรี", "greenenergy-solution"],
 ];
 
+const COMPANIES = IS_AUTO ? AUTO_COMPANIES : COMPANIES_IT;
+
 const MALE = ["สมชาย", "ประเสริฐ", "วีระพงษ์", "อนุชา", "ชัยวัฒน์", "ธีรศักดิ์", "ณัฐพล", "สุรเชษฐ์", "พงศกร", "อภิสิทธิ์", "กฤษดา", "วิทยา", "ภาณุวัฒน์", "ศักดิ์ชัย", "เอกชัย"];
 const FEMALE = ["สุภาพร", "กมลวรรณ", "ศิริพร", "นภัสสร", "อรอุมา", "พิมพ์ชนก", "จันทร์จิรา", "ธนพร", "รัชนี", "วิไลวรรณ", "ปวีณา", "ชุติมา", "อัญชลี", "เบญจมาศ", "ณิชาภา"];
 const ROMAN = ["somchai", "prasert", "weerapong", "anucha", "chaiwat", "teerasak", "nattapon", "surachet", "pongsakorn", "apisit", "kritsada", "wittaya", "panuwat", "sakchai", "ekachai", "supaporn", "kamonwan", "siriporn", "napassorn", "onuma", "pimchanok", "janjira", "thanaporn", "ratchanee", "wilaiwan", "paweena", "chutima", "anchalee", "benjamas", "nichapa"];
 const LAST = ["ศรีสวัสดิ์", "รุ่งเรืองกิจ", "ทองคำ", "สุขประเสริฐ", "แก้วมณี", "ชัยมงคล", "พูลสวัสดิ์", "เจริญผล", "บุญเรือง", "วัฒนากุล", "อินทร์แก้ว", "มีสุข", "ธนวัฒน์", "ปัญญาดี", "สมบูรณ์ชัย", "เกียรติไพบูลย์", "ศรีวงศ์", "ใจงาม", "พรหมมา", "จิตรภักดี"];
-const TITLES_MAIN = ["IT Manager", "ผู้จัดการฝ่ายไอที", "กรรมการผู้จัดการ", "CFO"];
-const TITLES = ["ผู้จัดการฝ่ายจัดซื้อ", "Operations Manager", "Marketing Manager", "เจ้าของกิจการ", "ผู้อำนวยการฝ่ายบริหาร", "System Administrator", "HR Manager", "Digital Transformation Lead"];
+const TITLES_MAIN_IT = ["IT Manager", "ผู้จัดการฝ่ายไอที", "กรรมการผู้จัดการ", "CFO"];
+const TITLES_IT = ["ผู้จัดการฝ่ายจัดซื้อ", "Operations Manager", "Marketing Manager", "เจ้าของกิจการ", "ผู้อำนวยการฝ่ายบริหาร", "System Administrator", "HR Manager", "Digital Transformation Lead"];
+const TITLES_MAIN = IS_AUTO ? AUTO_TITLES_MAIN : TITLES_MAIN_IT;
+const TITLES = IS_AUTO ? AUTO_TITLES : TITLES_IT;
 const TAGS = ["Decision Maker", "Technical", "VIP", "ผู้อนุมัติงบ", "ผู้ใช้งานหลัก"];
 
-export const CATALOG: CatalogItem[] = [
+const CATALOG_IT: CatalogItem[] = [
   { id: "SV-WEB-01", category: "WEB", name: "พัฒนาเว็บไซต์องค์กร (Corporate Website)", unit: "โปรเจกต์", price: 120000 },
   { id: "SV-WEB-02", category: "WEB", name: "ระบบ E-commerce พร้อม Payment Gateway", unit: "โปรเจกต์", price: 280000 },
   { id: "SV-WEB-03", category: "WEB", name: "Web Application Module", unit: "โมดูล", price: 85000 },
@@ -139,7 +147,9 @@ export const CATALOG: CatalogItem[] = [
   { id: "SV-NET-02", category: "NETWORK", name: "Access Point พร้อมติดตั้ง", unit: "จุด", price: 9800 },
 ];
 
-const DEAL_TITLES: Record<ServiceCategory, string[]> = {
+export const CATALOG: CatalogItem[] = IS_AUTO ? (AUTO_SERVICE_CATALOG as unknown as CatalogItem[]) : CATALOG_IT;
+
+const DEAL_TITLES_IT: Record<ServiceCategory, string[]> = {
   WEB: ["จัดซื้อคอมพิวเตอร์สำนักงานทดแทนเครื่องเก่า", "Notebook สำหรับทีมขายภาคสนาม", "ชุด PC ห้องเรียนคอมพิวเตอร์", "เครื่องพิมพ์และอุปกรณ์ต่อพ่วงทั้งองค์กร"],
   MOBILE: ["ต่ออายุ Microsoft 365 ทั้งองค์กร", "License Windows Server + CAL", "Antivirus / Endpoint Protection รายปี", "Adobe Creative Cloud สำหรับทีมกราฟิก"],
   ERP: ["Server + Storage สำหรับระบบบัญชี", "ระบบ Backup NAS และ Disaster Recovery", "Virtualization Server ทดแทนเครื่องเดิม", "อัปเกรด Storage ห้อง Data Center"],
@@ -148,7 +158,7 @@ const DEAL_TITLES: Record<ServiceCategory, string[]> = {
   SECURITY: ["ติดตั้ง Firewall Fortinet สำนักงานใหญ่", "ระบบ Network Security สาขา", "อัปเกรด Firewall + SD-WAN", "Penetration Test ประจำปี"],
   NETWORK: ["ติดตั้ง Network & Wi-Fi สำนักงานใหม่", "ระบบ CCTV โรงงานพร้อม NVR", "เดินสาย LAN + Fiber อาคารใหม่", "ระบบกล้อง CCTV และ Network สาขา"],
 };
-const DEAL_DESC: Record<ServiceCategory, string> = {
+const DEAL_DESC_IT: Record<ServiceCategory, string> = {
   WEB: "จัดหาเครื่องคอมพิวเตอร์พร้อมติดตั้งระบบปฏิบัติการ ลงโปรแกรมมาตรฐาน และย้ายข้อมูลผู้ใช้ รับประกันอุปกรณ์ 3 ปี Onsite",
   MOBILE: "จัดหา License ถูกลิขสิทธิ์ พร้อมติดตั้ง ตั้งค่า และแจ้งเตือนวันต่ออายุล่วงหน้า",
   ERP: "ออกแบบ Server และ Storage ตามปริมาณข้อมูล ติดตั้ง Virtualization และระบบสำรองข้อมูล",
@@ -157,6 +167,9 @@ const DEAL_DESC: Record<ServiceCategory, string> = {
   SECURITY: "สำรวจระบบเดิม ออกแบบนโยบายความปลอดภัย ติดตั้ง Firewall และตั้งค่า VPN",
   NETWORK: "สำรวจหน้างาน ออกแบบ Network/CCTV จัดหาอุปกรณ์ ติดตั้ง และทดสอบระบบ",
 };
+const DEAL_TITLES = IS_AUTO ? (AUTO_DEAL_TITLES as Record<ServiceCategory, string[]>) : DEAL_TITLES_IT;
+const DEAL_DESC = IS_AUTO ? (AUTO_DEAL_DESC as Record<ServiceCategory, string>) : DEAL_DESC_IT;
+
 const VALUE_RANGE: Record<ServiceCategory, [number, number]> = {
   WEB: [150000, 950000],
   MOBILE: [450000, 2200000],
@@ -186,7 +199,7 @@ const NOTES: Record<DealStage, string[]> = {
   LOST: ["ลูกค้าเลือกผู้ให้บริการรายอื่นเนื่องจากราคาต่ำกว่า", "โครงการเลื่อนออกไปเพราะงบประมาณถูกปรับลด"],
 };
 
-const TICKET_SUBJECTS: [string, string, TicketPriority][] = [
+const TICKET_SUBJECTS_IT: [string, string, TicketPriority][] = [
   ["เว็บไซต์เข้าไม่ได้ (Error 502)", "Server / Cloud", "P1"],
   ["ระบบ ERP ออกรายงานยอดขายไม่ได้", "ERP / CRM", "P2"],
   ["Wi-Fi ชั้น 3 หลุดบ่อยช่วงบ่าย", "Network / Wi-Fi", "P2"],
@@ -207,7 +220,9 @@ const TICKET_SUBJECTS: [string, string, TicketPriority][] = [
   ["ข้อมูลลูกค้าซ้ำในระบบ CRM", "ERP / CRM", "P3"],
 ];
 
-const TASKS: [TaskType, string][] = [
+const TICKET_SUBJECTS = IS_AUTO ? (AUTO_TICKET_SUBJECTS as [string, string, TicketPriority][]) : TICKET_SUBJECTS_IT;
+
+const TASKS_IT: [TaskType, string][] = [
   ["CALL", "โทรติดตามผลใบเสนอราคา"],
   ["EMAIL", "ส่ง Company Profile และตัวอย่างผลงาน"],
   ["MEETING", "ประชุมเก็บ Requirement กับทีม IT ลูกค้า"],
@@ -220,7 +235,9 @@ const TASKS: [TaskType, string][] = [
   ["FOLLOW_UP", "ติดตามการต่ออายุสัญญา MA"],
 ];
 
-const ACT_TEXT: [ActivityKind, string][] = [
+const TASKS = IS_AUTO ? (AUTO_TASKS as [TaskType, string][]) : TASKS_IT;
+
+const ACT_TEXT_IT: [ActivityKind, string][] = [
   ["CALL", "โทรคุยเบื้องต้น ลูกค้าสนใจบริการและขอให้ส่ง Company Profile"],
   ["MEETING", "ประชุมที่สำนักงานลูกค้า นำเสนอผลงานที่ผ่านมา"],
   ["EMAIL", "ส่งอีเมลสรุปการประชุมและขั้นตอนถัดไปให้ลูกค้า"],
@@ -230,6 +247,8 @@ const ACT_TEXT: [ActivityKind, string][] = [
   ["EMAIL", "ลูกค้าสอบถามเรื่อง PDPA และการเก็บข้อมูลบน Cloud ในประเทศไทย"],
   ["NOTE", "ผู้ติดต่อหลักเป็นผู้ตัดสินใจด้านงบประมาณ IT"],
 ];
+
+const ACT_TEXT = IS_AUTO ? (AUTO_ACT_TEXT as [ActivityKind, string][]) : ACT_TEXT_IT;
 
 export function createCrmBase(base = new Date()): Omit<CRMData, ERPKeys> {
   const r = rng(20261128);

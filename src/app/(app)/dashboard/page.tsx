@@ -19,6 +19,11 @@ import { daysBetween, todayISO } from "@/services/domain";
 import { docHref } from "@/services/docflow";
 import { fmt, fmtDate, fmtMoneyShort, fmtTHB } from "@/lib/utils";
 import { AXIS, GRID, SERIES, TOOLTIP_STYLE } from "@/components/charts/theme";
+import { AUTO_PARTS } from "@/lib/brand";
+import { lowMaterials } from "@/services/mfg-selectors";
+
+/** KPI and chart keys that belong to an IT reseller and are hidden in the auto-parts factory build */
+const IT_ONLY_KEYS = ["projects", "lic", "tickets", "proj"];
 
 const short = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)}K` : String(v));
 
@@ -131,8 +136,8 @@ function ErpDashboard() {
   const setP = (v: string) => { setPreset(v); if (v !== "custom") setRange({ from: v === "ytd" ? `${todayISO().slice(0, 4)}-01-01` : addDays(todayISO(), -Number(v)), to: todayISO() }); };
   // date-range filtered view of revenue documents (KPIs like today/month/year keep their own definitions)
   const data = React.useMemo(() => ({ ...data0, invoices: data0.invoices.filter((i) => i.date >= range.from && i.date <= range.to) }), [data0, range]);
-  const showK = (k: string) => VIEW_KPI[view] === "all" || (VIEW_KPI[view] as string[]).includes(k);
-  const showS = (k: string) => VIEW_SECTIONS[view] === "all" || (VIEW_SECTIONS[view] as string[]).includes(k);
+  const showK = (k: string) => !(AUTO_PARTS && IT_ONLY_KEYS.includes(k)) && (VIEW_KPI[view] === "all" || (VIEW_KPI[view] as string[]).includes(k));
+  const showS = (k: string) => !(AUTO_PARTS && IT_ONLY_KEYS.includes(k)) && (VIEW_SECTIONS[view] === "all" || (VIEW_SECTIONS[view] as string[]).includes(k));
   const router = useRouter();
   const L = useLookup();
   const { cap } = useAuth();
@@ -145,7 +150,12 @@ function ErpDashboard() {
   const cat = React.useMemo(() => salesByCategory(data).slice(0, 8), [data]);
   const projRows = React.useMemo(() => data0.projects.map((p) => ({ id: p.id, name: p.no, ...projectFinancials(data0, p) })).filter((p) => p.revenue > 0).sort((a, b) => b.revenue - a.revenue).slice(0, 8), [data0]);
   const rvc = React.useMemo(() => revenueVsCost(data, Number(months)), [data, months]);
-  const grp = React.useMemo(() => salesByGroup(data), [data]);
+  const grp = React.useMemo(() => {
+    const g = salesByGroup(data);
+    if (!AUTO_PARTS) return g;
+    const NAME: Record<string, string> = { Hardware: "ชิ้นส่วนและวัตถุดิบ", Services: "แม่พิมพ์และบริการวิศวกรรม" };
+    return g.filter((x) => x.name !== "Software").map((x) => ({ ...x, name: NAME[x.name] ?? x.name }));
+  }, [data]);
   const tc = React.useMemo(() => topCustomers(data), [data]);
   const tp = React.useMemo(() => topProducts(data, 6), [data]);
   const aging = React.useMemo(() => arAging(data), [data]);
@@ -195,7 +205,11 @@ function ErpDashboard() {
           <AC title="ลูกหนี้เกิน 30 วัน" items={overdue.map((i) => ({ href: docHref.INV(i.id), t: i.no, s: L.coName(i.customerId), r: fin ? fmtMoneyShort(i.total - i.paid) : "" }))} />
           <AC title="ใบสั่งขายที่สินค้าขาด" items={shortSO.map((s) => ({ href: docHref.SO(s.id), t: s.no, s: L.coName(s.customerId), r: `${soLineShortage(data, s).length} รายการ` }))} />
           <AC title="Supplier PO รอรับของ" items={openPO.map((p) => ({ href: docHref.PO(p.id), t: p.no, s: L.supName(p.supplierId), r: fmtDate(p.expectedDate) }))} />
-          <AC title="License หมดใน 30 วัน" items={lateLic.map((l) => ({ href: `/licenses/?q=${l.no}`, t: l.no, s: L.coName(l.customerId), r: `${daysBetween(today, l.expiryDate!)} วัน` }))} />
+          {AUTO_PARTS ? (
+            <AC title="วัตถุดิบใกล้หมด" items={lowMaterials(data).slice(0, 5).map((m) => ({ href: "/factory/materials/", t: m.p.sku, s: m.p.name, r: `${Math.round(m.onHand).toLocaleString()} ${m.p.unit}` }))} />
+          ) : (
+  <AC title="License หมดใน 30 วัน" items={lateLic.map((l) => ({ href: `/licenses/?q=${l.no}`, t: l.no, s: L.coName(l.customerId), r: `${daysBetween(today, l.expiryDate!)} วัน` }))} />
+          )}
         </div>
       </Card>
 
@@ -222,7 +236,7 @@ function ErpDashboard() {
           </CardContent>
         </Card>)}
         {showS("grp") && (<Card>
-          <CardHeader title="Hardware vs Software vs Services" description="สัดส่วนยอดขาย 12 เดือน" />
+          <CardHeader title={AUTO_PARTS ? "สัดส่วนยอดขายตามกลุ่ม" : "Hardware vs Software vs Services"} description="สัดส่วนยอดขาย 12 เดือน" />
           <CardContent>
             {fin ? (
               <table className="w-full text-[13px]" data-testid="grp-table">

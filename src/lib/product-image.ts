@@ -25,7 +25,10 @@ const NOTEBOOK = /latitude|elitebook|probook|thinkpad|expertbook|vivobook|notebo
 const STORAGE = /\bnas\b|synology|storage|diskstation|\bds\d|\brs\d|hdd|ssd/i;
 
 /** Image for a catalog item: explicit upload first, then a category default. */
+import { AUTO_PART_IMAGE, IS_AUTO } from "@/services/auto-seed-data";
+
 export function productImage(p?: Pick<Product, "category" | "name" | "model"> & { image?: string }): string {
+  if (IS_AUTO && !p?.image) return AUTO_PART_IMAGE;
   if (!p) return IMG("components");
   if (p.image) return p.image;
   const text = `${p.name} ${p.model}`;
@@ -46,6 +49,7 @@ const DEAL_IMAGE: Record<ServiceCategory, string> = {
 
 /** Image for an opportunity by its main service category (CCTV deals show a camera). */
 export function dealImage(category: ServiceCategory, title = ""): string {
+  if (IS_AUTO) return AUTO_PART_IMAGE;
   if (category === "NETWORK" && /cctv|กล้อง/i.test(title)) return IMG("cctv");
   if (category === "WEB" && /notebook|โน้ตบุ๊ก|laptop/i.test(title)) return IMG("notebook");
   return DEAL_IMAGE[category] ?? IMG("components");

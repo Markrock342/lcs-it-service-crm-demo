@@ -4,6 +4,7 @@ import type { CRMData } from "@/lib/types";
 import { erpKPIs, projectCost, salesByGroup, topCustomers, topProducts } from "./erp-selectors";
 import { soLineShortage, stockInfo, isStockProduct } from "./erp-domain";
 import { daysBetween, todayISO } from "./domain";
+import { IS_AUTO } from "./auto-seed-data";
 
 export interface AIAnswer {
   text: string;
@@ -11,7 +12,7 @@ export interface AIAnswer {
   restricted?: boolean;
 }
 
-export const AI_QUESTIONS = [
+const AI_QUESTIONS_ALL = [
   { key: "month", q: "เดือนนี้บริษัทมียอดขายเท่าไหร่" },
   { key: "profitCust", q: "ลูกค้ารายไหนสร้างกำไรสูงที่สุด" },
   { key: "lowMargin", q: "สินค้าอะไรขายดีแต่กำไรต่ำ" },
@@ -23,6 +24,9 @@ export const AI_QUESTIONS = [
   { key: "hwsw", q: "วิเคราะห์ยอดขาย Hardware เทียบกับ Software" },
   { key: "today", q: "สรุปภาพรวมธุรกิจประจำวันนี้" },
 ] as const;
+/** the auto-parts factory build has no software licenses, hardware/software split or IT projects to ask about */
+const IT_ONLY_QUESTIONS = ["license", "hwsw", "project"];
+export const AI_QUESTIONS = IS_AUTO ? AI_QUESTIONS_ALL.filter((q) => !IT_ONLY_QUESTIONS.includes(q.key)) : AI_QUESTIONS_ALL;
 
 const B = (n: number) => `฿${Math.round(n).toLocaleString("en-US")}`;
 

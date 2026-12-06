@@ -35,6 +35,7 @@ import { docTotals } from "./erp-domain";
 import { APP_NAME, HOUSE_BRAND } from "@/lib/brand";
 import { seedFactory } from "./mfg-seed";
 import { seedAutoFactory } from "./mfg-seed-auto";
+import { AUTO_CATALOG, AUTO_SCENARIO, AUTO_SUPPLIERS, AUTO_VARIANTS, IS_AUTO } from "./auto-seed-data";
 
 export type ERPKeys =
   | "settings"
@@ -77,10 +78,10 @@ const z = (n: number, l = 2) => String(n).padStart(l, "0");
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 export const SCENARIO = {
-  customerName: "บริษัท นวสิริ คอร์ปอเรชั่น จำกัด",
-  dealTitle: "ปรับปรุงระบบ IT สำนักงานใหม่ (PC + M365 + CCTV + Network)",
-  skus: ["DL-OPT7020-I5", "MS-M365-BSTD", "HK-2143G2-I", "CS-CBS350-24FP", "SV-INST-NETCCTV"],
-  qty: [20, 20, 16, 4, 1],
+  customerName: IS_AUTO ? AUTO_SCENARIO.customerName : "บริษัท นวสิริ คอร์ปอเรชั่น จำกัด",
+  dealTitle: IS_AUTO ? AUTO_SCENARIO.dealTitle : "ปรับปรุงระบบ IT สำนักงานใหม่ (PC + M365 + CCTV + Network)",
+  skus: IS_AUTO ? AUTO_SCENARIO.skus : ["DL-OPT7020-I5", "MS-M365-BSTD", "HK-2143G2-I", "CS-CBS350-24FP", "SV-INST-NETCCTV"],
+  qty: IS_AUTO ? AUTO_SCENARIO.qty : [20, 20, 16, 4, 1],
 };
 
 const COMPANY = process.env.NEXT_PUBLIC_EDITION === "generic" && process.env.NEXT_PUBLIC_INDUSTRY === "auto"
@@ -126,22 +127,22 @@ export const DEFAULT_SETTINGS: ERPSettings = {
   poApprovalAmount: 100000,
   allowNegativeStock: false,
   paymentTerms: ["เงินสด", "เครดิต 15 วัน", "เครดิต 30 วัน", "เครดิต 45 วัน", "เครดิต 60 วัน", "แบ่งชำระตามงวดงาน"],
-  deliveryTerms: ["ส่งภายใน 7 วันทำการหลังได้รับ PO", "ส่งภายใน 15 วันทำการ", "ส่งพร้อมติดตั้งตามแผนงานโครงการ", "รับสินค้าเองที่บริษัท"],
-  uoms: ["เครื่อง", "ชิ้น", "ตัว", "ชุด", "License", "User/ปี", "จุด", "งาน", "ครั้ง", "เดือน"],
-  departments: ["บริหาร", "ฝ่ายขาย", "จัดซื้อ", "คลังสินค้า", "ฝ่ายโครงการ", "ฝ่ายบริการ", "บัญชีและการเงิน", "IT"],
-  categories: ["Computer & Notebook", "Monitor & Peripheral", "Printer & Scanner", "Server & Storage", "Network", "Security / Firewall", "CCTV", "Software License", "Cloud Subscription", "Power & Accessory", "Service"],
-  brands: ["HP", "Dell", "Lenovo", "Canon", "Cisco", "Microsoft", "Fortinet", "Hikvision", "ASUS", "Synology", "APC", "Logitech", "Kingston"],
+  deliveryTerms: IS_AUTO ? AUTO_SCENARIO.deliveryTerms : ["ส่งภายใน 7 วันทำการหลังได้รับ PO", "ส่งภายใน 15 วันทำการ", "ส่งพร้อมติดตั้งตามแผนงานโครงการ", "รับสินค้าเองที่บริษัท"],
+  uoms: IS_AUTO ? AUTO_SCENARIO.uoms : ["เครื่อง", "ชิ้น", "ตัว", "ชุด", "License", "User/ปี", "จุด", "งาน", "ครั้ง", "เดือน"],
+  departments: IS_AUTO ? AUTO_SCENARIO.departments : ["บริหาร", "ฝ่ายขาย", "จัดซื้อ", "คลังสินค้า", "ฝ่ายโครงการ", "ฝ่ายบริการ", "บัญชีและการเงิน", "IT"],
+  categories: IS_AUTO ? AUTO_SCENARIO.categories : ["Computer & Notebook", "Monitor & Peripheral", "Printer & Scanner", "Server & Storage", "Network", "Security / Firewall", "CCTV", "Software License", "Cloud Subscription", "Power & Accessory", "Service"],
+  brands: IS_AUTO ? AUTO_SCENARIO.brands : ["HP", "Dell", "Lenovo", "Canon", "Cisco", "Microsoft", "Fortinet", "Hikvision", "ASUS", "Synology", "APC", "Logitech", "Kingston"],
   numbering: { QT: "QT", SO: "SO", PR: "PR", PO: "PO", GR: "GR", DN: "DN", INV: "IV", RC: "RC", CN: "CN", DBN: "DB", PJ: "PJ", LIC: "LC", APPAY: "PV", DEP: "DP", SR: "SR", PRT: "PT", CHQ: "CQ", PC: "PC", ADV: "AV", JV: "JV", CADJ: "CA", WHT: "WT" },
   template: { accent: "#1d4ed8", showSignature: true, footerNote: `เอกสารจากระบบ ${APP_NAME} (Demo)`, showLogoText: true, customFields: ["โครงการ", "อ้างอิงลูกค้า"], showTaxId: true, showBank: true, showDiscountCol: true, showApproval: true, signatureLabels: [] },
 };
 
 const WAREHOUSES: Warehouse[] = [
-  { id: "WH1", code: "WH-HQ", name: "คลังกลาง (สำนักงานใหญ่)", location: "กรุงเทพฯ" },
-  { id: "WH2", code: "WH-BN", name: "คลังสาขาบางนา", location: "สมุทรปราการ" },
-  { id: "WH3", code: "WH-PJ", name: "คลังงานโครงการ", location: "กรุงเทพฯ" },
+  { id: "WH1", code: "WH-HQ", name: IS_AUTO ? "คลังกลาง (โรงงาน)" : "คลังกลาง (สำนักงานใหญ่)", location: IS_AUTO ? "ชลบุรี" : "กรุงเทพฯ" },
+  { id: "WH2", code: IS_AUTO ? "WH-RM" : "WH-BN", name: IS_AUTO ? "คลังวัตถุดิบ" : "คลังสาขาบางนา", location: IS_AUTO ? "ชลบุรี" : "สมุทรปราการ" },
+  { id: "WH3", code: IS_AUTO ? "WH-FG" : "WH-PJ", name: IS_AUTO ? "คลังสินค้าสำเร็จรูป (รอส่ง)" : "คลังงานโครงการ", location: IS_AUTO ? "ชลบุรี" : "กรุงเทพฯ" },
 ];
 
-const SUPPLIERS: [string, string[], number, number][] = [
+const SUPPLIERS_IT: [string, string[], number, number][] = [
   ["บริษัท ไอทีดิสทริบิวชั่น (ประเทศไทย) จำกัด", ["Dell", "HP", "Lenovo"], 30, 5],
   ["บริษัท คอมพิวเตอร์ซัพพลาย เซ็นเตอร์ จำกัด", ["Dell", "ASUS", "Logitech", "Kingston"], 30, 4],
   ["บริษัท เน็ตเวิร์คโซลูชั่น ดิสทริบิวเตอร์ จำกัด", ["Cisco", "Fortinet"], 45, 10],
@@ -164,9 +165,11 @@ const SUPPLIERS: [string, string[], number, number][] = [
   ["บริษัท ยูพีเอส แอนด์ พาวเวอร์ จำกัด", ["APC"], 15, 3],
 ];
 
+const SUPPLIERS = IS_AUTO ? AUTO_SUPPLIERS : SUPPLIERS_IT;
+
 // [sku, name, brand, model, category, type, cost, unit, warrantyMonths]
 type P = [string, string, string, string, string, ItemType, number, string, number];
-const CATALOG: P[] = [
+const CATALOG_IT: P[] = [
   // ---- scenario items ----
   ["DL-OPT7020-I5", "Dell OptiPlex 7020 SFF (Core i5 / 16GB / SSD 512GB / Win11 Pro)", "Dell", "OptiPlex 7020 SFF", "Computer & Notebook", "SERIAL_HW", 19600, "เครื่อง", 36],
   ["MS-M365-BSTD", "Microsoft 365 Business Standard (1 ปี)", "Microsoft", "M365 Business Standard", "Cloud Subscription", "SUBSCRIPTION", 4300, "User/ปี", 12],
@@ -272,7 +275,7 @@ const CATALOG: P[] = [
 ];
 
 // Variant generator to reach a realistic catalog size (~150 SKUs)
-const VARIANTS: [string, string, string, string, ItemType, number, string, number, string[]][] = [
+const VARIANTS_IT: [string, string, string, string, ItemType, number, string, number, string[]][] = [
   ["Dell", "Latitude 7450", "Computer & Notebook", "DL-LAT7450", "SERIAL_HW", 42500, "เครื่อง", 36, ["Core Ultra 5 / 16GB / 512GB", "Core Ultra 7 / 32GB / 1TB"]],
   ["Dell", "Pro 14 Essential", "Computer & Notebook", "DL-PRO14E", "SERIAL_HW", 21900, "เครื่อง", 36, ["Core i5 / 8GB / 512GB", "Core i5 / 16GB / 512GB", "Core i7 / 16GB / 1TB"]],
   ["HP", "ProDesk 600 G9 Mini", "Computer & Notebook", "HP-PD600G9", "SERIAL_HW", 22500, "เครื่อง", 36, ["Core i5 / 16GB / 512GB", "Core i7 / 16GB / 512GB"]],
@@ -305,7 +308,14 @@ const VARIANTS: [string, string, string, string, ItemType, number, string, numbe
   ["Fortinet", "FortiCare / UTP Subscription", "Security / Firewall", "FT-SUB", "SUBSCRIPTION", 22500, "License", 12, ["FortiGate 80F UTP 1 ปี", "FortiGate 100F UTP 1 ปี", "FortiAnalyzer Cloud 1 ปี"]],
 ];
 
+const CATALOG: P[] = IS_AUTO ? AUTO_CATALOG : CATALOG_IT;
+const VARIANTS = IS_AUTO ? AUTO_VARIANTS : VARIANTS_IT;
+
 const SUP_FOR_BRAND = (brand: string, suppliers: Supplier[]) => suppliers.find((s) => s.brands.includes(brand))?.id;
+
+/** quantities in the auto-parts build: parts are sold and stocked by the hundred or thousand */
+const autoQty = (cost: number, int: (a: number, b: number) => number) => (cost < 10 ? int(20, 100) * 100 : cost < 200 ? int(5, 40) * 50 : cost < 5000 ? int(2, 20) : 1);
+const autoStock = (cost: number, int: (a: number, b: number) => number) => (cost < 10 ? int(30, 120) * 100 : cost < 200 ? int(10, 60) * 50 : cost < 5000 ? int(5, 40) : int(0, 3));
 
 export function createSeedData(base = new Date()): CRMData {
   const crm = createCrmBase(base);
@@ -359,7 +369,7 @@ export function createSeedData(base = new Date()): CRMData {
   const products: Product[] = [];
   const addProduct = (sku: string, name: string, brand: string, model: string, category: string, type: ItemType, cost: number, unit: string, warrantyMonths: number, markup?: number) => {
     const mk = markup ?? (type === "INSTALL" || type === "PROJECT" || type === "MAINT" ? 1.6 + r() * 0.5 : type === "SUBSCRIPTION" || type === "LICENSE" ? 1.12 + r() * 0.1 : 1.14 + r() * 0.16);
-    const price = Math.round((cost * mk) / 10) * 10;
+    const price = IS_AUTO && cost < 1000 ? Math.round(cost * mk * 100) / 100 : Math.round((cost * mk) / 10) * 10;
     products.push({
       id: `PD${z(products.length + 1, 4)}`,
       sku,
@@ -371,10 +381,10 @@ export function createSeedData(base = new Date()): CRMData {
       supplierId: SUP_FOR_BRAND(brand, suppliers),
       cost,
       price,
-      minPrice: Math.round((cost * 1.04) / 10) * 10,
+      minPrice: IS_AUTO && cost < 1000 ? Math.round(cost * 104) / 100 : Math.round((cost * 1.04) / 10) * 10,
       vat: true,
       warrantyMonths,
-      reorderPoint: type === "SERIAL_HW" || type === "HARDWARE" ? (cost > 40000 ? 1 : cost > 10000 ? 4 : 10) : 0,
+      reorderPoint: type === "SERIAL_HW" || type === "HARDWARE" ? (IS_AUTO ? (cost < 10 ? 3000 : cost < 200 ? 500 : cost < 5000 ? 10 : 1) : cost > 40000 ? 1 : cost > 10000 ? 4 : 10) : 0,
       serialTracked: type === "SERIAL_HW",
       licenseTracked: type === "LICENSE" || type === "SUBSCRIPTION",
       unit,
@@ -382,7 +392,7 @@ export function createSeedData(base = new Date()): CRMData {
     });
   };
   // scenario prices are fixed so the demo totals are exact
-  const SCENARIO_PRICE: Record<string, number> = { "DL-OPT7020-I5": 23500, "MS-M365-BSTD": 5200, "HK-2143G2-I": 5500, "CS-CBS350-24FP": 12750, "SV-INST-NETCCTV": 26000 };
+  const SCENARIO_PRICE: Record<string, number> = IS_AUTO ? AUTO_SCENARIO.prices : { "DL-OPT7020-I5": 23500, "MS-M365-BSTD": 5200, "HK-2143G2-I": 5500, "CS-CBS350-24FP": 12750, "SV-INST-NETCCTV": 26000 };
   for (const c of CATALOG) {
     addProduct(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]);
     const fixed = SCENARIO_PRICE[c[0]];
@@ -394,8 +404,8 @@ export function createSeedData(base = new Date()): CRMData {
   }
   for (const [brand, model, cat, skuBase, type, cost, unit, wm, specs] of VARIANTS) {
     specs.forEach((spec, k) => {
-      const c = Math.round((cost * (1 + k * 0.22)) / 50) * 50;
-      addProduct(`${skuBase}-${k + 1}`, `${brand} ${model} ${spec}`, brand, `${model} ${spec.split(" ")[0]}`, cat, type, c, unit, wm);
+      const c = IS_AUTO ? Math.round(cost * (1 + k * 0.15) * 100) / 100 : Math.round((cost * (1 + k * 0.22)) / 50) * 50;
+      addProduct(`${skuBase}-${k + 1}`, IS_AUTO ? `${model} ${spec}` : `${brand} ${model} ${spec}`, brand, `${model} ${spec.split(" ")[0]}`, cat, type, c, unit, wm);
     });
   }
   const bySku = (sku: string) => products.find((p) => p.sku === sku)!;
@@ -408,25 +418,43 @@ export function createSeedData(base = new Date()): CRMData {
     if (!isStock(p)) continue;
     const big = p.cost > 40000;
     const sr = p.serialTracked;
+    if (IS_AUTO) {
+      stockMap.set(key(p.id, "WH1"), autoStock(p.cost, int));
+      stockMap.set(key(p.id, "WH2"), 0);
+      stockMap.set(key(p.id, "WH3"), r() < 0.3 ? Math.round(autoStock(p.cost, int) / 4) : 0);
+      continue;
+    }
     stockMap.set(key(p.id, "WH1"), big ? int(0, 4) : sr ? int(3, 14) : int(8, 45));
     stockMap.set(key(p.id, "WH2"), big ? int(0, 1) : sr ? int(0, 4) : int(0, 15));
     stockMap.set(key(p.id, "WH3"), r() < 0.2 ? int(1, sr ? 3 : 6) : 0);
   }
-  // scenario stock: Dell short 12, camera short 6, switch OK
-  stockMap.set(key(bySku("DL-OPT7020-I5").id, "WH1"), 8);
-  stockMap.set(key(bySku("DL-OPT7020-I5").id, "WH2"), 0);
-  stockMap.set(key(bySku("DL-OPT7020-I5").id, "WH3"), 0);
-  stockMap.set(key(bySku("HK-2143G2-I").id, "WH1"), 10);
-  stockMap.set(key(bySku("HK-2143G2-I").id, "WH2"), 0);
-  stockMap.set(key(bySku("HK-2143G2-I").id, "WH3"), 0);
-  stockMap.set(key(bySku("CS-CBS350-24FP").id, "WH1"), 6);
-  stockMap.set(key(bySku("CS-CBS350-24FP").id, "WH2"), 0);
-  stockMap.set(key(bySku("CS-CBS350-24FP").id, "WH3"), 0);
-  // a few deliberately low items
-  ["HP-TONER-59A", "AP-BX1200", "HK-HDD4TB", "LG-MK295", "DL-P2425H"].forEach((sku) => {
-    stockMap.set(key(bySku(sku).id, "WH1"), int(1, 3));
-    stockMap.set(key(bySku(sku).id, "WH2"), 0);
-  });
+  if (IS_AUTO) {
+    for (const [sku, qty] of AUTO_SCENARIO.stock) {
+      stockMap.set(key(bySku(sku).id, "WH1"), qty);
+      stockMap.set(key(bySku(sku).id, "WH2"), 0);
+      stockMap.set(key(bySku(sku).id, "WH3"), 0);
+    }
+    AUTO_SCENARIO.lowSkus.forEach((sku) => {
+      stockMap.set(key(bySku(sku).id, "WH1"), int(1, 3));
+      stockMap.set(key(bySku(sku).id, "WH2"), 0);
+    });
+  } else {
+    // scenario stock: Dell short 12, camera short 6, switch OK
+    stockMap.set(key(bySku("DL-OPT7020-I5").id, "WH1"), 8);
+    stockMap.set(key(bySku("DL-OPT7020-I5").id, "WH2"), 0);
+    stockMap.set(key(bySku("DL-OPT7020-I5").id, "WH3"), 0);
+    stockMap.set(key(bySku("HK-2143G2-I").id, "WH1"), 10);
+    stockMap.set(key(bySku("HK-2143G2-I").id, "WH2"), 0);
+    stockMap.set(key(bySku("HK-2143G2-I").id, "WH3"), 0);
+    stockMap.set(key(bySku("CS-CBS350-24FP").id, "WH1"), 6);
+    stockMap.set(key(bySku("CS-CBS350-24FP").id, "WH2"), 0);
+    stockMap.set(key(bySku("CS-CBS350-24FP").id, "WH3"), 0);
+    // a few deliberately low items
+    ["HP-TONER-59A", "AP-BX1200", "HK-HDD4TB", "LG-MK295", "DL-P2425H"].forEach((sku) => {
+      stockMap.set(key(bySku(sku).id, "WH1"), int(1, 3));
+      stockMap.set(key(bySku(sku).id, "WH2"), 0);
+    });
+  }
 
   const SCN_IDS = new Set(SCENARIO.skus.map((s) => bySku(s).id));
   const companies = crm.companies;
@@ -463,7 +491,7 @@ export function createSeedData(base = new Date()): CRMData {
   const mkSN = (p: Product) => `${p.brand.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase()}${p.model.replace(/[^A-Za-z0-9]/g, "").slice(-4).toUpperCase()}${beYm(day(0))}${z(++snSeq, 5)}`;
 
   const salesPeople = ["E03", "E04", "E02"];
-  const stockProducts = products.filter((p) => isStock(p) && !SCN_IDS.has(p.id));
+  const stockProducts = products.filter((p) => isStock(p) && !SCN_IDS.has(p.id) && (!IS_AUTO || p.category === "สินค้าสำเร็จรูป"));
   const licProducts = products.filter((p) => p.licenseTracked && !SCN_IDS.has(p.id));
   const svcProducts = products.filter((p) => ["INSTALL", "MAINT", "PROJECT"].includes(p.type) && !SCN_IDS.has(p.id));
 
@@ -479,10 +507,10 @@ export function createSeedData(base = new Date()): CRMData {
       const p = pick(stockProducts);
       if (!lineProducts.includes(p)) lineProducts.push(p);
     }
-    if (k % 2 === 0) lineProducts.push(pick(licProducts));
+    if (k % 2 === 0 && licProducts.length) lineProducts.push(pick(licProducts));
     if (k % 3 !== 1) lineProducts.push(pick(svcProducts));
     const lines = lineProducts.map((p, i) => {
-      const qty = p.type === "INSTALL" && p.unit === "งาน" ? 1 : p.type === "MAINT" ? 1 : p.type === "PROJECT" ? 1 : p.cost > 40000 ? int(1, 2) : int(2, 15);
+      const qty = p.type === "INSTALL" && p.unit === "งาน" ? 1 : p.type === "MAINT" ? 1 : p.type === "PROJECT" ? 1 : IS_AUTO ? autoQty(p.cost, int) : p.cost > 40000 ? int(1, 2) : int(2, 15);
       return { id: `SL${i + 1}`, productId: p.id, description: p.name, qty, unitPrice: p.price, unitCost: p.cost, discountPct: pick([0, 0, 0, 3, 5]), warehouseId: "WH1", reservedQty: 0, deliveredQty: 0, invoicedQty: 0 };
     });
     const qDate = day(soDate - int(4, 12));
@@ -499,7 +527,7 @@ export function createSeedData(base = new Date()): CRMData {
       docDiscount: 0,
       vatPct: 7,
       status: "ACCEPTED",
-      note: "ราคานี้รวมค่าจัดส่งในเขตกรุงเทพฯ และปริมณฑล รับประกันตามเงื่อนไขผู้ผลิต",
+      note: IS_AUTO ? "ราคาต่อชิ้นตามปริมาณที่ระบุ ส่งตาม Delivery Schedule ของลูกค้า ไม่รวมค่าแม่พิมพ์ (ถ้ามี)" : "ราคานี้รวมค่าจัดส่งในเขตกรุงเทพฯ และปริมณฑล รับประกันตามเงื่อนไขผู้ผลิต",
       paymentTerm: `เครดิต ${co.creditTermDays} วัน`,
       deliveryTerm: DEFAULT_SETTINGS.deliveryTerms[0],
       internalNote: "",
@@ -732,7 +760,7 @@ export function createSeedData(base = new Date()): CRMData {
   // standalone historic licenses to reach 40, with expiry spread
   const expiryOffsets = [3, 6, 12, 18, 25, 28, 40, 45, 55, 58, 75, 85, 88, 120, 150, 200, -10, -25, 260, 300];
   let ei = 0;
-  while (licenses.length < 40) {
+  while (!IS_AUTO && licenses.length < 40) {
     const co = customerPool[(licenses.length * 5 + 1) % customerPool.length];
     const p = pick(products.filter((x) => x.type === "SUBSCRIPTION"));
     const seats = pick([5, 10, 15, 20, 25, 50]);
@@ -759,7 +787,14 @@ export function createSeedData(base = new Date()): CRMData {
   }
 
   // extra replenishment POs (open) to reach 25: some approved awaiting receipt, partial, pending approval
-  const replen = [
+  const replen = IS_AUTO
+    ? [
+        { ...AUTO_SCENARIO.replen[0], status: "APPROVED" as const },
+        { ...AUTO_SCENARIO.replen[1], status: "PARTIAL" as const },
+        { ...AUTO_SCENARIO.replen[2], status: "PENDING_APPROVAL" as const },
+        { ...AUTO_SCENARIO.replen[3], status: "APPROVED" as const },
+      ]
+    : [
     { sku: "HP-TONER-59A", qty: 40, status: "APPROVED" as const },
     { sku: "AP-BX1200", qty: 20, status: "PARTIAL" as const },
     { sku: "LN-M70Q", qty: 10, status: "PENDING_APPROVAL" as const },
@@ -793,7 +828,7 @@ export function createSeedData(base = new Date()): CRMData {
     const deal = openDeals[qi % openDeals.length];
     const st = deal.stage === "LOST" ? "REJECTED" : qStatus[qi % 6];
     const ps = [pick(stockProducts), pick(stockProducts), pick(svcProducts)];
-    const lines = ps.map((p, i) => ({ id: `L${i + 1}`, productId: p.id, description: p.name, qty: p.type === "INSTALL" ? 1 : int(2, 12), unit: p.unit, unitPrice: p.price, unitCost: p.cost, discountPct: st === "PENDING_APPROVAL" && i === 0 ? 12 : 0 }));
+    const lines = ps.map((p, i) => ({ id: `L${i + 1}`, productId: p.id, description: p.name, qty: IS_AUTO ? (p.type === "INSTALL" || p.type === "PROJECT" ? 1 : autoQty(p.cost, int)) : p.type === "INSTALL" ? 1 : int(2, 12), unit: p.unit, unitPrice: p.price, unitCost: p.cost, discountPct: st === "PENDING_APPROVAL" && i === 0 ? 12 : 0 }));
     const dte = -int(2, 30);
     const q: Quotation = {
       id: `Q${z(quotations.length + 1, 3)}`,
@@ -808,7 +843,7 @@ export function createSeedData(base = new Date()): CRMData {
       docDiscount: 0,
       vatPct: 7,
       status: st,
-      note: "ราคานี้รวมค่าจัดส่งและติดตั้งพื้นฐาน รับประกันตามเงื่อนไขผู้ผลิต",
+      note: IS_AUTO ? "ราคาต่อชิ้นตามปริมาณที่ระบุ ส่งตาม Delivery Schedule ของลูกค้า ไม่รวมค่าแม่พิมพ์ (ถ้ามี)" : "ราคานี้รวมค่าจัดส่งและติดตั้งพื้นฐาน รับประกันตามเงื่อนไขผู้ผลิต",
       paymentTerm: "เครดิต 30 วัน",
       deliveryTerm: DEFAULT_SETTINGS.deliveryTerms[1],
       internalNote: st === "PENDING_APPROVAL" ? "ลูกค้าขอส่วนลดพิเศษเพื่อปิดงานภายในเดือนนี้" : "",
@@ -846,20 +881,20 @@ export function createSeedData(base = new Date()): CRMData {
     title: SCENARIO.dealTitle,
     companyId: flagship.id,
     contactId: fsContact,
-    category: "NETWORK",
-    value: 739000,
+    category: IS_AUTO ? "WEB" : "NETWORK",
+    value: IS_AUTO ? AUTO_SCENARIO.value : 739000,
     stage: "DISCOVERY",
     probability: 35,
     ownerId: "E03",
     expectedClose: day(14),
     nextFollowUp: day(0),
     source: "ลูกค้าแนะนำ (Referral)",
-    description: "ลูกค้าย้ายสำนักงานใหม่ ต้องการคอมพิวเตอร์ Dell 20 เครื่อง Microsoft 365 จำนวน 20 Users กล้อง CCTV 16 ตัว Switch 4 ตัว พร้อมบริการติดตั้งครบชุด (ข้อมูลสมมติสำหรับ Demo)",
+    description: IS_AUTO ? AUTO_SCENARIO.dealDescription : "ลูกค้าย้ายสำนักงานใหม่ ต้องการคอมพิวเตอร์ Dell 20 เครื่อง Microsoft 365 จำนวน 20 Users กล้อง CCTV 16 ตัว Switch 4 ตัว พร้อมบริการติดตั้งครบชุด (ข้อมูลสมมติสำหรับ Demo)",
     createdAt: at(-12),
     updatedAt: at(-2),
   };
   dealsArr.unshift(fsDeal);
-  crm.activities.unshift({ id: `A${z(crm.activities.length + 1, 4)}`, at: at(-2, 14), by: "E03", kind: "MEETING", text: "สำรวจสำนักงานใหม่กับลูกค้า ยืนยันจำนวนเครื่องและจุดติดตั้งกล้อง 16 จุด", companyId: flagship.id, dealId: fsDeal.id });
+  crm.activities.unshift({ id: `A${z(crm.activities.length + 1, 4)}`, at: at(-2, 14), by: "E03", kind: "MEETING", text: IS_AUTO ? AUTO_SCENARIO.meetingNote : "สำรวจสำนักงานใหม่กับลูกค้า ยืนยันจำนวนเครื่องและจุดติดตั้งกล้อง 16 จุด", companyId: flagship.id, dealId: fsDeal.id });
   crm.activities.unshift({ id: `A${z(crm.activities.length + 2, 4)}`, at: at(-12, 10), by: "E03", kind: "SYSTEM", text: `สร้างโอกาสการขาย "${fsDeal.title}"`, companyId: flagship.id, dealId: fsDeal.id });
 
   // ---------- Stock moves & balances (opening + history events, chronologically) ----------
