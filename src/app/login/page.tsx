@@ -6,6 +6,7 @@ import { ROLE_DESC, ROLE_LABEL } from "@/lib/constants";
 import type { RoleKey } from "@/lib/types";
 import { APP_NAME, AUTO_PARTS } from "@/lib/brand";
 import { asset } from "@/lib/asset";
+import { AUTO_LOGIN_IMAGE } from "@/lib/product-image";
 
 const DEPT: { title: string; roles: RoleKey[] }[] = [
   { title: "ผู้บริหารและงานขาย", roles: ["CEO", "SALES_MANAGER", "SALES"] },
@@ -28,7 +29,7 @@ export default function LoginPage() {
       {/* Brand panel — real photo (Unsplash) */}
       <div className="relative flex min-h-[240px] flex-col justify-end overflow-hidden bg-navy-900 px-6 py-8 text-white sm:px-10 lg:px-12 lg:py-12">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {!AUTO_PARTS && <img src={asset("/img/login-network.jpg")} alt="ตู้สายสัญญาณเครือข่าย (Network patch panel)" className="absolute inset-0 size-full object-cover" />}
+        {AUTO_PARTS ? <img src={AUTO_LOGIN_IMAGE} alt="ไลน์หุ่นยนต์เชื่อมตัวถังรถยนต์" className="absolute inset-0 size-full object-cover" /> : <img src={asset("/img/login-network.jpg")} alt="ตู้สายสัญญาณเครือข่าย (Network patch panel)" className="absolute inset-0 size-full object-cover" />}
         <div className="absolute inset-0 bg-navy-950/70" />
         <div className="relative mt-auto max-w-md">
           <h1 className="text-[28px] font-semibold leading-snug">{APP_NAME}</h1>
@@ -36,7 +37,7 @@ export default function LoginPage() {
         </div>
         <div className="relative mt-8 flex flex-wrap items-end justify-between gap-2 text-[11.5px] text-slate-300">
           <span>Demo · Powered by Limit Code Studio</span>
-          {!AUTO_PARTS && <span className="text-[10.5px] text-slate-400">ภาพ: Unsplash</span>}
+          <span className="text-[10.5px] text-slate-400">{AUTO_PARTS ? "ภาพ: BMW Werk Leipzig / Wikimedia Commons (CC BY-SA 2.0 DE)" : "ภาพ: Unsplash"}</span>
         </div>
       </div>
 

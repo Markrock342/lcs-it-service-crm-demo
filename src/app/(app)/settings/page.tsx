@@ -1,5 +1,5 @@
 "use client";
-import { PRODUCT_PHOTO_CREDIT } from "@/lib/product-image";
+import { AUTO_PHOTO_CREDITS, PRODUCT_PHOTO_CREDIT } from "@/lib/product-image";
 import * as React from "react";
 import { Save } from "lucide-react";
 import { useCRM, useData } from "@/store/crm-store";
@@ -164,6 +164,16 @@ export default function SettingsPage() {
       </Tabs>
       <div className="mt-6 border-t border-hairline pt-3 text-[11.5px] text-slate-500">
         เกี่ยวกับระบบ: {APP_NAME} (Demo) · พัฒนาโดย Limit Code Studio{!AUTO_PARTS && <> · {PRODUCT_PHOTO_CREDIT} — ภาพแสดงหมวดสินค้าเท่านั้น ไม่ใช่ภาพสินค้ารุ่นจริง · ภาพหน้าเข้าสู่ระบบ: Unsplash</>}
+        {AUTO_PARTS && (
+          <span className="mt-1 block">
+            ภาพประกอบหมวดสินค้าและหน้าเข้าสู่ระบบเป็นภาพโรงงานจริงจาก Wikimedia Commons (ภาพแสดงประเภทงาน ไม่ใช่ชิ้นส่วนรุ่นจริง):
+            {AUTO_PHOTO_CREDITS.map((c) => (
+              <span key={c.url} className="block">
+                · {c.what} — <a href={c.url} target="_blank" rel="noreferrer" className="underline">{c.by}</a>, {c.license}
+              </span>
+            ))}
+          </span>
+        )}
       </div>
     </div>
   );
