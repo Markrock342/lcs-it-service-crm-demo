@@ -670,7 +670,9 @@ export function createSeedData(base = new Date()): CRMData {
       // partial delivery orders: invoice delivered portion of stock lines
       const iLines = lines.filter((l) => l.deliveredQty > 0).map((l) => ({ soLineId: l.id, productId: l.productId, description: l.description, qty: l.deliveredQty, unitPrice: l.unitPrice, unitCost: l.unitCost, discountPct: l.discountPct }));
       if (iLines.length) {
-        const d = soDate + 12;
+        // billed in the current month (from the 1st up to today), so "this month" always shows sales
+        const monthStart = -(day0.getDate() - 1);
+        const d = Math.min(0, Math.max(soDate + 12, monthStart + (k - 24) * 2));
         const t = docTotals(iLines, 0, 7);
         const inv: Invoice = { id: `INV${z(invoices.length + 1, 3)}`, no: no("INV", day(Math.min(d, 0))), customerId: co.id, soId: so.id, date: day(Math.min(d, 0)), dueDate: day(Math.min(d, 0) + (co.creditTermDays ?? 30)), lines: iLines, docDiscount: 0, vatPct: 7, whtPct: 0, subtotal: t.net, vat: t.vat, total: t.total, paid: 0, status: "OPEN", by: "E12", createdAt: at(Math.min(d, 0)) };
         iLines.forEach((il) => (lines.find((l) => l.id === il.soLineId)!.invoicedQty += il.qty));

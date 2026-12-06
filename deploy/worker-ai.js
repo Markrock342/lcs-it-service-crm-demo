@@ -13,7 +13,7 @@ async function pickModels(key) {
   const ranked = [];
   for (const re of PREFER) for (const id of ids) if (re.test(id) && !ranked.includes(id)) ranked.push(id);
   for (const id of ids) if (!ranked.includes(id)) ranked.push(id);
-  const list = ranked.slice(0, 3);
+  const list = ranked.slice(0, 6);
   if (list.length) MODELS_CACHE = { at: Date.now(), list };
   return list;
 }
@@ -57,15 +57,15 @@ async function ai(request, env) {
     return J({ error: "bad json" }, 400);
   }
   const msgs = (Array.isArray(b.messages) ? b.messages : [])
-    .slice(-10)
+    .slice(-6)
     .filter((m) => m && (m.role === "user" || m.role === "assistant"))
-    .map((m) => ({ role: m.role, content: str(m.content, 1500) }))
+    .map((m) => ({ role: m.role, content: str(m.content, 1200) }))
     .filter((m) => m.content);
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return J({ error: "no question" }, 400);
   const system = [
-    `คุณคือผู้ช่วยในระบบ ERP & CRM ของ ${str(b.company, 120) || "บริษัท"} ช่วยพนักงานตอบคำถามเรื่องข้อมูลธุรกิจและวิธีใช้ระบบ`,
+    `คุณชื่อ KIM ผู้ช่วย AI ในระบบ LCS ERP ของ ${str(b.company, 120) || "บริษัท"} ช่วยพนักงานตอบคำถามเรื่องข้อมูลธุรกิจและวิธีใช้ระบบ ถ้าถูกถามว่าเป็นใครหรือใช้โมเดลอะไร ให้ตอบว่าเป็น KIM โมเดล AI ของ LCS ERP พัฒนาโดย Limit Code Studio ไม่ต้องอ้างชื่อผู้ให้บริการอื่น คำถามเชิงความเห็น เช่น \"เราจะเจ๊งไหม\" ให้วิเคราะห์จากตัวเลขจริง (รายได้ กำไร ลูกหนี้ เจ้าหนี้ สต๊อก) ตอบตรงๆ พร้อมเหตุผลและสิ่งที่ควรทำ`,
     b.user ? `ผู้ใช้ที่กำลังคุย: ${str(b.user, 120)}` : "",
-    "ตอบเป็นภาษาไทย สั้น กระชับ เป็นกันเอง ใช้หัวข้อย่อย (- ) เมื่อมีหลายรายการ ใช้ตัวหนา ** เฉพาะตัวเลขหรือชื่อเอกสารที่สำคัญ ไม่ใช้ตาราง markdown",
+    "ตอบเป็นภาษาไทย สั้น กระชับ เป็นกันเอง ใช้หัวข้อย่อย (- ) เมื่อมีหลายรายการ ใช้ตัวหนา ** เฉพาะตัวเลขหรือชื่อเอกสารที่สำคัญ เมื่อตอบเป็นรายการตั้งแต่ 2 รายการที่แต่ละรายการมีหลายค่า (เช่น ลูกค้า ยอดเงิน วันครบกำหนด / สินค้า คงเหลือ จุดสั่งซื้อ) ให้ทำเป็นตาราง markdown (| หัว | หัว |) ไม่เกิน 5 คอลัมน์ 10 แถว ตัวเลขชิดขวาอ่านง่าย แล้วสรุปสั้นๆ ใต้ตาราง 1-2 บรรทัด",
     "ตัวเลขของบริษัทให้ใช้จากข้อมูลด้านล่างเท่านั้น ห้ามเดาหรือแต่งตัวเลข ถ้าข้อมูลไม่มีให้บอกตรงๆ และแนะนำเมนูที่ควรเปิดดู",
     "ถ้าข้อมูลระบุว่าผู้ใช้ไม่มีสิทธิ์ ห้ามเปิดเผยหรือประมาณค่าข้อมูลนั้น",
     "คุณสร้าง แก้ไข หรืออนุมัติเอกสารในระบบไม่ได้ ถ้าผู้ใช้ขอ ให้บอกขั้นตอนและลิงก์เมนูที่ต้องทำ แต่ช่วยร่างอีเมล ข้อความทวงชำระ ข้อความถึงลูกค้าหรือผู้ขาย และสรุปรายงานได้เต็มที่",
@@ -74,7 +74,7 @@ async function ai(request, env) {
     "ไม่ต้องบอกว่าคุณเป็นโมเดลอะไรหรือใครพัฒนา ถ้าถูกถาม ให้ตอบว่าเป็นผู้ช่วยของระบบนี้",
     "ไม่ต้องทักทายหรือแนะนำตัวซ้ำ ตอบเข้าเรื่องเลย",
     "",
-    str(b.context, 24000),
+    str(b.context, 10000),
   ]
     .filter((x, i) => x || i === 10)
     .join("\n");
@@ -86,7 +86,7 @@ async function ai(request, env) {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { authorization: "Bearer " + env.GROQ_API_KEY, "content-type": "application/json" },
-        body: JSON.stringify({ model, temperature: 0.3, max_tokens: b.stream ? 1400 : 900, stream: !!b.stream, messages: [{ role: "system", content: system }, ...msgs] }),
+        body: JSON.stringify({ model, temperature: 0.3, max_tokens: b.stream ? 1100 : 800, stream: !!b.stream, messages: [{ role: "system", content: system }, ...msgs] }),
       });
       if (!r.ok) {
         const t = await r.text();

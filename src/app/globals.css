@@ -258,6 +258,36 @@ a[role="button"]:active { transition-duration: 60ms; }
   border: 1px solid transparent;
 }
 
+/* ---------- phone layout: nothing may push the page wider than the screen ---------- */
+main .grid > * { min-width: 0; }
+main { overflow-wrap: break-word; }
+@media screen and (max-width: 767px) {
+  /* wide content (line tables, smart buttons) scrolls inside its own sheet/card instead of widening the page */
+  main .o-sheet,
+  main [data-slot="card"],
+  main .rounded-\[3px\].border,
+  main .o-smart,
+  main .o-smart > section { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  main .o-smart > section { flex-wrap: wrap; }
+  main table { max-width: none; }
+  main { overflow-x: clip; }
+}
+
+/* tables inside assistant answers: frosted frame, hairline rows */
+.ai-table {
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(113, 75, 103, 0.16);
+  box-shadow: 0 6px 18px -14px rgba(43, 26, 39, 0.35);
+}
+.ai-table thead th {
+  background: linear-gradient(135deg, rgba(113, 75, 103, 0.1), rgba(1, 126, 132, 0.07));
+  color: #4a3045;
+  border-bottom: 1px solid rgba(113, 75, 103, 0.18);
+}
+.ai-table tbody tr + tr td { border-top: 1px solid rgba(17, 24, 39, 0.06); }
+.ai-table tbody tr:hover td { background: rgba(113, 75, 103, 0.04); }
+
 /* the AI briefing at the top of the dashboard: frosted, with a soft gradient edge and glow */
 .ai-briefing {
   position: relative;

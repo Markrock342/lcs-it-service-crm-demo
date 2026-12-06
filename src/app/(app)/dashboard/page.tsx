@@ -80,7 +80,7 @@ function AIDailyBrief() {
   return (
     <AIBriefing
       cacheKey={`lcs-ai-brief-${todayISO()}-${user?.id ?? "x"}`}
-      title={`${hello}${first ? " คุณ" + first : ""} · AI สรุปวันนี้ให้แล้ว`}
+      title={`${hello}${first ? " คุณ" + first : ""} · KIM สรุปวันนี้ให้แล้ว`}
       subtitle="อ่านจากยอดขาย ลูกหนี้ สต๊อก การผลิต และงานที่รออนุมัติในระบบ"
       question={BRIEF_Q}
       context={() => buildAIContext(data, perm) + "\n\n" + factoryContext(data)}

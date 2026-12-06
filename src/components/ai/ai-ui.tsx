@@ -66,8 +66,42 @@ export function AIText({ text, streaming = false, className }: { text: string; s
     );
     list = null;
   };
+  let table: string[][] | null = null;
+  const flushTable = () => {
+    if (!table) return;
+    const T = table;
+    table = null;
+    const [head, ...body] = T;
+    const cols = Math.max(...T.map((r) => r.length));
+    // a column is numeric when its body cells look like numbers/amounts → right-aligned
+    const num = Array.from({ length: cols }, (_, c) => body.length > 0 && body.every((r) => !r[c] || /^[\s฿$%+\-−–,.\d*()]+[a-zA-Zก-๙.%]*$/.test(r[c].replace(/\*\*/g, "")) && /\d/.test(r[c])));
+    const k = "t" + blocks.length;
+    blocks.push(
+      <div key={k} className="ai-table my-2 overflow-x-auto" data-testid="ai-table">
+        <table className="w-full border-collapse text-[12.5px] leading-snug">
+          <thead>
+            <tr>{Array.from({ length: cols }, (_, c) => <th key={c} className={cn("px-2.5 py-1.5 text-left font-semibold", num[c] && "text-right")}>{inline(head[c] ?? "", k + "h" + c)}</th>)}</tr>
+          </thead>
+          <tbody>
+            {body.map((r, i) => (
+              <tr key={i}>{Array.from({ length: cols }, (_, c) => <td key={c} className={cn("px-2.5 py-1.5 align-top", num[c] && "text-right tabular-nums whitespace-nowrap")}>{inline(r[c] ?? "", k + i + "c" + c)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>,
+    );
+  };
   for (const raw of lines) {
     const line = raw.trimEnd();
+    // markdown table rows: | a | b |  (the |---| separator row is skipped)
+    if (/^\s*\|.*\|?\s*$/.test(line) && line.includes("|", line.indexOf("|") + 1)) {
+      flush();
+      if (/^\s*\|?[\s:|-]+\|?\s*$/.test(line) && line.includes("-")) continue;
+      const cells = line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+      (table ??= []).push(cells);
+      continue;
+    }
+    flushTable();
     const b = /^\s*[-•*]\s+(.*)$/.exec(line);
     const o = /^\s*\d+[.)]\s+(.*)$/.exec(line);
     if (b || o) {
@@ -86,6 +120,7 @@ export function AIText({ text, streaming = false, className }: { text: string; s
     blocks.push(h ? <p key={k} className="mt-2 font-semibold text-ink first:mt-0">{inline(h[1], k)}</p> : <p key={k} className="my-1.5 first:mt-0 last:mb-0">{inline(line, k)}</p>);
   }
   flush();
+  flushTable();
   return (
     <div className={cn("ai-text text-[13.5px] leading-[1.75] text-slate-800", streaming && "is-streaming", className)} data-streaming={streaming ? "1" : undefined}>
       {blocks.length ? blocks : <p />}

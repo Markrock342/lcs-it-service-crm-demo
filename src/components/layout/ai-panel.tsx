@@ -114,14 +114,18 @@ export function AIPanel({ open, onOpenChange, menu = [] }: { open: boolean; onOp
     const ctrl = new AbortController();
     stopRef.current = ctrl;
     const reply = await streamAI(
-      { messages: [...history, { role: "user", content: t }], context: screenContext(path, menu) + "\n\n" + buildAIContext(data, perm) + "\n\n" + factoryContext(data), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" },
+      { messages: [...history, { role: "user", content: t }], context: screenContext(path, menu) + "\n\n" + buildAIContext(data, perm) + "\n\n" + factoryContext(data).slice(0, path.includes("/factory") ? 4500 : 1800), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" },
       (soFar) => patch(id, { text: soFar, status: "streaming" }),
       ctrl.signal,
     );
     stopRef.current = null;
     if (ctrl.signal.aborted) patch(id, { status: "stopped", at: Date.now(), a: { text: reply ?? "", links: [] } });
     else if (reply) patch(id, { text: reply, a: { text: reply, links }, status: "done", at: Date.now() });
-    else patch(id, { text: fallback.text, a: fallback, status: "done", at: Date.now() });
+    else {
+      const note = `${AI_NAME} มีคนใช้งานพร้อมกันมากในตอนนี้ ลองถามอีกครั้งในอีกสักครู่นะครับ`;
+      const text = key === "today" ? note : `${note}\n\nระหว่างนี้ ข้อมูลที่เกี่ยวข้องจากระบบ:\n${fallback.text}`;
+      patch(id, { text, a: { ...fallback, text }, status: "done", at: Date.now() });
+    }
   };
 
   submitRef.current = (q?: string) => void submit(q);
@@ -139,9 +143,9 @@ export function AIPanel({ open, onOpenChange, menu = [] }: { open: boolean; onOp
   return (
     <>
       {!open && (
-        <button onClick={() => onOpenChange(true)} className="ai-fab fixed bottom-5 right-5 z-40 flex h-12 cursor-pointer items-center gap-2.5 rounded-full bg-[#2b1a27] pl-2 pr-4 text-[13px] font-medium text-white shadow-[0_10px_30px_-8px_rgba(43,26,39,0.55)] transition hover:bg-[#3a2434] active:scale-[0.97] print:hidden" data-testid="ai-fab" aria-label="เปิดผู้ช่วย AI">
+        <button onClick={() => onOpenChange(true)} className="ai-fab fixed bottom-5 right-5 z-40 flex h-12 cursor-pointer items-center gap-2.5 rounded-full bg-[#2b1a27] pl-2 pr-4 text-[13px] font-medium text-white shadow-[0_10px_30px_-8px_rgba(43,26,39,0.55)] transition hover:bg-[#3a2434] active:scale-[0.97] print:hidden" data-testid="ai-fab" aria-label={"เปิด " + AI_NAME}>
           <AIOrb size={32} />
-          ถามผู้ช่วย
+          ถาม {AI_NAME}
         </button>
       )}
       {open && (
@@ -152,13 +156,13 @@ export function AIPanel({ open, onOpenChange, menu = [] }: { open: boolean; onOp
           )}
           data-testid="ai-panel"
           role="dialog"
-          aria-label="ผู้ช่วย AI"
+          aria-label={AI_NAME}
         >
           <div className="flex items-center gap-2.5 border-b border-white/60 px-3.5 py-2.5">
             <AIOrb busy={busy} size={30} />
             <div className="min-w-0 flex-1 leading-tight">
               <div className="text-[14px] font-semibold text-ink">{AI_NAME}</div>
-              <div className="text-[11.5px] text-slate-500">{busy ? "กำลังตอบ…" : "ตอบจากข้อมูลในระบบตามสิทธิ์ของคุณ"}</div>
+              <div className="text-[11.5px] text-slate-500">{busy ? "กำลังตอบ…" : "ผู้ช่วย AI · ตอบจากข้อมูลในระบบตามสิทธิ์ของคุณ"}</div>
             </div>
             <HeadBtn onClick={reset} label="เริ่มบทสนทนาใหม่" disabled={!msgs.length}>
               <SquarePen className="size-4" />
@@ -192,7 +196,7 @@ export function AIPanel({ open, onOpenChange, menu = [] }: { open: boolean; onOp
               {!msgs.length && (
                 <div className="ai-pop pt-6 sm:pt-10">
                   <AIOrb size={44} />
-                  <h2 className="mt-4 text-[19px] font-semibold leading-snug text-ink">สวัสดีครับ{user ? ` คุณ${user.nickname}` : ""}</h2>
+                  <h2 className="mt-4 text-[19px] font-semibold leading-snug text-ink">สวัสดีครับ{user ? ` คุณ${user.nickname}` : ""} ผม {AI_NAME}</h2>
                   <p className="mt-1 text-[13.5px] leading-relaxed text-slate-600">ผมเห็นข้อมูลในระบบและหน้าจอที่คุณเปิดอยู่ ถามได้ทั้งตัวเลข สรุปงาน ให้ช่วยร่างอีเมลหรือข้อความ หรือถามว่าต้องทำอะไรที่เมนูไหน</p>
                   <div className="mt-5 text-[12px] font-medium text-slate-500">เกี่ยวกับหน้านี้</div>
                   <div className={cn("mt-1.5 grid gap-2", wide ? "sm:grid-cols-2" : "")}>
@@ -348,7 +352,7 @@ type SpeechRec = {
 function screenContext(path: string, menu: { label: string; href: string }[]) {
   const main = typeof document !== "undefined" ? document.querySelector("main") : null;
   const title = main?.querySelector("h1")?.textContent?.trim() ?? "";
-  const screen = (main?.innerText ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").slice(0, 6000);
+  const screen = (main?.innerText ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").slice(0, 2200);
   return [
     "== หน้าจอที่ผู้ใช้เปิดอยู่ ==",
     `หน้า: ${title} (${path})`,

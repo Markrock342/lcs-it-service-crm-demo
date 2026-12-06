@@ -46,7 +46,7 @@ export function CommandPalette({ open, onOpenChange, onAI }: { open: boolean; on
       return { id: "n-" + n.href, group: "ไปที่หน้า", label: n.th, sub: n.label, href: n.href, icon: <Icon /> };
     });
     const hits: Item[] = searchAll(data, q, 12).map((h, i) => ({ id: "h-" + i, group: "ผลการค้นหา", label: h.label, sub: h.sub, href: h.href, kind: h.kind }));
-    const askAI: Item[] = s ? [{ id: "ai-ask", group: "ถาม AI", label: `ถาม AI: “${q.trim()}”`, sub: "ให้ผู้ช่วยตอบจากข้อมูลในระบบ", icon: <Sparkles />, run: () => askAssistant(q) }] : [];
+    const askAI: Item[] = s ? [{ id: "ai-ask", group: "ถาม AI", label: `ถาม KIM: “${q.trim()}”`, sub: "ให้ผู้ช่วย AI ตอบจากข้อมูลในระบบ", icon: <Sparkles />, run: () => askAssistant(q) }] : [];
     return s ? [...askAI, ...hits, ...actions, ...nav] : [...actions, ...nav];
   }, [q, data, role, onAI]);
 
