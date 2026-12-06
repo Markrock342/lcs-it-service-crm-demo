@@ -205,7 +205,13 @@ export function appForPath(path: string): AppDef | undefined {
 /** the factory app is part of the generic (LCS) edition only */
 /** apps that belong to an IT reseller and make no sense in the auto-parts factory build */
 const IT_ONLY = ["licenses", "service", "projects"];
-const APPS_RAW: AppDef[] = ALL_APPS.filter((a) => (a.key !== "factory" || process.env.NEXT_PUBLIC_EDITION === "generic") && !(process.env.NEXT_PUBLIC_INDUSTRY === "auto" && IT_ONLY.includes(a.key)));
+const IS_AUTO_INDUSTRY = process.env.NEXT_PUBLIC_INDUSTRY === "auto";
+// auto-parts edition: the service app is hidden, so customer quality complaints live under CRM
+const withAutoComplaints = (a: AppDef): AppDef =>
+  IS_AUTO_INDUSTRY && a.key === "crm"
+    ? { ...a, paths: [...a.paths, "/tickets/"], sections: [...a.sections, { label: "คุณภาพ", en: "Quality", items: [I("ข้อร้องเรียนคุณภาพ", "Quality Complaints", "/tickets/", "tickets")] }] }
+    : a;
+const APPS_RAW: AppDef[] = ALL_APPS.filter((a) => (a.key !== "factory" || process.env.NEXT_PUBLIC_EDITION === "generic") && !(IS_AUTO_INDUSTRY && IT_ONLY.includes(a.key))).map(withAutoComplaints);
 
 /** auto-parts edition: Odoo-style Thai menu names (tx is a no-op elsewhere) */
 export const APPS: AppDef[] = APPS_RAW.map((a) => ({ ...a, name: tx(a.name), sections: a.sections.map((sec) => ({ ...sec, label: tx(sec.label), items: sec.items.map((it) => ({ ...it, label: tx(it.label) })) })) }));
