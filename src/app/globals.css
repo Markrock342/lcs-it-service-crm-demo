@@ -160,6 +160,104 @@ tr {
 .lcs-slide {
   animation: lcs-slide 200ms var(--ease) both;
 }
+/* ---------- motion that answers an action ---------- */
+@keyframes lcs-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.lcs-pop { animation: lcs-pop 220ms var(--ease) both; }
+@keyframes lcs-fade { from { opacity: 0; } to { opacity: 1; } }
+.lcs-fade { animation: lcs-fade 180ms var(--ease) both; }
+/* page change: content settles in once (sidebar/header stay still) */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: page-enter 260ms var(--ease) both; }
+/* press feedback on buttons */
+button:not(:disabled):active,
+a[role="button"]:active { transition-duration: 60ms; }
+
+/* ---------- AI identity: plum → teal ring, the one continuous motion in the UI ---------- */
+:root {
+  --ai-a: #714b67;
+  --ai-b: #017e84;
+  --ai-c: #c3a3ba;
+}
+@property --ai-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.ai-orb {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  border-radius: 9999px;
+  background: conic-gradient(from var(--ai-angle), var(--ai-a), var(--ai-b), var(--ai-c), var(--ai-a));
+}
+.ai-orb-core {
+  position: absolute;
+  inset: 22%;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(113, 75, 103, 0.12);
+  transition: inset 300ms var(--ease);
+}
+.ai-orb.is-busy { animation: ai-turn 1.1s linear infinite; }
+.ai-orb.is-busy .ai-orb-core { inset: 28%; animation: ai-breathe 1.1s ease-in-out infinite; }
+.ai-fab .ai-orb-core { background: #2b1a27; box-shadow: none; }
+@keyframes ai-turn { to { --ai-angle: 360deg; } }
+@keyframes ai-breathe { 50% { inset: 32%; } }
+/* shimmer on the "thinking" label */
+.ai-shimmer {
+  background: linear-gradient(90deg, #94a3b8 0%, #94a3b8 35%, #714b67 50%, #94a3b8 65%, #94a3b8 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ai-shimmer 1.6s linear infinite;
+}
+@keyframes ai-shimmer { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+/* caret after the last character while text is arriving */
+.ai-text.is-streaming > :last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 4px;
+  border-radius: 9999px;
+  background: var(--ai-a);
+  vertical-align: 0.05em;
+  animation: ai-caret 0.9s ease-in-out infinite;
+}
+.ai-text.is-streaming > ul:last-child::after,
+.ai-text.is-streaming > ol:last-child::after { display: none; }
+.ai-text.is-streaming > ul:last-child > li:last-child::after,
+.ai-text.is-streaming > ol:last-child > li:last-child::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 4px;
+  border-radius: 9999px;
+  background: var(--ai-a);
+  animation: ai-caret 0.9s ease-in-out infinite;
+}
+@keyframes ai-caret { 50% { opacity: 0.25; transform: scale(0.7); } }
+.ai-pop { animation: lcs-pop 240ms var(--ease) both; }
+.ai-fade { animation: lcs-fade 240ms var(--ease) both; }
+.ai-panel { animation: lcs-pop 220ms var(--ease) both; transform-origin: bottom right; }
+.ai-chips { scrollbar-width: none; }
+.ai-chips::-webkit-scrollbar { display: none; }
+/* AI-written blocks elsewhere in the app (factory summary, decision room) */
+.ai-surface {
+  position: relative;
+  border-radius: 12px;
+  background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, rgba(113, 75, 103, 0.45), rgba(1, 126, 132, 0.35)) border-box;
+  border: 1px solid transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

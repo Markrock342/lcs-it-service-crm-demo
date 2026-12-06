@@ -17,6 +17,31 @@ async function pickModels(key) {
   if (list.length) MODELS_CACHE = { at: Date.now(), list };
   return list;
 }
+/** Groq SSE (OpenAI format) → plain text chunks of the answer */
+function sseToText(body) {
+  const dec = new TextDecoder();
+  const enc = new TextEncoder();
+  let buf = "";
+  return body.pipeThrough(
+    new TransformStream({
+      transform(chunk, ctrl) {
+        buf += dec.decode(chunk, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop();
+        for (const line of lines) {
+          const t = line.trim();
+          if (!t.startsWith("data:")) continue;
+          const d = t.slice(5).trim();
+          if (d === "[DONE]") continue;
+          try {
+            const piece = JSON.parse(d)?.choices?.[0]?.delta?.content;
+            if (piece) ctrl.enqueue(enc.encode(piece));
+          } catch {}
+        }
+      },
+    }),
+  );
+}
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
 async function ai(request, env) {
@@ -40,15 +65,16 @@ async function ai(request, env) {
   const system = [
     `คุณคือผู้ช่วยในระบบ ERP & CRM ของ ${str(b.company, 120) || "บริษัท"} ช่วยพนักงานตอบคำถามเรื่องข้อมูลธุรกิจและวิธีใช้ระบบ`,
     b.user ? `ผู้ใช้ที่กำลังคุย: ${str(b.user, 120)}` : "",
-    "ตอบเป็นภาษาไทย สั้น กระชับ เป็นกันเอง ใช้หัวข้อย่อยเมื่อมีหลายรายการ ไม่ใช้ตาราง markdown และไม่ใช้ตัวหนาแบบ **",
+    "ตอบเป็นภาษาไทย สั้น กระชับ เป็นกันเอง ใช้หัวข้อย่อย (- ) เมื่อมีหลายรายการ ใช้ตัวหนา ** เฉพาะตัวเลขหรือชื่อเอกสารที่สำคัญ ไม่ใช้ตาราง markdown",
     "ตัวเลขของบริษัทให้ใช้จากข้อมูลด้านล่างเท่านั้น ห้ามเดาหรือแต่งตัวเลข ถ้าข้อมูลไม่มีให้บอกตรงๆ และแนะนำเมนูที่ควรเปิดดู",
     "ถ้าข้อมูลระบุว่าผู้ใช้ไม่มีสิทธิ์ ห้ามเปิดเผยหรือประมาณค่าข้อมูลนั้น",
     "คุณสร้าง แก้ไข หรืออนุมัติเอกสารไม่ได้ ถ้าผู้ใช้ขอ ให้บอกเมนูที่ต้องทำเอง",
     "ไม่ต้องบอกว่าคุณเป็นโมเดลอะไรหรือใครพัฒนา ถ้าถูกถาม ให้ตอบว่าเป็นผู้ช่วยของระบบนี้",
+    "ไม่ต้องทักทายหรือแนะนำตัวซ้ำ ตอบเข้าเรื่องเลย",
     "",
     str(b.context, 16000),
   ]
-    .filter((x, i) => x || i === 7)
+    .filter((x, i) => x || i === 8)
     .join("\n");
   const why = [];
   const models = await pickModels(env.GROQ_API_KEY);
@@ -58,16 +84,17 @@ async function ai(request, env) {
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { authorization: "Bearer " + env.GROQ_API_KEY, "content-type": "application/json" },
-        body: JSON.stringify({ model, temperature: 0.3, max_tokens: 700, messages: [{ role: "system", content: system }, ...msgs] }),
+        body: JSON.stringify({ model, temperature: 0.3, max_tokens: b.stream ? 1400 : 900, stream: !!b.stream, messages: [{ role: "system", content: system }, ...msgs] }),
       });
       if (!r.ok) {
         const t = await r.text();
         why.push(`${model}: ${r.status} ${t.slice(0, 160)}`);
         continue;
       }
+      if (b.stream && r.body) return new Response(sseToText(r.body), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
       const d = await r.json();
       const reply = d?.choices?.[0]?.message?.content;
-      if (reply) return J({ reply: String(reply).replace(/\*\*/g, "") });
+      if (reply) return J({ reply: String(reply) });
     } catch (e) {
       why.push(`${model}: ${String(e).slice(0, 120)}`);
     }

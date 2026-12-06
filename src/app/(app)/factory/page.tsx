@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, Bot, CircleAlert, Info, RefreshCw } from "lucide-react";
+import { AlertTriangle, CircleAlert, Info, RefreshCw } from "lucide-react";
 import { useData } from "@/store/crm-store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { KpiCard, PageHeader } from "@/components/shared/page";
 import { useAuth } from "@/components/shared/hooks";
 import { MapBadge } from "@/components/erp/tone-badge";
 import { MACHINE_STATUS, WO_STATUS } from "@/components/erp/mfg-ui";
-import { askAI } from "@/lib/ai-client";
+import { streamAI } from "@/lib/ai-client";
+import { AIOrb, AIText, AIThinking } from "@/components/ai/ai-ui";
 import { factoryAlerts, factoryContext, factoryKPIs, isLateWO, isOpenWO, mfgOf, woProgress } from "@/services/mfg-selectors";
 import { fmtDate } from "@/lib/utils";
 
@@ -41,12 +42,16 @@ export default function FactoryPage() {
   const alerts = factoryAlerts(data);
   const [summary, setSummary] = React.useState<{ text: string; at: string; computed: boolean } | null>(null);
   const [busy, setBusy] = React.useState(false);
+  const [live, setLive] = React.useState<string | null>(null);
   const P = (id: string) => data.products.find((p) => p.id === id);
 
   const summarize = async () => {
     setBusy(true);
-    const reply = await askAI({ messages: [{ role: "user", content: SUMMARY_Q }], context: factoryContext(data), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" });
+    setSummary(null);
+    setLive("");
+    const reply = await streamAI({ messages: [{ role: "user", content: SUMMARY_Q }], context: factoryContext(data), company: data.settings.companyNameTh, user: user ? `${user.name} (${user.position})` : "" }, setLive);
     setSummary({ text: reply ?? fallbackSummary(alerts, k), at: new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }), computed: !reply });
+    setLive(null);
     setBusy(false);
   };
 
@@ -66,25 +71,25 @@ export default function FactoryPage() {
       </div>
 
       <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <Card className="p-4" data-testid="ai-summary">
+        <Card className="ai-surface p-4" data-testid="ai-summary">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-full bg-[#714B67] text-white">
-                <Bot className="size-4" />
-              </span>
+              <AIOrb busy={busy} size={32} />
               <div>
                 <div className="text-[14px] font-semibold text-ink">สรุปรายงานประจำวันโดย AI</div>
                 <div className="text-[12px] text-slate-500">อ่านจากใบสั่งผลิต QC วัตถุดิบ และเครื่องจักรในระบบ</div>
               </div>
             </div>
             <Button size="sm" onClick={summarize} disabled={busy} data-testid="ai-summarize">
-              <RefreshCw className={busy ? "animate-spin" : ""} /> {summary ? "สรุปใหม่" : "ให้ AI สรุปวันนี้"}
+              <RefreshCw /> {summary ? "สรุปใหม่" : busy ? "กำลังสรุป" : "ให้ AI สรุปวันนี้"}
             </Button>
           </div>
-          {summary ? (
-            <div>
-              <div className="whitespace-pre-line rounded-md border border-hairline bg-[#f9fafb] p-3 text-[13.5px] leading-relaxed text-slate-800" data-testid="ai-summary-text">
-                {summary.text}
+          {busy ? (
+            <div className="rounded-lg bg-[#faf8fa] p-3">{live ? <AIText text={live} streaming /> : <AIThinking label="กำลังอ่านใบสั่งผลิต QC วัตถุดิบ และเครื่องจักร" />}</div>
+          ) : summary ? (
+            <div className="ai-fade">
+              <div className="rounded-lg bg-[#faf8fa] p-3" data-testid="ai-summary-text">
+                <AIText text={summary.text} />
               </div>
               <div className="mt-1.5 text-[11px] text-slate-400">
                 สรุปเมื่อ {summary.at}
@@ -92,7 +97,7 @@ export default function FactoryPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-md border border-dashed border-hairline p-6 text-center text-[13px] text-slate-500">{busy ? "กำลังสรุป…" : "กดปุ่มเพื่อให้ AI สรุปว่าวันนี้อะไรต้องตัดสินใจก่อน"}</div>
+            <div className="rounded-lg border border-dashed border-hairline p-6 text-center text-[13px] text-slate-500">กดปุ่มเพื่อให้ AI สรุปว่าวันนี้อะไรต้องตัดสินใจก่อน</div>
           )}
         </Card>
 
