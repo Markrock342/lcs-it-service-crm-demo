@@ -26,7 +26,7 @@ import {
   type AIAnswer,
 } from "@/services/ai-sim";
 import { cn } from "@/lib/utils";
-import { AI_NAME } from "@/lib/brand";
+import { AI_NAME, MANUAL_URL } from "@/lib/brand";
 import { streamAI } from "@/lib/ai-client";
 import { factoryContext } from "@/services/mfg-selectors";
 import {
@@ -645,6 +645,7 @@ function screenContext(path: string, menu: { label: string; href: string }[]) {
     "== หน้าจอที่ผู้ใช้เปิดอยู่ ==",
     `หน้า: ${title} (${path})`,
     screen,
+    (MANUAL_URL ? `คู่มือการใช้งาน PDF: [เปิดคู่มือ](${MANUAL_URL}) (หรือเมนูรูปโปรไฟล์มุมขวาบน > คู่มือการใช้งาน)` : ""),
     "== เมนูที่ผู้ใช้เข้าได้ (ใช้ลิงก์รูปแบบ [ชื่อเมนู](/path/) เมื่อแนะนำให้ไปหน้าไหน) ==",
     menu.map((m) => `${m.label}: ${m.href}`).join("\n"),
   ].join("\n");
