@@ -60,7 +60,7 @@ type TaskInput = { task: string; prompt: string; context?: string; company: stri
 
 /** One focused job for KIM (read a document, map columns, write a report). Returns the text, or null when unavailable. Retries once when the quota is busy. */
 export async function askTask(i: TaskInput & { json?: boolean }, timeoutMs = 45000): Promise<string | null> {
-  for (const wait of [0, 7000]) {
+  for (const wait of i.image ? [0, 8000, 20000] : [0, 7000]) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     try {
       const ctrl = new AbortController();
