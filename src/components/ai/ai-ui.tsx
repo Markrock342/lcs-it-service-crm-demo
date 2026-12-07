@@ -34,12 +34,19 @@ export function AIThinking({ label }: { label?: string }) {
 }
 
 const bold = (s: string, key: string) =>
-  s.split(/(\*\*[^*]+\*\*)/g).map((p, i) => (p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <strong key={key + i} className="font-semibold text-ink">{p.slice(2, -2)}</strong> : <React.Fragment key={key + i}>{p.replace(/\*\*/g, "")}</React.Fragment>));
+  s.replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1$2").split(/(\*\*[^*]+\*\*)/g).map((p, i) => (p.startsWith("**") && p.endsWith("**") && p.length > 4 ? <strong key={key + i} className="font-semibold text-ink">{p.slice(2, -2)}</strong> : <React.Fragment key={key + i}>{p.replace(/\*\*/g, "")}</React.Fragment>));
 // [label](/path) → in-app link; **bold**; everything else plain text
 const inline = (s: string, key: string) =>
-  s.split(/(\[[^\]]+\]\(\/[^)\s]*\))/g).map((p, i) => {
-    const m = /^\[([^\]]+)\]\((\/[^)\s]*)\)$/.exec(p);
+  s.split(/(\[[^\]]+\]\((?:\/|https:\/\/(?:www\.)?limitcode\.shop\/)[^)\s]*\))/g).map((p, i) => {
+    const m = /^\[([^\]]+)\]\(((?:\/|https:\/\/(?:www\.)?limitcode\.shop\/)[^)\s]*)\)$/.exec(p);
     if (!m) return <React.Fragment key={key + "t" + i}>{bold(p, key + i + "-")}</React.Fragment>;
+    if (m[2].startsWith("https://"))
+      return (
+        <a key={key + "x" + i} href={m[2]} target="_blank" rel="noopener" className="ai-link mx-0.5 inline-flex items-center gap-0.5 rounded-md px-1.5 py-px align-baseline text-[12.5px] font-medium">
+          {m[1].replace(/\*\*/g, "")}
+          <ArrowUpRight className="size-3" />
+        </a>
+      );
     return (
       <Link key={key + "l" + i} href={m[2].replace(/^\/demo_erp_ai/, "")} className="ai-link mx-0.5 inline-flex items-center gap-0.5 rounded-md px-1.5 py-px align-baseline text-[12.5px] font-medium">
         {m[1].replace(/\*\*/g, "")}

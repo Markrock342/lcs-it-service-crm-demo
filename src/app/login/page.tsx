@@ -4,7 +4,7 @@ import { useCRM, useSession } from "@/store/crm-store";
 import { HOME_BY_ROLE } from "@/lib/permissions";
 import { ROLE_DESC, ROLE_LABEL } from "@/lib/constants";
 import type { RoleKey } from "@/lib/types";
-import { APP_NAME, AUTO_PARTS } from "@/lib/brand";
+import { APP_NAME, AUTO_PARTS, MANUAL_URL } from "@/lib/brand";
 import { asset } from "@/lib/asset";
 import { AUTO_LOGIN_IMAGE } from "@/lib/product-image";
 
@@ -49,6 +49,11 @@ export default function LoginPage() {
           </div>
           <h2 className="mt-3 text-[24px] font-semibold text-ink">เข้าสู่ระบบ</h2>
           <p className="mt-1 text-[13.5px] text-slate-500">เลือกบทบาทเพื่อดูว่าแต่ละแผนกเห็นเมนู ข้อมูล และสิทธิ์ต่างกันอย่างไร</p>
+          {MANUAL_URL && (
+            <a href={MANUAL_URL} target="_blank" rel="noopener" data-testid="manual-link" className="glass-chip mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium text-[#5e3e56]">
+              📘 คู่มือการใช้งาน (PDF)
+            </a>
+          )}
           <div className="mt-6 space-y-5">
             {DEPT.map((d) => (
               <section key={d.title}>

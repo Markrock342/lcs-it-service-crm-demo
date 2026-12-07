@@ -1,5 +1,5 @@
 "use client";
-import { AI_NAME } from "@/lib/brand";
+import { AI_NAME, MANUAL_URL } from "@/lib/brand";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import {
   Command,
   Languages,
   LogOut,
+  BookOpen,
   RefreshCcw,
   Rows3,
   Rows4,
@@ -206,6 +207,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               {density === "compact" ? <Rows4 className="size-4" /> : <Rows3 className="size-4" />}
             </button>
+            {MANUAL_URL && (
+              <a href={MANUAL_URL} target="_blank" rel="noopener" title="คู่มือการใช้งาน (PDF)" data-testid="manual-header" className="hidden h-8 items-center gap-1.5 rounded-[4px] px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05] md:flex">
+                <BookOpen className="size-4" /> คู่มือ
+              </a>
+            )}
             <button onClick={() => setLang(lang === "th" ? "en" : "th")} aria-label={t("ภาษา")} data-testid="lang-toggle" className="flex h-8 cursor-pointer items-center gap-1 rounded-[4px] px-2 text-slate-600 hover:bg-black/[0.05]">
               <Languages className="size-4" /> <span className="num text-[11px]">{lang === "th" ? "EN" : "TH"}</span>
             </button>
@@ -229,6 +235,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </DropdownMenuItem>
                 ))}
                 <DropdownMenuSeparator />
+                {MANUAL_URL && (
+                  <DropdownMenuItem onSelect={() => window.open(MANUAL_URL, "_blank", "noopener")} data-testid="manual-menu">
+                    <BookOpen />
+                    คู่มือการใช้งาน (PDF)
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => setResetOpen(true)}>
                   <RefreshCcw />
                   Reset Demo Data
