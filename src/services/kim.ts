@@ -18,7 +18,7 @@ const B = (n: number) => "฿" + Math.round(n).toLocaleString();
 /** Everything that should be bought now: stock items below reorder point plus factory materials short for planned work */
 export function reorderItems(d: CRMData) {
   const out = new Map<string, { p: Product; qty: number; why: string }>();
-  for (const p of d.products.filter((x) => isStockProduct(x) && x.reorderPoint > 0 && x.category !== "วัตถุดิบ")) {
+  for (const p of d.products.filter((x) => isStockProduct(x) && x.reorderPoint > 0 && x.category !== "วัตถุดิบ" && !bomForFG(d, x.id))) {
     const s = stockInfo(d, p.id);
     if (s.available + s.incoming < p.reorderPoint) out.set(p.id, { p, qty: Math.max(1, p.reorderPoint * 2 - s.available - s.incoming), why: `พร้อมขาย ${s.available} · กำลังเข้า ${s.incoming} · จุดสั่งซื้อ ${p.reorderPoint}` });
   }
