@@ -1,0 +1,195 @@
+// Records a ~60-second, silent, loopable booth clip from the real ERP (auto-parts edition).
+//
+// 1. Start the app:  NEXT_PUBLIC_EDITION=generic NEXT_PUBLIC_INDUSTRY=auto npm run dev
+// 2. Record:         npm i --no-save playwright@1.49.1 && npx playwright install chromium
+//                    node scripts/record-booth-clip.mjs            (BASE defaults to http://localhost:3000)
+// 3. Output:         booth-clip/booth-clip.webm  and, if ffmpeg is installed, booth-clip/booth-clip.mp4
+//
+// Captions and the pointer are drawn into the page while recording, so the clip explains itself without sound.
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+let chromium;
+try {
+  ({ chromium } = require("playwright"));
+} catch {
+  ({ chromium } = await import("playwright"));
+}
+
+const BASE = (process.env.BASE ?? "http://localhost:3000").replace(/\/$/, "");
+const OUT = join(process.cwd(), "booth-clip");
+const W = 1920;
+const H = 1080;
+
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch();
+const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: "th-TH", recordVideo: { dir: OUT, size: { width: W, height: H } } });
+const tStart = Date.now(); // video time zero
+const page = await context.newPage();
+const wait = (ms) => page.waitForTimeout(ms);
+
+// ---------- overlay: caption bar, title card, pointer ----------
+const OVERLAY = `
+(() => {
+  if (document.getElementById("bc-root")) return;
+  const css = document.createElement("style");
+  css.textContent = \`
+    #bc-cap{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:2147483646;
+      background:#0f1b2d;color:#fff;font:600 34px/1.35 "Sarabun","Thonburi","Noto Sans Thai",system-ui,sans-serif;padding:16px 34px 20px;border-radius:10px;
+      box-shadow:0 18px 40px rgba(15,27,45,.35);transition:opacity .45s,transform .45s;max-width:1500px;text-align:center}
+    #bc-cap.on{opacity:1;transform:translateX(-50%) translateY(0)}
+    #bc-cap b{color:#ffb547;font-weight:700}
+    #bc-card{position:fixed;inset:0;z-index:2147483647;background:#0f1b2d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+      gap:22px;opacity:0;pointer-events:none;transition:opacity .6s;font-family:"Sarabun","Thonburi","Noto Sans Thai",system-ui,sans-serif;text-align:center}
+    #bc-card.on{opacity:1}
+    #bc-card .t{font-size:92px;font-weight:700;letter-spacing:-.01em}
+    #bc-card .s{font-size:40px;color:#c9d6ea;line-height:1.45}
+    #bc-card .k{margin-top:18px;font-size:30px;color:#0f1b2d;background:#ffb547;border-radius:999px;padding:10px 34px 14px;font-weight:700}
+    #bc-ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;z-index:2147483645;
+      background:rgba(255,181,71,.35);border:3px solid #ff9f1a;transition:left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1),transform .15s;pointer-events:none}
+    #bc-ptr.tap{transform:scale(.7)}
+  \`;
+  document.head.appendChild(css);
+  const root = document.createElement("div");
+  root.id = "bc-root";
+  root.innerHTML = '<div id="bc-cap"></div><div id="bc-card"></div><div id="bc-ptr" style="left:${W / 2}px;top:${H / 2}px"></div>';
+  document.body.appendChild(root);
+})();`;
+const overlay = () => page.evaluate(OVERLAY);
+const caption = async (html) => {
+  await overlay();
+  await page.evaluate((h) => {
+    const c = document.getElementById("bc-cap");
+    c.classList.remove("on");
+    setTimeout(() => {
+      c.innerHTML = h;
+      if (h) c.classList.add("on");
+    }, h ? 250 : 0);
+  }, html);
+};
+const card = async (show, title = "", sub = "", chip = "") => {
+  await overlay();
+  await page.evaluate(
+    ({ show, title, sub, chip }) => {
+      const c = document.getElementById("bc-card");
+      if (title) c.innerHTML = `<div class="t">${title}</div><div class="s">${sub}</div>${chip ? `<div class="k">${chip}</div>` : ""}`;
+      c.classList.toggle("on", show);
+    },
+    { show, title, sub, chip },
+  );
+};
+const pointTo = async (locator) => {
+  await locator.scrollIntoViewIfNeeded();
+  const b = await locator.boundingBox();
+  if (!b) return;
+  await overlay();
+  await page.evaluate(({ x, y }) => Object.assign(document.getElementById("bc-ptr").style, { left: `${x}px`, top: `${y}px` }), { x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  await wait(800);
+};
+const tap = async (locator) => {
+  await pointTo(locator);
+  await page.evaluate(() => document.getElementById("bc-ptr").classList.add("tap"));
+  await locator.click();
+  await wait(150);
+  await page.evaluate(() => document.getElementById("bc-ptr").classList.remove("tap"));
+};
+const scrollTo = async (locator) => {
+  const b = await locator.boundingBox();
+  if (b) await page.evaluate((y) => window.scrollBy({ top: y - 110, behavior: "smooth" }), b.y);
+  await wait(900);
+};
+const go = async (path) => {
+  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
+  await overlay();
+};
+
+// ---------- the clip ----------
+const TITLE = ["FactoryPilot AI", "ห้องตัดสินใจของโรงงาน<br/>ให้ AI ช่วยคิดก่อนตอบรับคำสั่งซื้อ", "ทีม Bytebunny"];
+
+await go("/login/");
+await page.evaluate(() => {
+  try {
+    localStorage.clear();
+  } catch {}
+});
+await page.reload({ waitUntil: "networkidle" });
+await card(true, ...TITLE);
+const t0 = Date.now(); // the clip is cut to start here (title card fully on)
+await wait(3200);
+await card(false);
+await caption("ERP + AI สำหรับ<b>โรงงานผลิตชิ้นส่วนยานยนต์</b>");
+await wait(1200);
+await tap(page.locator('[data-role="CEO"]'));
+await page.waitForLoadState("networkidle");
+await wait(800);
+
+await caption("ข้อมูลทุกแผนกอยู่ในระบบเดียว ขาย จัดซื้อ คลัง ผลิต บัญชี");
+await wait(3500);
+await page.evaluate(() => window.scrollBy({ top: 520, behavior: "smooth" }));
+await wait(2500);
+
+await go("/factory/");
+await caption("เห็นงานผลิต เครื่องจักร และวัตถุดิบ <b>ทันที</b>");
+await wait(5000);
+
+await go("/factory/decision-room/");
+await caption("ลูกค้าขอ <b>10,000 ชิ้น ส่งใน 10 วัน</b> รับดีไหม?");
+await pointTo(page.locator("#dr-qty"));
+await wait(1800);
+await pointTo(page.locator('[data-testid="dr-verdict"]'));
+await caption("ระบบตรวจวัตถุดิบ กำลังผลิต และกำไร แล้วแนะนำแผนพร้อมเหตุผล");
+await wait(4200);
+
+await tap(page.locator('[data-testid="dr-scenario-ผู้ขายส่งช้า 2 วัน"]'));
+await caption("ถ้า<b>ผู้ขายเหล็กส่งช้า 2 วัน</b> ระบบเปลี่ยนเป็นสั่งวัตถุดิบด่วนทันที");
+await pointTo(page.locator('[data-testid="dr-recommended"]'));
+await wait(3200);
+await scrollTo(page.locator('[data-testid="dr-plans"]'));
+await wait(2600);
+
+await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+await wait(900);
+await tap(page.locator('[data-testid="dr-scenario-เครื่องคอขวดเสีย 3 วัน"]'));
+await caption("ถ้า<b>หุ่นยนต์เชื่อมเสีย 3 วัน</b> ระบบแนะนำเพิ่มกะล่วงเวลา");
+await pointTo(page.locator('[data-testid="dr-recommended"]'));
+await wait(4200);
+
+await scrollTo(page.locator('[data-testid="dr-explain"]'));
+await tap(page.locator('[data-testid="dr-explain-btn"]'));
+await caption("AI อธิบายเหตุผลเป็นภาษาคน ตรวจสอบย้อนหลังได้");
+await page.locator('[data-testid="dr-explain-text"]').waitFor({ timeout: 20000 });
+await wait(4200);
+
+await scrollTo(page.locator('[data-testid="dr-plans"]'));
+const recCard = page.locator('[data-testid^="dr-plan-"]').filter({ hasText: "ระบบแนะนำ" });
+await tap(recCard.locator('[data-testid^="dr-approve-"]'));
+await caption("<b>คนเป็นผู้อนุมัติเสมอ</b> และทุกการตัดสินใจถูกบันทึก");
+await scrollTo(page.locator('[data-testid="dr-log"]'));
+await wait(3800);
+
+await caption("");
+await card(true, ...TITLE.slice(0, 2), "ลองเล่นได้ที่บูธ · ฝากโหวตให้ทีม Bytebunny");
+await wait(3600);
+const t1 = Date.now();
+
+await page.close();
+await context.close();
+await browser.close();
+
+const raw = readdirSync(OUT).find((f) => f.endsWith(".webm"));
+renameSync(join(OUT, raw), join(OUT, "booth-clip.webm"));
+
+// Cut the login/loading lead-in so the clip opens on the title card and ends on one: it loops cleanly.
+const start = (t0 - tStart) / 1000;
+const clipLen = (t1 - t0) / 1000;
+try {
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", start.toFixed(2), "-i", join(OUT, "booth-clip.webm"), "-t", clipLen.toFixed(2), "-r", "30", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-an", join(OUT, "booth-clip.mp4")]);
+  console.log(`booth-clip/booth-clip.mp4  (${clipLen.toFixed(1)} s)`);
+} catch {
+  console.log(`booth-clip/booth-clip.webm recorded. ffmpeg was not found, so no mp4: install it (brew install ffmpeg), or trim from ${start.toFixed(1)} s for ${clipLen.toFixed(1)} s.`);
+}
