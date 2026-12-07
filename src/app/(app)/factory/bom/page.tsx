@@ -42,7 +42,7 @@ export default function BomPage() {
                   {b.lines.map((l) => (
                     <tr key={l.productId} className="border-t border-hairline">
                       <td className="py-1.5">
-                        <Link href={`/inventory/product/?id=${l.productId}`} className="text-[#017e84] hover:underline">
+                        <Link href={`/inventory/product/?id=${l.productId}`} className="text-link hover:underline">
                           {P(l.productId)?.sku}
                         </Link>{" "}
                         {P(l.productId)?.name}

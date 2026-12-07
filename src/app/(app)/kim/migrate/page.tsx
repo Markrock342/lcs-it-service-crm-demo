@@ -114,14 +114,14 @@ export default function MigratePage() {
     <div className="mx-auto max-w-[1180px]">
       <PageHeader title="ย้ายระบบในวันเดียว" description="อัปโหลดไฟล์ที่ส่งออกจากโปรแกรมเดิม (Express, WINSpeed, Excel ที่ทำเอง) KIM ดูว่าเป็นข้อมูลอะไร จับคู่คอลัมน์ ตรวจข้อมูลซ้ำและข้อมูลไม่ครบ แล้วนำเข้าให้" />
       <section className="kim-tile mb-4 flex flex-wrap items-center gap-3 p-4">
-        <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-[#714B67] to-[#017e84] text-white"><DatabaseZap className="size-5" /></span>
+        <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-link text-white"><DatabaseZap className="size-5" /></span>
         <div className="min-w-0 flex-1">
           <div className="text-[14px] font-semibold text-ink">{sheet ? `${sheet.file} · ${sheet.rows.length} แถว` : "เลือกไฟล์จากระบบเดิม"}</div>
           <div className="text-[12px] text-slate-500">ไม่ต้องจัดรูปแบบไฟล์ใหม่ ชื่อคอลัมน์แบบไหนก็ได้</div>
         </div>
-        <button onClick={() => analyse({ ...SAMPLES.CUSTOMER, rows: SAMPLES.CUSTOMER.rows.map((r) => Object.fromEntries(SAMPLES.CUSTOMER.headers.map((h, i) => [h, r[i]]))) })} data-testid="mig-sample-cus" className="glass-chip flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-[#5e3e56]"><FileSpreadsheet className="size-4" /> ตัวอย่าง: ลูกหนี้จาก Express</button>
-        <button onClick={() => analyse({ ...SAMPLES.PRODUCT, rows: SAMPLES.PRODUCT.rows.map((r) => Object.fromEntries(SAMPLES.PRODUCT.headers.map((h, i) => [h, r[i]]))) })} className="glass-chip flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-[#5e3e56]"><FileSpreadsheet className="size-4" /> ตัวอย่าง: สินค้าจาก WINSpeed</button>
-        <button onClick={() => fileRef.current?.click()} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[13px] font-semibold text-white hover:bg-[#5e3e56]"><Upload className="size-4" /> อัปโหลดไฟล์</button>
+        <button onClick={() => analyse({ ...SAMPLES.CUSTOMER, rows: SAMPLES.CUSTOMER.rows.map((r) => Object.fromEntries(SAMPLES.CUSTOMER.headers.map((h, i) => [h, r[i]]))) })} data-testid="mig-sample-cus" className="glass-chip flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-blue-700"><FileSpreadsheet className="size-4" /> ตัวอย่าง: ลูกหนี้จาก Express</button>
+        <button onClick={() => analyse({ ...SAMPLES.PRODUCT, rows: SAMPLES.PRODUCT.rows.map((r) => Object.fromEntries(SAMPLES.PRODUCT.headers.map((h, i) => [h, r[i]]))) })} className="glass-chip flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-blue-700"><FileSpreadsheet className="size-4" /> ตัวอย่าง: สินค้าจาก WINSpeed</button>
+        <button onClick={() => fileRef.current?.click()} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700"><Upload className="size-4" /> อัปโหลดไฟล์</button>
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) analyse({ ...(await readSheet(f)), file: f.name }); }} />
       </section>
 
@@ -136,7 +136,7 @@ export default function MigratePage() {
         <div className="ai-fade grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]" data-testid="mig-review">
           <section className="kim-tile p-4">
             <div className="mb-2 flex flex-wrap items-center gap-2">
-              <Sparkles className="size-4 text-[#714B67]" />
+              <Sparkles className="size-4 text-blue-600" />
               <h2 className="flex-1 text-[14.5px] font-semibold text-ink">{byKim ? "KIM จับคู่คอลัมน์ให้แล้ว" : "จับคู่คอลัมน์อัตโนมัติ"}</h2>
               <select value={entity} onChange={(e) => { const v = e.target.value as ImportEntity; setEntity(v); setMapping(heuristic(v, sheet.headers)); }} disabled={state === "done"} className="h-8 rounded-lg border border-hairline bg-white px-2 text-[12.5px]" aria-label="ประเภทข้อมูล">
                 {(Object.keys(IMPORT_FIELDS) as ImportEntity[]).map((e) => <option key={e} value={e}>ข้อมูล{ENTITY_LABEL[e]}</option>)}
@@ -147,7 +147,7 @@ export default function MigratePage() {
                 <div key={h} className="flex items-center gap-2 text-[12.5px]">
                   <span className="min-w-0 flex-1 truncate rounded-lg bg-white/70 px-2.5 py-1.5 font-medium ring-1 ring-black/[0.05]" title={h}>{h}</span>
                   <ArrowRight className="size-3.5 shrink-0 text-slate-400" />
-                  <select value={mapping[h] ?? ""} disabled={state === "done"} onChange={(e) => setMapping((m) => ({ ...m, [h]: e.target.value }))} className={cn("h-8 w-[46%] rounded-lg border bg-white px-2 text-[12.5px]", mapping[h] ? "border-[#714B67]/30" : "border-hairline text-slate-400")}>
+                  <select value={mapping[h] ?? ""} disabled={state === "done"} onChange={(e) => setMapping((m) => ({ ...m, [h]: e.target.value }))} className={cn("h-8 w-[46%] rounded-lg border bg-white px-2 text-[12.5px]", mapping[h] ? "border-blue-600/30" : "border-hairline text-slate-400")}>
                     <option value="">— ไม่นำเข้า —</option>
                     {IMPORT_FIELDS[entity].map((f) => <option key={f.key} value={f.key}>{f.label}{f.required ? " *" : ""}</option>)}
                   </select>
@@ -156,8 +156,8 @@ export default function MigratePage() {
             </div>
             {missing.length > 0 && <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-900">ยังไม่ได้จับคู่ฟิลด์จำเป็น: {missing.map((m) => m.label).join(", ")}</div>}
             {notes.length > 0 && (
-              <div className="mt-3 rounded-xl bg-[#714B67]/[0.06] p-3 text-[12.5px] text-slate-700">
-                <div className="mb-1 font-semibold text-[#5e3e56]">ข้อสังเกตจาก KIM</div>
+              <div className="mt-3 rounded-xl bg-blue-600/[0.06] p-3 text-[12.5px] text-slate-700">
+                <div className="mb-1 font-semibold text-blue-700">ข้อสังเกตจาก KIM</div>
                 <ul className="list-disc space-y-0.5 pl-4">{notes.map((n) => <li key={n}>{n}</li>)}</ul>
               </div>
             )}
@@ -185,7 +185,7 @@ export default function MigratePage() {
             </div>
             {state === "review" && !canImport && <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-[12px] text-amber-900" data-testid="mig-perm">การนำเข้าข้อมูลทำได้โดยฝ่ายบัญชีหรือผู้ดูแลระบบ ลองเข้าระบบด้วยบทบาท “บัญชี” เพื่อกดนำเข้าได้ค่ะ (ตรวจและจับคู่คอลัมน์ดูได้ทุกบทบาท)</div>}
             {state === "review" ? (
-              <button onClick={run} disabled={!okRows || missing.length > 0 || !canImport} data-testid="mig-run" className="mt-3 flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[13px] font-semibold text-white hover:bg-[#5e3e56] disabled:opacity-40">
+              <button onClick={run} disabled={!okRows || missing.length > 0 || !canImport} data-testid="mig-run" className="mt-3 flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700 disabled:opacity-40">
                 <Check className="size-4" /> นำเข้า {okRows} รายการ (ข้ามรายการซ้ำและผิดพลาด)
               </button>
             ) : (

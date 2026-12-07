@@ -117,14 +117,14 @@ export default function SchedulePage() {
     <div className="mx-auto max-w-[1180px]">
       <PageHeader title="แผนส่งของ OEM → แผนผลิต" description="นำเข้าไฟล์ Delivery Schedule ที่ลูกค้าส่งมาทุกสัปดาห์ KIM เทียบกับสต๊อกและงานที่กำลังผลิต แล้วบอกว่าต้องผลิตเพิ่มเท่าไร เสร็จก่อนวันไหน และวัตถุดิบตัวไหนต้องสั่ง" />
       <section className="kim-tile mb-4 flex flex-wrap items-center gap-3 p-4">
-        <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-[#714B67] to-[#017e84] text-white"><CalendarRange className="size-5" /></span>
+        <span className="grid size-10 place-items-center rounded-2xl bg-gradient-to-br from-blue-600 to-link text-white"><CalendarRange className="size-5" /></span>
         <div className="min-w-0 flex-1">
           <div className="text-[14px] font-semibold text-ink">{sched ? sched.file : "ยังไม่ได้นำเข้าแผนส่งของ"}</div>
           <div className="text-[12px] text-slate-500">รองรับ Excel / CSV: คอลัมน์รหัสชิ้นส่วน ชื่อ และจำนวนตามวันส่ง (หัวคอลัมน์เป็นวันที่หรือสัปดาห์)</div>
         </div>
-        <button onClick={useSample} data-testid="sched-sample" className="glass-chip flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-medium text-[#5e3e56]"><FileSpreadsheet className="size-4" /> ใช้แผนตัวอย่าง</button>
+        <button onClick={useSample} data-testid="sched-sample" className="glass-chip flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-medium text-blue-700"><FileSpreadsheet className="size-4" /> ใช้แผนตัวอย่าง</button>
         <button onClick={download} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] text-slate-700 ring-1 ring-hairline hover:bg-white"><Download className="size-4" /> ไฟล์ตัวอย่าง</button>
-        <button onClick={() => fileRef.current?.click()} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[13px] font-semibold text-white hover:bg-[#5e3e56]"><Upload className="size-4" /> นำเข้าไฟล์</button>
+        <button onClick={() => fileRef.current?.click()} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700"><Upload className="size-4" /> นำเข้าไฟล์</button>
         <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
       </section>
 

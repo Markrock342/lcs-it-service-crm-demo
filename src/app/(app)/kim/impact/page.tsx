@@ -51,7 +51,7 @@ export default function ImpactPage() {
             </div>
             <label className="flex items-center gap-2 text-[12.5px] text-slate-600">
               คาดซ่อมเสร็จใน
-              <input type="range" min={1} max={10} value={x.repairDays} onChange={(e) => setRepair((r) => ({ ...r, [x.machine.id]: Number(e.target.value) }))} className="accent-[#714B67]" aria-label="วันซ่อม" />
+              <input type="range" min={1} max={10} value={x.repairDays} onChange={(e) => setRepair((r) => ({ ...r, [x.machine.id]: Number(e.target.value) }))} className="accent-blue-600" aria-label="วันซ่อม" />
               <b className="w-12 text-ink">{x.repairDays} วัน</b>
             </label>
           </div>
@@ -66,7 +66,7 @@ export default function ImpactPage() {
               <div key={r.wo.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/60 p-2.5 text-[12.5px] ring-1 ring-black/[0.04]">
                 <span className="rounded-lg bg-red-50 px-2 py-1 font-semibold text-red-700">{x.machine.code}</span>
                 <ArrowRight className="size-3.5 text-slate-400" />
-                <Link href={`/factory/work-orders/view/?id=${r.wo.id}`} className="rounded-lg bg-white px-2 py-1 font-semibold text-[#017e84] ring-1 ring-hairline hover:underline">{r.wo.no}</Link>
+                <Link href={`/factory/work-orders/view/?id=${r.wo.id}`} className="rounded-lg bg-white px-2 py-1 font-semibold text-link ring-1 ring-hairline hover:underline">{r.wo.no}</Link>
                 <span className="min-w-0 flex-1 truncate text-slate-600">{r.product}</span>
                 <ArrowRight className="size-3.5 text-slate-400" />
                 <span className="rounded-lg bg-white px-2 py-1 ring-1 ring-hairline">{r.customer}</span>
@@ -89,7 +89,7 @@ export default function ImpactPage() {
       ))}
 
       <h2 className="mb-2 mt-6 flex items-center gap-2 text-[15px] font-semibold text-ink">
-        <FlaskConical className="size-4 text-[#714B67]" /> จำลอง: ถ้ารับออเดอร์นี้ ส่งทันไหม
+        <FlaskConical className="size-4 text-blue-600" /> จำลอง: ถ้ารับออเดอร์นี้ ส่งทันไหม
       </h2>
       <section className="kim-tile p-4" data-testid="whatif">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_120px_170px_auto] sm:items-end">
@@ -109,7 +109,7 @@ export default function ImpactPage() {
             ลูกค้าต้องการภายใน
             <input type="date" value={due} min={todayISO()} onChange={(e) => setDue(e.target.value)} className="mt-1 h-9 w-full rounded-lg border border-hairline bg-white px-2 text-[13px]" />
           </label>
-          <button onClick={simulate} data-testid="whatif-run" className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[13px] font-semibold text-white hover:bg-[#5e3e56] active:scale-[0.97]">
+          <button onClick={simulate} data-testid="whatif-run" className="flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700 active:scale-[0.97]">
             <FlaskConical className="size-4" /> จำลอง
           </button>
         </div>

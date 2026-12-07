@@ -22,7 +22,7 @@ export function DialogContent({ className, children, title, description, size = 
       >
         <div className="flex items-center justify-between gap-4 border-b border-hairline bg-white px-4 py-3" data-slot="modal-header">
           <DialogPrimitive.Title className="text-[17px] font-medium text-[#111827]">{title}</DialogPrimitive.Title>
-          <DialogPrimitive.Close className="cursor-pointer rounded-[3px] p-1 text-slate-500 hover:bg-[#e7e9ed] hover:text-ink" aria-label="ปิด">
+          <DialogPrimitive.Close className="cursor-pointer rounded-lg p-1 text-slate-500 hover:bg-[#e7e9ed] hover:text-ink" aria-label="ปิด">
             <X className="size-4" />
           </DialogPrimitive.Close>
         </div>

@@ -34,7 +34,7 @@ export default function QCPage() {
         {waiting.map((w) => (
           <Link key={w.id} href={`/factory/work-orders/view/?id=${w.id}`} className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-2 text-[13px] first:border-t-0 hover:bg-black/[0.02]">
             <span>
-              <span className="docno text-[#017e84]">{w.no}</span> · {P(w.fgId)?.name} {w.qty.toLocaleString()} {P(w.fgId)?.unit}
+              <span className="docno text-link">{w.no}</span> · {P(w.fgId)?.name} {w.qty.toLocaleString()} {P(w.fgId)?.unit}
             </span>
             <span className="flex items-center gap-2 text-[12px] text-slate-500">
               ส่ง {fmtDate(w.dueDate)} <MapBadge map={WO_STATUS} k={w.status} />
@@ -61,7 +61,7 @@ export default function QCPage() {
               <tr key={q.id} className="border-t border-hairline">
                 <td className="docno px-4 py-2">{q.no}</td>
                 <td className="px-2 py-2">
-                  <Link href={`/factory/work-orders/view/?id=${q.woId}`} className="text-[#017e84] hover:underline">{W(q.woId)?.no}</Link>
+                  <Link href={`/factory/work-orders/view/?id=${q.woId}`} className="text-link hover:underline">{W(q.woId)?.no}</Link>
                   <div className="text-[11.5px] text-slate-500">{P(W(q.woId)?.fgId ?? "")?.name}</div>
                 </td>
                 <td className="px-2 py-2 text-[12px]">{fmtDateTime(q.at)}</td>

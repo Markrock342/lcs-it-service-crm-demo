@@ -73,7 +73,7 @@ export default function QualityPage() {
           <div className="px-2 pb-1 pt-1.5 text-[12px] font-semibold text-slate-500">ข้อร้องเรียนที่ยังไม่ปิด ({open.length})</div>
           <div className="max-h-[560px] space-y-1 overflow-y-auto">
             {open.slice(0, 30).map((x) => (
-              <button key={x.id} onClick={() => { setId(x.id); setState("idle"); setText(""); }} className={cn("w-full cursor-pointer rounded-xl px-3 py-2 text-left transition", x.id === id ? "bg-[#714B67] text-white" : "hover:bg-white/70")}>
+              <button key={x.id} onClick={() => { setId(x.id); setState("idle"); setText(""); }} className={cn("w-full cursor-pointer rounded-xl px-3 py-2 text-left transition", x.id === id ? "bg-blue-600 text-white" : "hover:bg-white/70")}>
                 <div className="text-[12.5px] font-semibold">{x.no}</div>
                 <div className={cn("line-clamp-2 text-[12px]", x.id === id ? "text-white/80" : "text-slate-600")}>{x.subject}</div>
               </button>
@@ -84,12 +84,12 @@ export default function QualityPage() {
           {t ? (
             <>
               <div className="flex flex-wrap items-start gap-3 border-b border-black/[0.06] pb-3">
-                <ClipboardCheck className="mt-1 size-6 text-[#714B67]" />
+                <ClipboardCheck className="mt-1 size-6 text-blue-600" />
                 <div className="min-w-0 flex-1">
                   <div className="text-[12px] text-slate-500">8D Report · {data.settings.companyNameTh}</div>
                   <h2 className="text-[18px] font-semibold text-ink">{t.subject}</h2>
                   <div className="text-[12.5px] text-slate-500">
-                    <Link href={`/tickets/view/?id=${t.id}`} className="text-[#017e84] hover:underline">{t.no}</Link> · {co?.name} · รับเรื่อง {fmtDate(t.createdAt.slice(0, 10))}
+                    <Link href={`/tickets/view/?id=${t.id}`} className="text-link hover:underline">{t.no}</Link> · {co?.name} · รับเรื่อง {fmtDate(t.createdAt.slice(0, 10))}
                   </div>
                 </div>
                 <div className="flex gap-1.5 print:hidden">
@@ -98,7 +98,7 @@ export default function QualityPage() {
                       <Printer className="size-4" /> พิมพ์ / PDF
                     </button>
                   )}
-                  <button onClick={run} disabled={busy} data-testid="run-8d" className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[13px] font-semibold text-white hover:bg-[#5e3e56] disabled:opacity-50">
+                  <button onClick={run} disabled={busy} data-testid="run-8d" className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
                     <Sparkles className="size-4" /> {state === "idle" ? "ให้ KIM ร่าง 8D" : "ร่างใหม่"}
                   </button>
                 </div>
@@ -117,7 +117,7 @@ export default function QualityPage() {
               </div>
               {state === "done" && caughtUp && (
                 <div className="ai-fade mt-4 flex flex-wrap gap-2 border-t border-black/[0.06] pt-3 print:hidden">
-                  <button onClick={() => askAssistant(`ร่างอีเมลแจ้งลูกค้า ${co?.name ?? ""} เรื่องมาตรการควบคุมชั่วคราว (containment) ของข้อร้องเรียน ${t.no}: ${t.subject}`)} className="glass-chip flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium text-[#5e3e56]">
+                  <button onClick={() => askAssistant(`ร่างอีเมลแจ้งลูกค้า ${co?.name ?? ""} เรื่องมาตรการควบคุมชั่วคราว (containment) ของข้อร้องเรียน ${t.no}: ${t.subject}`)} className="glass-chip flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium text-blue-700">
                     <Sparkles className="size-3.5" /> ร่างอีเมลแจ้งลูกค้า
                   </button>
                 </div>

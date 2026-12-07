@@ -8,7 +8,7 @@ export const DropdownMenuTrigger = DM.Trigger;
 export function DropdownMenuContent({ className, align = "end", ...props }: React.ComponentProps<typeof DM.Content>) {
   return (
     <DM.Portal>
-      <DM.Content align={align} sideOffset={4} className={cn("z-50 min-w-[180px] rounded-md border border-slate-200 bg-white p-1 shadow-lg", className)} {...props} />
+      <DM.Content align={align} sideOffset={4} className={cn("z-50 min-w-[180px] rounded-xl border border-hairline bg-white p-1 shadow-[0_16px_40px_-16px_rgba(22,28,39,0.35)]", className)} {...props} />
     </DM.Portal>
   );
 }

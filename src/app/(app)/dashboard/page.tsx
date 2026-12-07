@@ -56,7 +56,7 @@ function KimWatchCard() {
     <section className="kim-tile mb-4 px-4 pt-3 pb-1" data-testid="dash-watch">
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-[14px] font-semibold text-ink">KIM เฝ้าระวังให้ · พบ {items.length} เรื่องที่ควรดู</h2>
-        <Link href="/kim/watch/" className="text-[12.5px] font-semibold text-[#714B67] hover:underline">ดูทั้งหมด →</Link>
+        <Link href="/kim/watch/" className="text-[12.5px] font-semibold text-blue-600 hover:underline">ดูทั้งหมด →</Link>
       </div>
       <WatchList items={items} limit={3} />
     </section>

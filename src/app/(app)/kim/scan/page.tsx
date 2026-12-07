@@ -224,15 +224,15 @@ export default function ScanPage() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <section className="kim-tile p-4">
           {!img ? (
-            <div className="flex min-h-[360px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-[#714B67]/25 p-6 text-center">
-              <ScanLine className="size-10 text-[#714B67]" />
+            <div className="flex min-h-[360px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-blue-600/25 p-6 text-center">
+              <ScanLine className="size-10 text-blue-600" />
               <div className="text-[15px] font-semibold text-ink">วางรูปใบสั่งซื้อของลูกค้า</div>
               <div className="text-[12.5px] text-slate-500">รองรับรูปถ่ายจากมือถือ ภาพสแกน หรือภาพหน้าจอ PDF</div>
               <div className="flex flex-wrap justify-center gap-2">
-                <button onClick={() => fileRef.current?.click()} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[13px] font-semibold text-white hover:bg-[#5e3e56]">
+                <button onClick={() => fileRef.current?.click()} className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700">
                   <Camera className="size-4" /> ถ่ายรูป / เลือกไฟล์
                 </button>
-                <button onClick={useSample} data-testid="scan-sample" className="glass-chip flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-medium text-[#5e3e56]">
+                <button onClick={useSample} data-testid="scan-sample" className="glass-chip flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-4 text-[13px] font-medium text-blue-700">
                   <FileImage className="size-4" /> ลองกับ PO ตัวอย่าง
                 </button>
               </div>
@@ -304,7 +304,7 @@ export default function ScanPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-[12.5px] text-slate-600">ยอดก่อน VAT <b className="text-ink">฿{Math.round(total).toLocaleString()}</b>{read?.total ? <span className="text-slate-400"> · ในใบ ฿{Math.round(read.total).toLocaleString()}</span> : null}</div>
                 {state === "review" && (
-                  <button onClick={create} disabled={!ready} data-testid="scan-create" className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[13px] font-semibold text-white hover:bg-[#5e3e56] disabled:opacity-40">
+                  <button onClick={create} disabled={!ready} data-testid="scan-create" className="flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-[13px] font-semibold text-white hover:bg-blue-700 disabled:opacity-40">
                     <Sparkles className="size-4" /> สร้างใบสั่งขายจาก PO นี้
                   </button>
                 )}

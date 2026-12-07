@@ -115,7 +115,7 @@ export function useControlPanel<T>(o: {
               const Icon = v === "list" ? List : v === "kanban" ? Kanban : v === "graph" ? BarChart3 : Table2;
               const label = v === "list" ? "รายการ" : v === "kanban" ? "Kanban" : v === "graph" ? "กราฟ" : "Pivot";
               return (
-                <button key={v} onClick={() => setView(v)} className={cn("flex h-8 w-8 cursor-pointer items-center justify-center rounded-[3px]", view === v ? "bg-[#e7e9ed] text-[#714b67]" : "text-slate-500 hover:bg-[#f1f1f2] hover:text-ink")} title={label} aria-label={label} data-view={v}>
+                <button key={v} onClick={() => setView(v)} className={cn("flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg", view === v ? "bg-[#e7e9ed] text-blue-600" : "text-slate-500 hover:bg-[#f1f1f2] hover:text-ink")} title={label} aria-label={label} data-view={v}>
                   <Icon className="size-4" />
                 </button>
               );
@@ -194,7 +194,7 @@ export function GraphPivot<T>({ rows, groupBys, measures, view, groupBy }: { row
         <span>แกน: {g.label}</span>
         <span>· ค่า:</span>
         {measures.map((x) => (
-          <button key={x.key} onClick={() => setMk(x.key)} className={cn("cursor-pointer rounded-[3px] border px-2 py-0.5", x.key === m.key ? "border-ink text-ink" : "border-hairline text-slate-500")}>
+          <button key={x.key} onClick={() => setMk(x.key)} className={cn("cursor-pointer rounded-lg border px-2 py-0.5", x.key === m.key ? "border-ink text-ink" : "border-hairline text-slate-500")}>
             {x.label}
           </button>
         ))}
@@ -257,11 +257,11 @@ function SearchPanel<T>(p: {
   const groups = [...new Set(p.filters.map((f) => f.group ?? f.key))];
   return (
     <div ref={ref} className="relative min-w-[240px] flex-1 sm:max-w-2xl">
-      <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-[3px] border border-hairline bg-white pl-2 focus-within:border-[#714b67]">
+      <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-hairline bg-white pl-2 focus-within:border-blue-600">
         <Search className="size-4 shrink-0 text-slate-400" />
         {p.facets.map((f) => (
-          <span key={f.k} className="inline-flex items-center overflow-hidden rounded-[3px] bg-[#e7e9ed] text-[12px] text-[#1f2937]" data-facet={f.label}>
-            <span className="flex h-6 items-center bg-[#714b67] px-1.5 text-white">{f.kind === "filter" ? <Filter className="size-3" /> : <Layers className="size-3" />}</span>
+          <span key={f.k} className="inline-flex items-center overflow-hidden rounded-lg bg-[#e7e9ed] text-[12px] text-[#1f2937]" data-facet={f.label}>
+            <span className="flex h-6 items-center bg-blue-600 px-1.5 text-white">{f.kind === "filter" ? <Filter className="size-3" /> : <Layers className="size-3" />}</span>
             <span className="px-1.5">{f.label}</span>
             <button className="cursor-pointer px-1 text-slate-500 hover:text-ink" aria-label={"ลบ " + f.label} onClick={() => p.onRemove(f)}>
               <X className="size-3" />
@@ -285,9 +285,9 @@ function SearchPanel<T>(p: {
         </button>
       </div>
       {open && (
-        <div className="lcs-in absolute left-0 right-0 top-[calc(100%+4px)] z-40 grid min-w-[560px] grid-cols-3 gap-0 rounded-[3px] border border-hairline bg-white py-2 shadow-[0_6px_16px_rgba(0,0,0,0.12)] max-sm:min-w-0 max-sm:grid-cols-1" data-testid="cp-panel">
+        <div className="lcs-in absolute left-0 right-0 top-[calc(100%+4px)] z-40 grid min-w-[560px] grid-cols-3 gap-0 rounded-lg border border-hairline bg-white py-2 shadow-[0_6px_16px_rgba(0,0,0,0.12)] max-sm:min-w-0 max-sm:grid-cols-1" data-testid="cp-panel">
           <div className="border-r border-hairline px-1 max-sm:border-r-0" data-testid="cp-filters">
-            <div className="flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[13px] font-semibold text-[#714b67]">
+            <div className="flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[13px] font-semibold text-blue-600">
               <Filter className="size-4" /> ตัวกรอง
             </div>
             {groups.map((g, gi) => (
@@ -297,7 +297,7 @@ function SearchPanel<T>(p: {
                   .filter((f) => (f.group ?? f.key) === g)
                   .map((f) => (
                     <button key={f.key} onClick={() => p.toggle(f.key)} className="flex w-full cursor-pointer items-center gap-2 px-3 py-1 text-left text-[13px] text-[#374151] hover:bg-[#f1f1f2]" data-filter={f.key}>
-                      <span className={cn("w-3 text-[#714b67]", !p.active.includes(f.key) && "invisible")}>✓</span>
+                      <span className={cn("w-3 text-blue-600", !p.active.includes(f.key) && "invisible")}>✓</span>
                       {f.label}
                     </button>
                   ))}
@@ -306,12 +306,12 @@ function SearchPanel<T>(p: {
             {p.filters.length === 0 && <div className="px-3 py-1 text-[12px] text-slate-400">ไม่มีตัวกรอง</div>}
           </div>
           <div className="border-r border-hairline px-1 max-sm:border-r-0" data-testid="cp-groupby">
-            <div className="flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[13px] font-semibold text-[#017e84]">
+            <div className="flex items-center gap-1.5 px-3 pb-1.5 pt-1 text-[13px] font-semibold text-link">
               <Layers className="size-4" /> จัดกลุ่มตาม
             </div>
             {p.groupBys.map((g) => (
               <button key={g.key} onClick={() => p.setGb(p.gb === g.key ? "" : g.key)} className="flex w-full cursor-pointer items-center gap-2 px-3 py-1 text-left text-[13px] text-[#374151] hover:bg-[#f1f1f2]" data-groupby={g.key}>
-                <span className={cn("w-3 text-[#017e84]", p.gb !== g.key && "invisible")}>✓</span>
+                <span className={cn("w-3 text-link", p.gb !== g.key && "invisible")}>✓</span>
                 {g.label}
               </button>
             ))}

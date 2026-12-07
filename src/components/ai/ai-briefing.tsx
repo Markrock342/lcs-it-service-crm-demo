@@ -78,7 +78,7 @@ export function AIBriefing({
           <h2 className="text-[16px] font-semibold leading-tight text-ink">{title}</h2>
           <p className="mt-0.5 text-[12.5px] text-slate-500">{subtitle}</p>
         </div>
-        <button onClick={run} disabled={working} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white/80 px-3 text-[12.5px] font-medium text-[#5e3e56] ring-1 ring-[#714B67]/20 transition hover:bg-white active:scale-[0.97] disabled:cursor-default disabled:opacity-50">
+        <button onClick={run} disabled={working} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-white/80 px-3 text-[12.5px] font-medium text-blue-700 ring-1 ring-blue-600/20 transition hover:bg-white active:scale-[0.97] disabled:cursor-default disabled:opacity-50">
           <RefreshCw className="size-3.5" /> สรุปใหม่
         </button>
       </div>
@@ -88,7 +88,7 @@ export function AIBriefing({
       {state === "done" && caughtUp && (
         <div className="ai-fade mt-3 flex flex-wrap items-center gap-1.5 sm:pl-[50px]">
           {followUps.map((q) => (
-            <button key={q} onClick={() => askAssistant(q)} className="glass-chip flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-[#5e3e56] transition active:scale-[0.98]">
+            <button key={q} onClick={() => askAssistant(q)} className="glass-chip flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-blue-700 transition active:scale-[0.98]">
               <Sparkles className="size-3" />
               {q}
             </button>

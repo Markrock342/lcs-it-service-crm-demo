@@ -25,9 +25,9 @@ export function DocumentFlow({ type, id, currentId, compact }: { type: DocType |
         {withDocs.map((s) => (
           <div key={s.key} className={cn("min-w-[150px] rounded-[3px] border border-hairline bg-white px-3 py-1.5 hover:bg-[#f9fafb]", compact && "min-w-[120px]")} data-smart={s.key}>
             <div className="flex items-center gap-2">
-              <FileText className="size-5 shrink-0 text-[#714b67]" strokeWidth={1.6} />
+              <FileText className="size-5 shrink-0 text-blue-600" strokeWidth={1.6} />
               <div className="leading-tight">
-                <div className="text-[14px] font-semibold tabular-nums text-[#017e84]">{s.docs.length}</div>
+                <div className="text-[14px] font-semibold tabular-nums text-link">{s.docs.length}</div>
                 <div className="text-[12px] text-[#374151]">{s.label}</div>
               </div>
             </div>

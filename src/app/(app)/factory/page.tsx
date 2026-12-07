@@ -125,7 +125,7 @@ export default function FactoryPage() {
         <Card className="p-0">
           <div className="flex items-center justify-between border-b border-hairline px-4 py-2.5">
             <div className="text-[14px] font-semibold text-ink">ใบสั่งผลิตที่ยังไม่ปิด</div>
-            <Link href="/factory/work-orders/" className="text-[12.5px] text-[#017e84] hover:underline">
+            <Link href="/factory/work-orders/" className="text-[12.5px] text-link hover:underline">
               ดูทั้งหมด
             </Link>
           </div>
@@ -144,7 +144,7 @@ export default function FactoryPage() {
               {open.map((w) => (
                 <tr key={w.id} className="border-t border-hairline">
                   <td className="px-4 py-2">
-                    <Link href={`/factory/work-orders/view/?id=${w.id}`} className="docno text-[#017e84] hover:underline">
+                    <Link href={`/factory/work-orders/view/?id=${w.id}`} className="docno text-link hover:underline">
                       {w.no}
                     </Link>
                   </td>
@@ -167,7 +167,7 @@ export default function FactoryPage() {
         <Card className="p-0">
           <div className="flex items-center justify-between border-b border-hairline px-4 py-2.5">
             <div className="text-[14px] font-semibold text-ink">เครื่องจักร</div>
-            <Link href="/factory/machines/" className="text-[12.5px] text-[#017e84] hover:underline">
+            <Link href="/factory/machines/" className="text-[12.5px] text-link hover:underline">
               จัดการ
             </Link>
           </div>

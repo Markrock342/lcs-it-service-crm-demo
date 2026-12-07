@@ -94,7 +94,7 @@ export function StatusBar({ type, id }: { type: FT; id: string }) {
         <li
           key={k}
           onClick={() => i !== cur && toast.message(`สถานะ "${cfg.labels[k]?.label ?? k}" เปลี่ยนอัตโนมัติจากการทำรายการในเอกสาร`)}
-          className={cn("relative flex h-8 cursor-default items-center whitespace-nowrap px-3", i === cur ? "bg-[#714b67] font-semibold text-white" : i < cur ? "bg-[#e7e9ed] text-[#374151]" : "bg-[#f1f1f2] text-slate-500")}
+          className={cn("relative flex h-8 cursor-default items-center whitespace-nowrap px-3", i === cur ? "bg-blue-600 font-semibold text-white" : i < cur ? "bg-[#e7e9ed] text-[#374151]" : "bg-[#f1f1f2] text-slate-500")}
           aria-current={i === cur ? "step" : undefined}
           data-stage={k}
         >
@@ -150,7 +150,7 @@ export function OdooForm({
               <span key={i} className="flex items-center gap-1.5">
                 {i > 0 && <span>/</span>}
                 {it.href ? (
-                  <Link href={it.href} className="text-[#017e84] hover:underline">
+                  <Link href={it.href} className="text-link hover:underline">
                     {it.label}
                   </Link>
                 ) : (
@@ -243,7 +243,7 @@ export function Notebook({ tabs }: { tabs: { key: string; label: string; content
             aria-selected={t.key === active.key}
             onClick={() => setCur(t.key)}
             data-nb={t.key}
-            className={cn("-mb-px cursor-pointer border px-4 py-2 text-[13.5px]", t.key === active.key ? "rounded-t-[3px] border-hairline border-b-white bg-white font-medium text-ink" : "border-transparent text-[#017e84] hover:text-ink")}
+            className={cn("-mb-px cursor-pointer border px-4 py-2 text-[13.5px]", t.key === active.key ? "rounded-t-[3px] border-hairline border-b-white bg-white font-medium text-ink" : "border-transparent text-link hover:text-ink")}
           >
             {t.label}
           </button>

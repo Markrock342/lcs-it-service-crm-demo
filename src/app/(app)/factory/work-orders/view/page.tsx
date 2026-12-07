@@ -52,7 +52,7 @@ export default function WorkOrderView() {
       {FLOW.map((s, i) => {
         const cur = w.status === s || (w.status === "CANCELLED" && s === "PLANNED");
         return (
-          <span key={s} className={cn("relative -ml-px border border-hairline px-3 py-1 text-[12px]", cur ? "z-10 border-[#714B67] bg-[#714B67] text-white" : "bg-white text-slate-500", i === 0 && "rounded-l-[3px]", i === FLOW.length - 1 && "rounded-r-[3px]")}>
+          <span key={s} className={cn("relative -ml-px border border-hairline px-3 py-1 text-[12px]", cur ? "z-10 border-blue-600 bg-blue-600 text-white" : "bg-white text-slate-500", i === 0 && "rounded-l-[3px]", i === FLOW.length - 1 && "rounded-r-[3px]")}>
             {WO_STATUS[s].label}
           </span>
         );
@@ -99,7 +99,7 @@ export default function WorkOrderView() {
           [
             ["สินค้าที่ผลิต", <span key="f">{fg?.sku} · {fg?.name}</span>],
             ["จำนวนสั่งผลิต", `${w.qty.toLocaleString()} ${fg?.unit}`],
-            ["สูตรการผลิต", <Link key="b" href="/factory/bom/" className="text-[#017e84] hover:underline">{bom?.id} (Rev. {bom?.version})</Link>],
+            ["สูตรการผลิต", <Link key="b" href="/factory/bom/" className="text-link hover:underline">{bom?.id} (Rev. {bom?.version})</Link>],
             ["อ้างอิง PO ลูกค้า", w.customerRef ?? "-"],
           ],
           [
@@ -172,7 +172,7 @@ export default function WorkOrderView() {
                 <tbody>
                   {needs.map((n) => (
                     <tr key={n.productId} className="border-t border-hairline">
-                      <td className="py-2"><Link href={`/inventory/product/?id=${n.productId}`} className="text-[#017e84] hover:underline">{P(n.productId)?.sku}</Link> {P(n.productId)?.name}</td>
+                      <td className="py-2"><Link href={`/inventory/product/?id=${n.productId}`} className="text-link hover:underline">{P(n.productId)?.sku}</Link> {P(n.productId)?.name}</td>
                       <td className="py-2 text-right tabular-nums">{n.qtyPer}</td>
                       <td className="py-2 text-right tabular-nums">{n.need.toLocaleString()} {P(n.productId)?.unit}</td>
                       <td className="py-2 text-right tabular-nums">{n.onHand.toLocaleString()}</td>

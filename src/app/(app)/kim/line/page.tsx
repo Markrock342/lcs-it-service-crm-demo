@@ -122,7 +122,7 @@ export default function LinePage() {
           <div className="overflow-hidden rounded-[34px] bg-[#8cabd9]">
             <div className="flex items-center gap-2 bg-[#06c755] px-3 pb-2.5 pt-4 text-white">
               <ChevronLeft className="size-5" />
-              <div className="grid size-8 place-items-center rounded-full bg-white text-[13px] font-bold text-[#714B67]">K</div>
+              <div className="grid size-8 place-items-center rounded-full bg-white text-[13px] font-bold text-blue-600">K</div>
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="text-[14px] font-semibold">KIM · {data.settings.companyNameTh.replace(/บริษัท|จำกัด/g, "").trim()}</div>
                 <div className="text-[10.5px] opacity-85">LINE Official Account</div>
@@ -132,11 +132,11 @@ export default function LinePage() {
             <div ref={scroller} className="h-[520px] space-y-2.5 overflow-y-auto bg-[#8cabd9] px-2.5 py-3">
               {msgs.map((b) => (
                 <div key={b.id} className={cn("flex items-end gap-1.5", b.from === "me" && "justify-end")}>
-                  {b.from === "kim" && <div className="grid size-7 shrink-0 place-items-center self-start rounded-full bg-white text-[11px] font-bold text-[#714B67]">K</div>}
+                  {b.from === "kim" && <div className="grid size-7 shrink-0 place-items-center self-start rounded-full bg-white text-[11px] font-bold text-blue-600">K</div>}
                   {b.from === "me" && <span className="text-[9.5px] text-white/80">{b.at}</span>}
                   {b.kind === "brief" ? (
                     <div className="w-[260px] overflow-hidden rounded-2xl bg-white text-[12.5px] shadow-sm" data-testid="line-brief">
-                      <div className="bg-gradient-to-r from-[#714B67] to-[#017e84] px-3 py-2 text-white">
+                      <div className="bg-gradient-to-r from-blue-600 to-link px-3 py-2 text-white">
                         <div className="flex items-center gap-1.5 text-[11px] opacity-85"><BellRing className="size-3" /> สรุปเช้า 08:00</div>
                         <div className="text-[14px] font-semibold">อรุณสวัสดิ์ค่ะ{user ? ` คุณ${user.nickname}` : ""}</div>
                       </div>
