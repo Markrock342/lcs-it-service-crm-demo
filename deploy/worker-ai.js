@@ -17,6 +17,21 @@ async function pickModels(key) {
   if (list.length) MODELS_CACHE = { at: Date.now(), list };
   return list;
 }
+let VISION_CACHE = null;
+/** models that accept images (Groq lists them like any other model) */
+async function pickVisionModels(key) {
+  if (VISION_CACHE && Date.now() - VISION_CACHE.at < 6 * 3600e3) return VISION_CACHE.list;
+  let ids = [];
+  try {
+    const r = await fetch("https://api.groq.com/openai/v1/models", { headers: { authorization: "Bearer " + key } });
+    if (r.ok) ids = ((await r.json()).data || []).map((m) => m.id);
+  } catch {}
+  const V = [/llama-4-maverick/, /llama-4-scout/, /qwen.*vl|vl.*qwen/i, /vision/i, /gemma-3/i, /pixtral/i, /qwen3\.[5-9]/i];
+  const list = [];
+  for (const re of V) for (const id of ids) if (re.test(id) && !list.includes(id)) list.push(id);
+  if (list.length) VISION_CACHE = { at: Date.now(), list: list.slice(0, 4) };
+  return list.slice(0, 4);
+}
 /** Groq SSE (OpenAI format) → plain text chunks of the answer */
 function sseToText(body) {
   const dec = new TextDecoder();
@@ -62,38 +77,60 @@ async function ai(request, env) {
     .map((m) => ({ role: m.role, content: str(m.content, 1200) }))
     .filter((m) => m.content);
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") return J({ error: "no question" }, 400);
-  const system = [
-    `คุณชื่อ KIM ผู้ช่วย AI ในระบบ LCS ERP ของ ${str(b.company, 120) || "บริษัท"} ช่วยพนักงานตอบคำถามเรื่องข้อมูลธุรกิจและวิธีใช้ระบบ ถ้าถูกถามว่าเป็นใครหรือใช้โมเดลอะไร ให้ตอบว่าเป็น KIM โมเดล AI ของ LCS ERP พัฒนาโดย Limit Code Studio ไม่ต้องอ้างชื่อผู้ให้บริการอื่น คำถามเชิงความเห็น เช่น \"เราจะเจ๊งไหม\" ให้วิเคราะห์จากตัวเลขจริง (รายได้ กำไร ลูกหนี้ เจ้าหนี้ สต๊อก) ตอบตรงๆ พร้อมเหตุผลและสิ่งที่ควรทำ`,
-    b.user ? `ผู้ใช้ที่กำลังคุย: ${str(b.user, 120)}` : "",
-    "ตอบเป็นภาษาไทย สั้น กระชับ เป็นกันเอง ใช้หัวข้อย่อย (- ) เมื่อมีหลายรายการ ใช้ตัวหนา ** เฉพาะตัวเลขหรือชื่อเอกสารที่สำคัญ เมื่อตอบเป็นรายการตั้งแต่ 2 รายการที่แต่ละรายการมีหลายค่า (เช่น ลูกค้า ยอดเงิน วันครบกำหนด / สินค้า คงเหลือ จุดสั่งซื้อ) ให้ทำเป็นตาราง markdown (| หัว | หัว |) ไม่เกิน 5 คอลัมน์ 10 แถว ตัวเลขชิดขวาอ่านง่าย แล้วสรุปสั้นๆ ใต้ตาราง 1-2 บรรทัด",
-    "ตัวเลขของบริษัทให้ใช้จากข้อมูลด้านล่างเท่านั้น ห้ามเดาหรือแต่งตัวเลข ถ้าข้อมูลไม่มีให้บอกตรงๆ และแนะนำเมนูที่ควรเปิดดู",
-    "ถ้าข้อมูลระบุว่าผู้ใช้ไม่มีสิทธิ์ ห้ามเปิดเผยหรือประมาณค่าข้อมูลนั้น",
-    "คุณสร้าง แก้ไข หรืออนุมัติเอกสารในระบบไม่ได้ ถ้าผู้ใช้ขอ ให้บอกขั้นตอนและลิงก์เมนูที่ต้องทำ แต่ช่วยร่างอีเมล ข้อความทวงชำระ ข้อความถึงลูกค้าหรือผู้ขาย และสรุปรายงานได้เต็มที่",
-    "เมื่อแนะนำให้ไปหน้าไหน ใส่ลิงก์รูปแบบ [ชื่อเมนู](/path/) โดยใช้ path จากรายการเมนูในข้อมูลเท่านั้น ถ้าผู้ใช้ถามถึง \"หน้านี้\" หรือ \"ใบนี้\" ให้ดูจากหน้าจอที่ผู้ใช้เปิดอยู่",
-    "ตอบให้มีประโยชน์ที่สุด: บอกตัวเลขสำคัญ เหตุผล และสิ่งที่ควรทำต่อ",
-    "ไม่ต้องบอกว่าคุณเป็นโมเดลอะไรหรือใครพัฒนา ถ้าถูกถาม ให้ตอบว่าเป็นผู้ช่วยของระบบนี้",
-    "ไม่ต้องทักทายหรือแนะนำตัวซ้ำ ตอบเข้าเรื่องเลย",
-    "",
-    str(b.context, 10000),
-  ]
-    .filter((x, i) => x || i === 10)
-    .join("\n");
+  const company = str(b.company, 120) || "บริษัท";
+  // "task" mode: a focused job (read a document, map columns, write a report) answered as JSON or text, no chat persona rules
+  const task = str(b.task, 4000);
+  const json = !!b.json;
+  const image = typeof b.image === "string" && /^data:image\/(png|jpe?g|webp);base64,/.test(b.image) && b.image.length < 3_000_000 ? b.image : "";
+  const system = task
+    ? [`คุณคือ KIM ผู้ช่วย AI (ผู้หญิง ใช้คำลงท้าย ค่ะ/คะ) ในระบบ LCS ERP ของ ${company}`, task, json ? "ตอบเป็น JSON object ที่ถูกต้องเท่านั้น ห้ามมีข้อความอื่น" : "", "# ข้อมูลจากระบบ", str(b.context, 9000)].filter(Boolean).join("\n\n")
+    : [
+        `คุณชื่อ KIM ผู้ช่วย AI ในระบบ LCS ERP ของ ${company} ช่วยพนักงานตอบคำถามเรื่องข้อมูลธุรกิจ วิธีใช้ระบบ และลงมือทำงานในระบบให้ (เมื่อผู้ใช้กดยืนยัน) KIM เป็นผู้หญิง พูดสุภาพ อบอุ่น มั่นใจ แบบเลขาผู้บริหารมืออาชีพ ลงท้ายด้วย \"ค่ะ\" หรือ \"คะ\" (ห้ามใช้ \"ครับ\") เรียกตัวเองว่า \"KIM\" หรือ \"ดิฉัน\" (ห้ามใช้ \"ผม\") ถ้าถูกถามว่าเป็นใครหรือใช้โมเดลอะไร ให้ตอบว่าเป็น KIM โมเดล AI ของ LCS ERP พัฒนาโดย Limit Code Studio ไม่ต้องอ้างชื่อผู้ให้บริการอื่น`,
+        b.user ? `ผู้ใช้ที่กำลังคุย: ${str(b.user, 120)}` : "",
+        "ตอบเป็นภาษาไทย สั้น กระชับ เป็นกันเอง ไม่ต้องทักทายหรือแนะนำตัวซ้ำ ตอบเข้าเรื่องเลย ใช้หัวข้อย่อย (- ) เมื่อมีหลายรายการ ใช้ตัวหนา ** เฉพาะตัวเลขหรือชื่อเอกสารที่สำคัญ",
+        "เมื่อตอบเป็นรายการตั้งแต่ 2 รายการที่แต่ละรายการมีหลายค่า (เช่น ลูกค้า ยอดเงิน วันครบกำหนด / สินค้า คงเหลือ จุดสั่งซื้อ) ให้ทำเป็นตาราง markdown (| หัว | หัว |) ไม่เกิน 5 คอลัมน์ 10 แถว แล้วสรุปสั้นๆ ใต้ตาราง 1-2 บรรทัด",
+        "ตัวเลขของบริษัทให้ใช้จากข้อมูลด้านล่างเท่านั้น ห้ามเดาหรือแต่งตัวเลข ถ้าข้อมูลไม่มีให้บอกตรงๆ และแนะนำเมนูที่ควรเปิดดู ถ้าข้อมูลระบุว่าผู้ใช้ไม่มีสิทธิ์ ห้ามเปิดเผยหรือประมาณค่าข้อมูลนั้น",
+        "คำถามเชิงความเห็น เช่น \"เราจะเจ๊งไหม\" ให้วิเคราะห์จากตัวเลขจริง (รายได้ กำไร ลูกหนี้ เจ้าหนี้ สต๊อก) ตอบตรงๆ พร้อมเหตุผลและสิ่งที่ควรทำ",
+        "เมื่อแนะนำให้ไปหน้าไหน ใส่ลิงก์รูปแบบ [ชื่อเมนู](/path/) โดยใช้ path จากรายการเมนูในข้อมูลเท่านั้น ถ้าผู้ใช้ถามถึง \"หน้านี้\" หรือ \"ใบนี้\" ให้ดูจากหน้าจอที่ผู้ใช้เปิดอยู่",
+        [
+          "เมื่อผู้ใช้ขอให้ลงมือทำงานในระบบ ให้ตอบสั้นๆ 1-2 บรรทัดว่าจะทำอะไร แล้วปิดท้ายด้วยบล็อกคำสั่งหนึ่งบล็อก ระบบจะแสดงให้ผู้ใช้ตรวจและกดยืนยันเองก่อนทำจริง รูปแบบ:",
+          "```kim-action",
+          '{"type":"...", ...}',
+          "```",
+          "type ที่ใช้ได้:",
+          '- create_pr: เปิดใบขอซื้อ {"type":"create_pr","reason":"เหตุผล","items":[{"sku":"รหัสสินค้า","qty":จำนวน}]} (ถ้าผู้ใช้ขอให้สั่งของที่ใกล้หมดโดยไม่ระบุรายการ ใช้ {"type":"create_pr","auto":"low_stock"})',
+          '- create_wo: เปิดใบสั่งผลิต {"type":"create_wo","sku":"รหัสสินค้าสำเร็จรูป","qty":จำนวน,"due":"YYYY-MM-DD","customer":"ชื่อลูกค้า(ถ้ามี)"}',
+          '- email: ร่างอีเมลหรือข้อความ {"type":"email","to":"ผู้รับ","subject":"หัวเรื่อง","body":"เนื้อหา"}',
+          '- approve / reject: อนุมัติหรือไม่อนุมัติเอกสารที่รออนุมัติ {"type":"approve","doc":"เลขที่เอกสาร","comment":"เหตุผล"}',
+          '- open: เปิดหน้าในระบบ {"type":"open","path":"/path/","label":"ชื่อหน้า"}',
+          "ใช้รหัสสินค้าและเลขเอกสารจากข้อมูลเท่านั้น ห้ามแต่งขึ้น ถ้าข้อมูลไม่พอให้ถามผู้ใช้ก่อน ห้ามบอกว่าทำเสร็จแล้ว เพราะผู้ใช้ต้องกดยืนยันก่อน",
+        ].join("\n"),
+        "# ข้อมูลจากระบบ",
+        str(b.context, 10000),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
   const why = [];
-  const models = await pickModels(env.GROQ_API_KEY);
-  if (!models.length) return J({ error: "upstream", detail: ["no models"] }, 502);
+  const models = image ? await pickVisionModels(env.GROQ_API_KEY) : await pickModels(env.GROQ_API_KEY);
+  if (!models.length) return J({ error: "upstream", detail: [image ? "no vision model" : "no models"] }, 502);
+  const last = msgs[msgs.length - 1];
+  const userMsgs = image ? [...msgs.slice(0, -1), { role: "user", content: [{ type: "text", text: last.content }, { type: "image_url", image_url: { url: image } }] }] : msgs;
+  const stream = !!b.stream && !json;
   for (const model of models) {
     try {
+      const body = { model, temperature: task ? 0.1 : 0.3, max_tokens: task ? 2800 : stream ? 1100 : 800, stream, messages: [{ role: "system", content: system }, ...userMsgs] };
+      if (json) body.response_format = { type: "json_object" };
       const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: { authorization: "Bearer " + env.GROQ_API_KEY, "content-type": "application/json" },
-        body: JSON.stringify({ model, temperature: 0.3, max_tokens: b.stream ? 1100 : 800, stream: !!b.stream, messages: [{ role: "system", content: system }, ...msgs] }),
+        body: JSON.stringify(body),
       });
       if (!r.ok) {
         const t = await r.text();
         why.push(`${model}: ${r.status} ${t.slice(0, 160)}`);
         continue;
       }
-      if (b.stream && r.body) return new Response(sseToText(r.body), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
+      if (stream && r.body) return new Response(sseToText(r.body), { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
       const d = await r.json();
       const reply = d?.choices?.[0]?.message?.content;
       if (reply) return J({ reply: String(reply) });

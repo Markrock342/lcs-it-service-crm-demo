@@ -22,6 +22,8 @@ import { AXIS, GRID, SERIES, TOOLTIP_STYLE } from "@/components/charts/theme";
 import { AIBriefing } from "@/components/ai/ai-briefing";
 import { buildAIContext } from "@/services/ai-sim";
 import { factoryContext } from "@/services/mfg-selectors";
+import { WatchList } from "@/components/ai/kim-watch";
+import { watchItems } from "@/services/kim";
 
 const short = (v: number) => (Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${Math.round(v / 1e3)}K` : String(v));
 
@@ -31,6 +33,7 @@ export default function DashboardPage() {
     <div>
       <PageHeader title="Executive Dashboard" description={`ภาพรวมธุรกิจ ณ ${fmtDate(todayISO())} ทุกตัวเลขคำนวณจากเอกสารในระบบ (ข้อมูลสมมติ)`} />
       <AIDailyBrief />
+      {process.env.NEXT_PUBLIC_EDITION === "generic" && <KimWatchCard />}
       <Briefing />
       <Tabs defaultValue={role === "TECHNICIAN" ? "crm" : "erp"}>
         <TabsList>
@@ -41,6 +44,22 @@ export default function DashboardPage() {
         <TabsContent value="crm"><CrmDashboard /></TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+/** KIM's watchtower: the top things that need attention, each with a one-click hand-off */
+function KimWatchCard() {
+  const data = useData();
+  const items = React.useMemo(() => watchItems(data), [data]);
+  if (!items.length) return null;
+  return (
+    <section className="kim-tile mb-4 px-4 pt-3 pb-1" data-testid="dash-watch">
+      <div className="flex items-center gap-2">
+        <h2 className="flex-1 text-[14px] font-semibold text-ink">KIM เฝ้าระวังให้ · พบ {items.length} เรื่องที่ควรดู</h2>
+        <Link href="/kim/watch/" className="text-[12.5px] font-semibold text-[#714B67] hover:underline">ดูทั้งหมด →</Link>
+      </div>
+      <WatchList items={items} limit={3} />
+    </section>
   );
 }
 

@@ -35,6 +35,7 @@ import {
   AIThinking,
   useSmoothText,
 } from "@/components/ai/ai-ui";
+import { KimActionCard, localAction, splitActions } from "@/components/ai/kim-actions";
 
 type Status = "thinking" | "streaming" | "done" | "stopped";
 type Msg = {
@@ -221,12 +222,17 @@ export function AIPanel({
     else if (reply)
       patch(id, {
         text: reply,
-        a: { text: reply, links },
+        a: { text: reply, links: splitActions(reply).actions.length ? [] : links },
         status: "done",
         at: Date.now(),
       });
-    else {
-      const note = `${AI_NAME} มีคนใช้งานพร้อมกันมากในตอนนี้ ลองถามอีกครั้งในอีกสักครู่นะครับ`;
+    else if (localAction(t)) {
+      // the model is busy, but KIM still recognises common commands and prepares the action
+      const la = localAction(t)!;
+      const text = `${la.intro}\n\n\`\`\`kim-action\n${JSON.stringify(la.action)}\n\`\`\``;
+      patch(id, { text, a: { text, links: [] }, status: "done", at: Date.now() });
+    } else {
+      const note = `${AI_NAME} มีคนใช้งานพร้อมกันมากในตอนนี้ ลองถามอีกครั้งในอีกสักครู่นะคะ`;
       const text =
         key === "today"
           ? note
@@ -344,10 +350,10 @@ export function AIPanel({
                 <div className="ai-pop pt-6 sm:pt-10">
                   <AIOrb size={44} />
                   <h2 className="mt-4 text-[19px] font-semibold leading-snug text-ink">
-                    สวัสดีครับ{user ? ` คุณ${user.nickname}` : ""} ผม {AI_NAME}
+                    สวัสดีค่ะ{user ? ` คุณ${user.nickname}` : ""} {AI_NAME} เองค่ะ
                   </h2>
                   <p className="mt-1 text-[13.5px] leading-relaxed text-slate-600">
-                    ผมเห็นข้อมูลในระบบและหน้าจอที่คุณเปิดอยู่ ถามได้ทั้งตัวเลข
+                    KIM เห็นข้อมูลในระบบและหน้าจอที่คุณเปิดอยู่ ถามได้ทั้งตัวเลข
                     สรุปงาน ให้ช่วยร่างอีเมลหรือข้อความ
                     หรือถามว่าต้องทำอะไรที่เมนูไหน
                   </p>
@@ -561,6 +567,8 @@ function AIMessage({
   const [copied, setCopied] = React.useState(false);
   React.useEffect(onType, [shown, onType]);
   const finished = (m.status === "done" || m.status === "stopped") && !typing;
+  const view = splitActions(shown);
+  const actions = finished ? splitActions(m.text).actions : [];
   return (
     <div
       className="ai-pop flex gap-2.5"
@@ -576,8 +584,11 @@ function AIMessage({
         {m.status === "thinking" ? (
           <AIThinking />
         ) : (
-          <AIText text={shown} streaming={typing} />
+          <AIText text={view.clean} streaming={typing} />
         )}
+        {actions.map((a, i) => (
+          <KimActionCard key={i} action={a} />
+        ))}
         {m.status === "stopped" && (
           <div className="mt-1 text-[11.5px] text-slate-400">หยุดตอบแล้ว</div>
         )}
@@ -596,7 +607,7 @@ function AIMessage({
               <button
                 onClick={() => {
                   navigator.clipboard
-                    ?.writeText(m.text.replace(/\*\*/g, ""))
+                    ?.writeText(splitActions(m.text).clean.replace(/\*\*/g, ""))
                     .then(() => {
                       setCopied(true);
                       setTimeout(() => setCopied(false), 1400);

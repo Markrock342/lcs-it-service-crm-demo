@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   Receipt,
   Settings,
+  Sparkles,
   ShoppingCart,
   Truck,
 } from "lucide-react";
@@ -50,6 +51,17 @@ const ALL_APPS: AppDef[] = [
     icon: LayoutDashboard,
     paths: ["/dashboard/"],
     sections: [{ label: "ภาพรวม", en: "Overview", items: [I("ภาพรวมธุรกิจ", "Executive Dashboard", "/dashboard/", "dashboard"), I("รายการรออนุมัติ", "Approvals", "/approvals/", "approvals")] }],
+  },
+  {
+    key: "kim",
+    name: "KIM AI",
+    en: "KIM AI",
+    icon: Sparkles,
+    paths: ["/kim/"],
+    sections: [
+      { label: "ผู้ช่วย KIM", en: "KIM assistant", items: [I("ศูนย์รวม KIM", "KIM Hub", "/kim/", "dashboard"), I("เฝ้าระวังเชิงรุก", "Watchtower", "/kim/watch/", "dashboard"), I("KIM ใน LINE", "KIM in LINE", "/kim/line/", "dashboard")] },
+      { label: "งานที่ KIM ทำแทน", en: "KIM does the work", items: [I("สแกน PO เป็นใบสั่งขาย", "Scan PO", "/kim/scan/", "dashboard"), I("ผลกระทบ + จำลองรับงาน", "Impact & What-if", "/kim/impact/", "dashboard"), I("แผนผลิตจากตารางส่ง OEM", "OEM Schedule", "/kim/schedule/", "dashboard"), I("รายงาน 8D", "8D Report", "/kim/quality/", "dashboard"), I("ย้ายระบบในวันเดียว", "Migrate", "/kim/migrate/", "dashboard")] },
+    ],
   },
   {
     key: "factory",
@@ -202,4 +214,4 @@ export function appForPath(path: string): AppDef | undefined {
 }
 
 /** the factory app is part of the generic (LCS) edition only */
-export const APPS: AppDef[] = ALL_APPS.filter((a) => a.key !== "factory" || process.env.NEXT_PUBLIC_EDITION === "generic");
+export const APPS: AppDef[] = ALL_APPS.filter((a) => (a.key !== "factory" && a.key !== "kim") || process.env.NEXT_PUBLIC_EDITION === "generic");
