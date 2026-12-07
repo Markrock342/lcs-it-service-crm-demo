@@ -18,7 +18,7 @@ export function Breadcrumb({ items }: { items: { label: string; href?: string }[
         <span key={i} className="flex items-center gap-1.5">
           {i > 0 && <span>/</span>}
           {it.href ? (
-            <a href={it.href} className="text-[#017e84] hover:underline">
+            <a href={it.href} className="text-link hover:underline">
               {it.label}
             </a>
           ) : (

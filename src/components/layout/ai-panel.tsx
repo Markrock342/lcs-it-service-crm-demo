@@ -370,7 +370,7 @@ export function AIPanel({
                       <button
                         key={q}
                         onClick={() => submit(q)}
-                        className="glass-chip flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-[13px] font-medium text-[#5e3e56] transition active:scale-[0.99]"
+                        className="glass-chip flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-[13px] font-medium text-blue-700 transition active:scale-[0.99]"
                       >
                         <Sparkles className="size-3.5 shrink-0" />
                         {q}
@@ -390,7 +390,7 @@ export function AIPanel({
                       <button
                         key={q.key}
                         onClick={() => ask(q.key, q.q)}
-                        className="cursor-pointer rounded-xl border border-black/[0.06] bg-white/70 px-3.5 py-2.5 text-left text-[13px] text-slate-700 transition hover:border-[#714B67]/40 hover:bg-white active:scale-[0.99]"
+                        className="cursor-pointer rounded-xl border border-black/[0.06] bg-white/70 px-3.5 py-2.5 text-left text-[13px] text-slate-700 transition hover:border-blue-600/40 hover:bg-white active:scale-[0.99]"
                       >
                         {q.q}
                       </button>
@@ -405,7 +405,7 @@ export function AIPanel({
                     className="ai-pop flex justify-end"
                     data-role="user"
                   >
-                    <div className="max-w-[85%] whitespace-pre-line rounded-[18px] rounded-br-md bg-gradient-to-br from-[#7d5574] to-[#5e3e56] px-3.5 text-white shadow-[0_4px_14px_-6px_rgba(94,62,86,0.6)] py-2 text-[13.5px] leading-relaxed">
+                    <div className="max-w-[85%] whitespace-pre-line rounded-[18px] rounded-br-md bg-gradient-to-br from-[#7d5574] to-blue-700 px-3.5 text-white shadow-[0_4px_14px_-6px_rgba(94,62,86,0.6)] py-2 text-[13.5px] leading-relaxed">
                       {m.text}
                     </div>
                   </div>
@@ -429,7 +429,7 @@ export function AIPanel({
                     key={q}
                     disabled={busy}
                     onClick={() => submit(q)}
-                    className="glass-chip flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-[#5e3e56] transition disabled:cursor-default disabled:opacity-50"
+                    className="glass-chip flex shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium text-blue-700 transition disabled:cursor-default disabled:opacity-50"
                   >
                     <Sparkles className="size-3" />
                     {q}
@@ -440,14 +440,14 @@ export function AIPanel({
                     key={q.key}
                     disabled={busy}
                     onClick={() => ask(q.key, q.q)}
-                    className="shrink-0 cursor-pointer rounded-full border border-black/[0.06] bg-white/70 px-3 py-1 text-[12px] text-slate-600 transition hover:border-[#714B67]/50 hover:text-[#714B67] disabled:cursor-default disabled:opacity-50"
+                    className="shrink-0 cursor-pointer rounded-full border border-black/[0.06] bg-white/70 px-3 py-1 text-[12px] text-slate-600 transition hover:border-blue-600/50 hover:text-blue-600 disabled:cursor-default disabled:opacity-50"
                   >
                     {q.q}
                   </button>
                 ))}
               </div>
             )}
-            <div className="ai-input flex items-end gap-1.5 rounded-2xl border border-black/[0.08] bg-white/90 py-1.5 pl-3.5 pr-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition focus-within:border-[#714B67]/60 focus-within:shadow-[0_0_0_3px_rgba(113,75,103,0.12)]">
+            <div className="ai-input flex items-end gap-1.5 rounded-2xl border border-black/[0.08] bg-white/90 py-1.5 pl-3.5 pr-1.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition focus-within:border-blue-600/60 focus-within:shadow-[0_0_0_3px_rgba(42,51,66,0.12)]">
               <textarea
                 ref={inputRef}
                 rows={1}
@@ -484,7 +484,7 @@ export function AIPanel({
                   className={cn(
                     "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition active:scale-95",
                     listening
-                      ? "ai-listening bg-[#714B67] text-white"
+                      ? "ai-listening bg-blue-600 text-white"
                       : "text-slate-500 hover:bg-black/[0.05] hover:text-ink",
                   )}
                 >
@@ -504,7 +504,7 @@ export function AIPanel({
                 <button
                   onClick={() => submit()}
                   aria-label="ส่งคำถาม"
-                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#714B67] text-white transition hover:bg-[#5f3f57] active:scale-95 disabled:cursor-default disabled:bg-slate-200 disabled:text-slate-400"
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white transition hover:bg-[#5f3f57] active:scale-95 disabled:cursor-default disabled:bg-slate-200 disabled:text-slate-400"
                   disabled={!text.trim()}
                 >
                   <ArrowUp className="size-4" />
@@ -598,7 +598,7 @@ function AIMessage({
               <Link
                 key={l.href + l.label}
                 href={l.href}
-                className="rounded-full border border-[#714B67]/25 bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-[#714B67] transition hover:bg-[#714B67]/[0.06]"
+                className="rounded-full border border-blue-600/25 bg-white px-2.5 py-0.5 text-[11.5px] font-medium text-blue-600 transition hover:bg-blue-600/[0.06]"
               >
                 {l.label}
               </Link>

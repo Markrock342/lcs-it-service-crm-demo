@@ -20,12 +20,12 @@ export function WatchList({ items, limit }: { items: WatchItem[]; limit?: number
             </div>
             <div className="mt-0.5 text-[12.5px] text-slate-600">{w.detail}</div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 pl-11 sm:pl-0">
+          <div className="flex w-full shrink-0 items-center gap-1.5 pl-11 sm:w-auto sm:pl-0">
             <Link href={w.href} className="flex h-8 items-center gap-1 rounded-full px-3 text-[12.5px] text-slate-600 ring-1 ring-hairline hover:bg-white">
               ดู <ArrowUpRight className="size-3.5" />
             </Link>
             {w.ask && (
-              <button onClick={() => askAssistant(w.ask)} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#714B67] px-3 text-[12.5px] font-semibold text-white hover:bg-[#5e3e56] active:scale-[0.97]">
+              <button onClick={() => askAssistant(w.ask)} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-3 text-[12.5px] font-semibold text-white hover:bg-blue-700 active:scale-[0.97]">
                 <Sparkles className="size-3.5" /> ให้ KIM จัดการ
               </button>
             )}

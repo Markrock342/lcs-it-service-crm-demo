@@ -12,7 +12,7 @@ export function TabsTrigger({ className, children, ...props }: React.ComponentPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "relative -mb-px inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-t-[3px] border border-transparent px-3.5 py-2 text-[13px] text-[#017e84] transition-colors hover:border-b-hairline hover:bg-[#f9fafb] data-[state=active]:border-hairline data-[state=active]:border-b-white data-[state=active]:bg-white data-[state=active]:text-ink [&_svg]:size-3.5",
+        "relative -mb-px inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-t-[3px] border border-transparent px-3.5 py-2 text-[13px] text-link transition-colors hover:border-b-hairline hover:bg-[#f9fafb] data-[state=active]:border-hairline data-[state=active]:border-b-white data-[state=active]:bg-white data-[state=active]:text-ink [&_svg]:size-3.5",
         className,
       )}
       {...props}

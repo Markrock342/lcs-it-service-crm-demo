@@ -30,7 +30,7 @@ export function SearchSelect({ value, onChange, options, placeholder = "เล�
         </button>
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={4} className="z-[60] w-[var(--radix-popover-trigger-width)] min-w-[320px] rounded-md border border-slate-200 bg-white p-1 shadow-lg">
+        <Popover.Content align="start" sideOffset={4} className="z-[60] w-[var(--radix-popover-trigger-width)] min-w-[320px] rounded-xl border border-hairline bg-white p-1 shadow-[0_16px_40px_-16px_rgba(22,28,39,0.35)]">
           <div className="relative mb-1">
             <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="พิมพ์เพื่อค้นหา..." className="h-8 w-full rounded border border-slate-200 pl-7 pr-2 text-sm focus:border-blue-500 focus:outline-none" />

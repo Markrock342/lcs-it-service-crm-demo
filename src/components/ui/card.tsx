@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { txNode } from "@/lib/terms";
 
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div data-slot="card" className={cn("rounded-[3px] border border-hairline bg-white", className)} {...props} />;
+  return <div data-slot="card" className={cn("rounded-[14px] border border-hairline bg-white", className)} {...props} />;
 }
 export function CardHeader({ className, title, description, actions }: { className?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; icon?: React.ReactNode }) {
   return (

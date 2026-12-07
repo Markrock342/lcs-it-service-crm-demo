@@ -27,7 +27,7 @@ export function KimTake({ task, prompt, context, company, label, testid, thinkin
       <div className="flex flex-wrap items-center gap-2">
         <AIOrb size={26} busy={busy} />
         <div className="flex-1 text-[13.5px] font-semibold text-ink">KIM วิเคราะห์และเสนอทางแก้</div>
-        <button onClick={run} disabled={busy} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#714B67] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#5e3e56] disabled:opacity-50">
+        <button onClick={run} disabled={busy} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-3.5 text-[12.5px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
           <Sparkles className="size-3.5" /> {state === "idle" ? label : "วิเคราะห์ใหม่"}
         </button>
       </div>

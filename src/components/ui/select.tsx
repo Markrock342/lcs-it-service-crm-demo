@@ -29,7 +29,7 @@ export function Select({ value, onChange, options, placeholder = "เลือ�
         <ChevronDown className="size-4 shrink-0 text-slate-400" />
       </SelectPrimitive.Trigger>
       <SelectPrimitive.Portal>
-        <SelectPrimitive.Content position="popper" sideOffset={4} className="z-[60] max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
+        <SelectPrimitive.Content position="popper" sideOffset={4} className="z-[60] max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-hairline bg-white shadow-[0_16px_40px_-16px_rgba(22,28,39,0.35)]">
           <SelectPrimitive.Viewport className="p-1">
             {allowEmpty && (
               <SelectPrimitive.Item value={EMPTY} className="relative flex cursor-pointer select-none items-center rounded px-2 py-1.5 pr-8 text-sm text-slate-700 outline-none data-[highlighted]:bg-slate-100">

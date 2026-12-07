@@ -50,7 +50,7 @@ export default function LoginPage() {
           <h2 className="mt-3 text-[24px] font-semibold text-ink">เข้าสู่ระบบ</h2>
           <p className="mt-1 text-[13.5px] text-slate-500">เลือกบทบาทเพื่อดูว่าแต่ละแผนกเห็นเมนู ข้อมูล และสิทธิ์ต่างกันอย่างไร</p>
           {MANUAL_URL && (
-            <a href={MANUAL_URL} target="_blank" rel="noopener" data-testid="manual-link" className="glass-chip mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium text-[#5e3e56]">
+            <a href={MANUAL_URL} target="_blank" rel="noopener" data-testid="manual-link" className="glass-chip mt-3 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium text-blue-700">
               📘 คู่มือการใช้งาน (PDF)
             </a>
           )}
@@ -67,9 +67,10 @@ export default function LoginPage() {
                         disabled={!hydrated}
                         onClick={() => enter(r)}
                         data-role={r}
-                        className="group relative flex cursor-pointer flex-col rounded-md border border-hairline bg-white px-3.5 py-3 text-left hover:border-slate-400 disabled:opacity-60"
+                        className="group relative flex cursor-pointer flex-col overflow-hidden rounded-xl border border-hairline bg-white px-4 py-3 text-left shadow-[0_1px_2px_rgba(22,28,39,0.04)] transition-[border-color,box-shadow] hover:border-blue-300 hover:shadow-[0_10px_24px_-16px_rgba(22,28,39,0.35)] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-blue-600/25 disabled:opacity-60"
                       >
-                        <div className="text-[13.5px] font-semibold text-ink group-hover:text-blue-700">{ROLE_LABEL[r]}</div>
+                        <span className="absolute inset-y-0 left-0 w-[3px] bg-blue-600 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
+                        <div className="text-[13.5px] font-semibold text-ink">{ROLE_LABEL[r]}</div>
                         <div className="truncate text-[11.5px] text-slate-500">{emp?.name}</div>
                         <div className="mt-1.5 line-clamp-2 text-[11.5px] leading-snug text-slate-500">{ROLE_DESC[r]}</div>
                       </button>

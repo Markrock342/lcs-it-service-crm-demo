@@ -84,7 +84,7 @@ export function DataTable<T>({
     a.click();
   };
   const cb = (checked: boolean, onChange: () => void, label: string) => (
-    <input type="checkbox" checked={checked} onChange={onChange} onClick={(e) => e.stopPropagation()} aria-label={label} className="size-[15px] cursor-pointer accent-[#714b67] align-middle" />
+    <input type="checkbox" checked={checked} onChange={onChange} onClick={(e) => e.stopPropagation()} aria-label={label} className="size-[15px] cursor-pointer accent-blue-600 align-middle" />
   );
 
   const total = data.length;
@@ -125,9 +125,9 @@ export function DataTable<T>({
       <div className="overflow-x-auto">
         {sel.size > 0 && (
           <div className="flex items-center gap-3 border-b border-hairline bg-[#f6f1f5] px-3 py-1.5 text-[13px]" data-testid="selection-bar">
-            <span className="font-semibold text-[#714b67]">เลือก {sel.size} รายการ</span>
-            <button onClick={exportSel} className="cursor-pointer rounded-[3px] bg-[#e7e9ed] px-2 py-0.5 text-[12.5px] text-[#1f2937] hover:bg-[#d8dadd]">Export</button>
-            <button onClick={() => setSel(new Set())} className="cursor-pointer text-[12.5px] text-[#017e84] hover:underline">ยกเลิกการเลือก</button>
+            <span className="font-semibold text-blue-600">เลือก {sel.size} รายการ</span>
+            <button onClick={exportSel} className="cursor-pointer rounded-lg bg-[#e7e9ed] px-2 py-0.5 text-[12.5px] text-[#1f2937] hover:bg-[#d8dadd]">Export</button>
+            <button onClick={() => setSel(new Set())} className="cursor-pointer text-[12.5px] text-link hover:underline">ยกเลิกการเลือก</button>
           </div>
         )}
         <table className="w-full border-collapse text-[13.5px]">

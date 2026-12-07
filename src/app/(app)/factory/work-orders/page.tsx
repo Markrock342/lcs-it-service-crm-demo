@@ -44,7 +44,7 @@ export default function WorkOrdersPage() {
   const rows = m.workOrders.filter((w) => matches(q, w.no, P(w.fgId)?.name, P(w.fgId)?.sku, w.customerRef));
   const href = (w: WorkOrder) => `/factory/work-orders/view/?id=${w.id}`;
   const cols: ColumnDef<WorkOrder, any>[] = [
-    { accessorKey: "no", header: "เลขที่", cell: ({ row }) => <Link href={href(row.original)} className="docno text-[#017e84] hover:underline">{row.original.no}</Link> },
+    { accessorKey: "no", header: "เลขที่", cell: ({ row }) => <Link href={href(row.original)} className="docno text-link hover:underline">{row.original.no}</Link> },
     { id: "fg", header: "สินค้าที่ผลิต", accessorFn: (w) => P(w.fgId)?.name, cell: ({ row }) => <div className="min-w-[200px]"><div>{P(row.original.fgId)?.name}</div><div className="text-[11px] text-slate-500">{P(row.original.fgId)?.sku}{row.original.customerRef ? ` · ${row.original.customerRef}` : ""}</div></div> },
     { accessorKey: "qty", header: "จำนวน", meta: { align: "right" }, cell: ({ row }) => <span className="tabular-nums">{row.original.qty.toLocaleString()} {P(row.original.fgId)?.unit}</span> },
     { id: "prog", header: "ความคืบหน้า", accessorFn: woProgress, cell: ({ row }) => <Progress value={woProgress(row.original)} showLabel className="w-28" /> },
@@ -83,9 +83,9 @@ export default function WorkOrdersPage() {
                   </div>
                   <div className="space-y-2">
                     {list.map((w) => (
-                      <Link key={w.id} href={href(w)} className="block rounded-md border border-slate-200 bg-white p-2.5 hover:border-[#017e84]">
+                      <Link key={w.id} href={href(w)} className="block rounded-md border border-slate-200 bg-white p-2.5 hover:border-link">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="docno text-[11.5px] font-semibold text-[#017e84]">{w.no}</span>
+                          <span className="docno text-[11.5px] font-semibold text-link">{w.no}</span>
                           {w.priority !== "NORMAL" && <MapBadge map={WO_PRIORITY} k={w.priority} />}
                         </div>
                         <div className="mt-0.5 text-[13px] text-slate-800">{P(w.fgId)?.name}</div>

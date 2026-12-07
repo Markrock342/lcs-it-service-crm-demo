@@ -6,6 +6,9 @@ import "@fontsource/ibm-plex-sans-thai/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
+import "@fontsource/bai-jamjuree/500.css";
+import "@fontsource/bai-jamjuree/600.css";
+import "@fontsource/bai-jamjuree/700.css";
 import "@fontsource/sarabun/400.css";
 import "@fontsource/sarabun/700.css";
 import "@fontsource/taviraj/400.css";
@@ -19,7 +22,7 @@ export const metadata: Metadata = {
   description: `${APP_NAME} — IT distribution, procurement, inventory, projects and service. Interactive demo by Limit Code Studio`,
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b1530" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#2b1a27" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -1,10 +1,11 @@
 "use client";
+import { DotsNine } from "@phosphor-icons/react";
+import { AppIcon } from "./app-icon";
 import { AI_NAME, MANUAL_URL } from "@/lib/brand";
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Grip,
   Menu,
   Building2,
   ChevronDown,
@@ -115,31 +116,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen flex-col">
         {/* ---------- Top navigation bar (app switcher + app menus) ---------- */}
         <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-black/[0.07] bg-white/85 px-2 backdrop-blur-md backdrop-saturate-150 text-[#374151] sm:px-3 print:hidden">
-          <Link href="/apps/" className="flex size-9 shrink-0 items-center justify-center rounded-[4px] hover:bg-black/[0.05]" title={L("แอปทั้งหมด", "All apps")} data-testid="apps-button" aria-label={L("แอปทั้งหมด", "All apps")}>
-            <Grip className="size-[18px]" />
+          <Link href="/apps/" className="flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-black/[0.05]" title={L("แอปทั้งหมด", "All apps")} data-testid="apps-button" aria-label={L("แอปทั้งหมด", "All apps")}>
+            <DotsNine size={20} weight="bold" />
           </Link>
-          <button className="flex size-9 items-center justify-center rounded-[4px] hover:bg-black/[0.05] md:hidden" onClick={() => setMobileGroup(mobileGroup ? null : "menu")} aria-label="เมนู" data-testid="mobile-menu">
+          <button className="flex size-9 items-center justify-center rounded-lg hover:bg-black/[0.05] md:hidden" onClick={() => setMobileGroup(mobileGroup ? null : "menu")} aria-label="เมนู" data-testid="mobile-menu">
             <Menu className="size-[18px]" />
           </button>
-          <Link href={sections[0]?.items[0]?.href ?? "/apps/"} className="mr-2 truncate px-1.5 text-[15px] font-semibold text-ink" data-testid="app-title">
-            {L(app.name, app.en)}
+          <Link href={sections[0]?.items[0]?.href ?? "/apps/"} className="mr-2 flex min-w-0 items-center gap-2 px-1 font-display text-[16px] font-semibold text-ink" data-testid="app-title">
+            <AppIcon app={app.key} size={24} />
+            <span className="truncate">{L(app.name, app.en)}</span>
           </Link>
           <nav className="hidden min-w-0 items-center gap-0.5 md:flex" data-testid="app-nav" aria-label={L("เมนูแอป", "App menu")}>
             {sections.map((sec) =>
               sec.items.length === 1 && sections.length > 1 ? (
-                <Link key={sec.label} href={sec.items[0].href} className={cn("rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", isActive(sec.items[0].href) && "bg-black/[0.07] text-ink")}>
+                <Link key={sec.label} href={sec.items[0].href} className={cn("rounded-lg px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", isActive(sec.items[0].href) && "bg-blue-50 font-medium text-blue-700 shadow-[inset_0_-2px_0_#714b67]")}>
                   {L(sec.items[0].label, sec.items[0].en)}
                 </Link>
               ) : sections.length === 1 ? (
                 sec.items.map((it) => (
-                  <Link key={it.href} href={it.href} className={cn("rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", isActive(it.href) && "bg-black/[0.07] text-ink")}>
+                  <Link key={it.href} href={it.href} className={cn("rounded-lg px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", isActive(it.href) && "bg-blue-50 font-medium text-blue-700 shadow-[inset_0_-2px_0_#714b67]")}>
                     {L(it.label, it.en)}
                   </Link>
                 ))
               ) : (
                 <DropdownMenu key={sec.label}>
                   <DropdownMenuTrigger asChild>
-                    <button className={cn("flex cursor-pointer items-center gap-1 rounded-[4px] px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", sec.items.some((it) => isActive(it.href)) && "bg-black/[0.07] text-ink")}>
+                    <button className={cn("flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-[13px] hover:bg-black/[0.05]", sec.items.some((it) => isActive(it.href)) && "bg-blue-50 font-medium text-blue-700 shadow-[inset_0_-2px_0_#714b67]")}>
                       {L(sec.label, sec.en)} <ChevronDown className="size-3.5 opacity-70" />
                     </button>
                   </DropdownMenuTrigger>
@@ -158,7 +160,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="ml-auto flex items-center gap-0.5">
             <button
               onClick={() => setCmdOpen(true)}
-              className="flex h-8 cursor-pointer items-center gap-2 rounded-[4px] px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05] lg:w-64 lg:border lg:border-hairline lg:bg-paper"
+              className="flex h-8 cursor-pointer items-center gap-2 rounded-lg px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05] lg:w-64 lg:border lg:border-hairline lg:bg-paper"
               data-testid="command-trigger"
               aria-label={t(AUTO_PARTS ? "ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร สินค้า" : "ค้นหาหรือสั่งงาน — ลูกค้า เอกสาร Serial")}
             >
@@ -168,10 +170,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Command className="size-3" />K
               </span>
             </button>
-            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="ai-ask-bar flex h-8 cursor-pointer items-center gap-2 rounded-full pl-1 pr-3 text-[12.5px] font-medium text-[#5e3e56] transition active:scale-[0.98]" title={"ถาม " + AI_NAME}>
+            <button onClick={() => setAiOpen(true)} data-testid="ai-button" className="ai-ask-bar flex h-8 cursor-pointer items-center gap-2 rounded-full pl-1 pr-3 text-[12.5px] font-medium text-blue-700 transition active:scale-[0.98]" title={"ถาม " + AI_NAME}>
               <AIOrb size={24} />
               <span className="hidden sm:inline">ถาม {AI_NAME}</span>
-              <span className="hidden items-center gap-0.5 text-[10px] font-normal text-[#5e3e56]/60 lg:flex">
+              <span className="hidden items-center gap-0.5 text-[10px] font-normal text-blue-700/60 lg:flex">
                 <Command className="size-3" />J
               </span>
             </button>
@@ -180,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-[4px] px-2 text-[12px] text-slate-600 hover:bg-black/[0.05] sm:flex" data-testid="branch-switcher" title={L("สาขา", "Branch")}>
+                <button className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-[12px] text-slate-600 hover:bg-black/[0.05] sm:flex" data-testid="branch-switcher" title={L("สาขา", "Branch")}>
                   <Building2 className="size-4" />
                   <span className="hidden max-w-[150px] truncate lg:inline">{branch ? branches.find((b) => b.id === branch)?.name : L("ทุกสาขา (รวม)", "All branches")}</span>
                 </button>
@@ -200,7 +202,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </DropdownMenu>
             <button
               onClick={() => setDensity(density === "compact" ? "comfortable" : "compact")}
-              className="hidden size-8 cursor-pointer items-center justify-center rounded-[4px] text-slate-600 hover:bg-black/[0.05] sm:flex"
+              className="hidden size-8 cursor-pointer items-center justify-center rounded-lg text-slate-600 hover:bg-black/[0.05] sm:flex"
               aria-label="ความหนาแน่นของตาราง"
               title={density === "compact" ? "มุมมองตาราง: กระชับ (คลิกเพื่อเปลี่ยนเป็นปกติ)" : "มุมมองตาราง: ปกติ (คลิกเพื่อเปลี่ยนเป็นกระชับ)"}
               data-testid="density-toggle"
@@ -208,17 +210,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {density === "compact" ? <Rows4 className="size-4" /> : <Rows3 className="size-4" />}
             </button>
             {MANUAL_URL && (
-              <a href={MANUAL_URL} target="_blank" rel="noopener" title="คู่มือการใช้งาน (PDF)" data-testid="manual-header" className="hidden h-8 items-center gap-1.5 rounded-[4px] px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05] md:flex">
+              <a href={MANUAL_URL} target="_blank" rel="noopener" title="คู่มือการใช้งาน (PDF)" data-testid="manual-header" className="hidden h-8 items-center gap-1.5 rounded-lg px-2 text-[12.5px] text-slate-600 hover:bg-black/[0.05] md:flex">
                 <BookOpen className="size-4" /> คู่มือ
               </a>
             )}
-            <button onClick={() => setLang(lang === "th" ? "en" : "th")} aria-label={t("ภาษา")} data-testid="lang-toggle" className="flex h-8 cursor-pointer items-center gap-1 rounded-[4px] px-2 text-slate-600 hover:bg-black/[0.05]">
+            <button onClick={() => setLang(lang === "th" ? "en" : "th")} aria-label={t("ภาษา")} data-testid="lang-toggle" className="flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2 text-slate-600 hover:bg-black/[0.05]">
               <Languages className="size-4" /> <span className="num text-[11px]">{lang === "th" ? "EN" : "TH"}</span>
             </button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button className="ml-1 flex cursor-pointer items-center gap-2 rounded-[4px] py-1 pl-1 pr-1.5 hover:bg-black/[0.05]" data-testid="user-menu">
-                  <div className="flex size-7 items-center justify-center rounded-[4px] bg-blue-600 text-[11px] font-semibold text-white">{user?.nickname.slice(0, 2)}</div>
+                <button className="ml-1 flex cursor-pointer items-center gap-2 rounded-lg py-1 pl-1 pr-1.5 hover:bg-black/[0.05]" data-testid="user-menu">
+                  <div className="flex size-7 items-center justify-center rounded-lg bg-blue-600 text-[11px] font-semibold text-white">{user?.nickname.slice(0, 2)}</div>
                   <div className="hidden text-left leading-tight xl:block">
                     <div className="max-w-[140px] truncate text-[12px] font-medium text-ink">{user?.name}</div>
                     <div className="text-[10.5px] text-slate-400">{ROLE_LABEL[session.role]}</div>
@@ -296,7 +298,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div key={sec.label} className="mb-2">
                   <div className="px-2 pb-1 text-[11.5px] font-medium text-slate-500">{L(sec.label, sec.en)}</div>
                   {sec.items.map((it) => (
-                    <Link key={it.href} href={it.href} onClick={() => setMobileGroup(null)} className={cn("block rounded-[4px] px-2 py-2 text-[13.5px]", isActive(it.href) ? "bg-blue-50 text-ink" : "text-slate-700")}>
+                    <Link key={it.href} href={it.href} onClick={() => setMobileGroup(null)} className={cn("block rounded-lg px-2 py-2 text-[13.5px]", isActive(it.href) ? "bg-blue-50 text-ink" : "text-slate-700")}>
                       {L(it.label, it.en)}
                     </Link>
                   ))}
@@ -306,8 +308,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="px-2 pb-1 text-[11.5px] font-medium text-slate-500">{L("แอปทั้งหมด", "All apps")}</div>
                 <div className="grid grid-cols-3 gap-1">
                   {visibleApps.map((a) => (
-                    <Link key={a.key} href={a.sections.flatMap((s) => s.items).find((it) => canAccess(session.role, it.module, "view"))!.href} onClick={() => setMobileGroup(null)} className="rounded-[4px] px-2 py-2 text-[12.5px] text-slate-700 hover:bg-paper-2">
-                      {L(a.name, a.en)}
+                    <Link key={a.key} href={a.sections.flatMap((s) => s.items).find((it) => canAccess(session.role, it.module, "view"))!.href} onClick={() => setMobileGroup(null)} className="flex flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-center text-[11.5px] leading-tight text-slate-700 hover:bg-paper-2">
+                      <AppIcon app={a.key} size={40} />
+                      <span>{L(a.name, a.en)}</span>
                     </Link>
                   ))}
                 </div>

@@ -19,7 +19,7 @@ export default function WatchPage() {
         {(["ALL", ...kinds] as const).map((k) => {
           const n = k === "ALL" ? items.length : items.filter((x) => x.kind === k).length;
           return (
-            <button key={k} onClick={() => setKind(k)} className={cn("h-8 cursor-pointer rounded-full px-3 text-[12.5px] font-medium transition", kind === k ? "bg-[#714B67] text-white" : "glass-chip text-[#5e3e56]")}>
+            <button key={k} onClick={() => setKind(k)} className={cn("h-8 cursor-pointer rounded-full px-3 text-[12.5px] font-medium transition", kind === k ? "bg-blue-600 text-white" : "glass-chip text-blue-700")}>
               {k === "ALL" ? "ทั้งหมด" : KIM_KIND_LABEL[k]} {n}
             </button>
           );

@@ -70,7 +70,7 @@ export default function MaterialsPage() {
                 return (
                   <tr key={p.id} className="border-t border-hairline">
                     <td className="px-4 py-2">
-                      <button className="docno cursor-pointer text-[#017e84] hover:underline" onClick={() => setCode(p.sku)} title="ใส่รหัสในช่องสแกน">
+                      <button className="docno cursor-pointer text-link hover:underline" onClick={() => setCode(p.sku)} title="ใส่รหัสในช่องสแกน">
                         {p.sku}
                       </button>
                     </td>

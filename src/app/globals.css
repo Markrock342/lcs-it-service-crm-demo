@@ -7,29 +7,29 @@
    and focus ring across the app uses the same signature accent.
    ========================================================================== */
 @theme {
-  /* Odoo 17-style web client palette (own branding; patterns + colors follow the Odoo look) */
+  /* Odoo-style client, modernised: plum primary, teal links, soft white surfaces.
+     The blue-* scale is remapped to plum so every primary action picks it up. */
   --font-sans: "IBM Plex Sans Thai", Roboto, "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bai Jamjuree", "IBM Plex Sans Thai", ui-sans-serif, sans-serif;
   --font-mono: "IBM Plex Mono", "IBM Plex Sans Thai", ui-monospace, monospace;
 
-  /* Dark text tones (former navy tokens) */
   --color-navy-950: #111827;
   --color-navy-900: #1f2937;
   --color-navy-800: #374151;
   --color-navy-700: #4b5563;
-  --color-ink: #111827;
+  --color-ink: #1f2430;
 
-  /* Canvas */
-  --color-paper: #f9fafb;
-  --color-paper-2: #f1f1f2;
-  --color-hairline: #d8dadd;
+  --color-paper: #f4f5f8;
+  --color-paper-2: #eceef2;
+  --color-hairline: #e1e4ea;
 
-  /* Primary: Odoo purple #714B67 (blue scale remapped so every primary action uses it) */
-  --color-blue-50: #f6f1f5;
-  --color-blue-100: #ede3ea;
-  --color-blue-200: #dcc8d6;
-  --color-blue-300: #c3a3ba;
-  --color-blue-400: #a27a97;
-  --color-blue-500: #875a7b;
+  /* primary: plum (Odoo-style), links teal */
+  --color-blue-50: #f7f2f6;
+  --color-blue-100: #efe4ec;
+  --color-blue-200: #dfc9d9;
+  --color-blue-300: #c6a5bd;
+  --color-blue-400: #a67c9a;
+  --color-blue-500: #8a5c7e;
   --color-blue-600: #714b67;
   --color-blue-700: #5e3e56;
   --color-blue-800: #4c3246;
@@ -38,6 +38,8 @@
   --color-accent: #714b67;
   --color-accent-bright: #017e84;
   --color-link: #017e84;
+  --color-signal: #017e84;
+  --color-signal-ink: #01585c;
 }
 
 :root {
@@ -72,13 +74,20 @@ input[type="search"],
 input:not([type]),
 textarea,
 select {
-  border-radius: 3px !important;
+  border-radius: 8px !important;
 }
 input:focus,
 textarea:focus,
 select:focus {
   border-color: #714b67 !important;
-  box-shadow: none !important;
+  box-shadow: 0 0 0 3px rgba(113, 75, 103, 0.16) !important;
+}
+/* headings and big figures: Bai Jamjuree, squared like stamped part numbers */
+h1,
+[data-kpi] .num,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.005em;
 }
 /* Odoo statusbar arrows */
 .o-statusbar li {
@@ -182,7 +191,7 @@ a[role="button"]:active { transition-duration: 60ms; }
 :root {
   --ai-a: #714b67;
   --ai-b: #017e84;
-  --ai-c: #c3a3ba;
+  --ai-c: #c6a5bd;
 }
 @property --ai-angle {
   syntax: "<angle>";
@@ -275,9 +284,9 @@ main { overflow-wrap: break-word; }
 
 /* KIM action cards (review → confirm) */
 .kim-action {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.92), rgba(250, 246, 249, 0.86));
-  border: 1px solid rgba(113, 75, 103, 0.22);
-  box-shadow: 0 10px 28px -18px rgba(113, 75, 103, 0.6);
+  background: #fff;
+  border: 1px solid #dcd3da;
+  box-shadow: 0 10px 28px -20px rgba(22, 28, 39, 0.45);
 }
 .kim-action[data-state="cancelled"] { opacity: 0.55; }
 /* KIM feature tiles and hero */
@@ -288,32 +297,29 @@ main { overflow-wrap: break-word; }
   color: #fff;
   background:
     radial-gradient(600px 300px at 90% -20%, rgba(1, 126, 132, 0.55), transparent 60%),
-    radial-gradient(500px 300px at -10% 120%, rgba(195, 163, 186, 0.45), transparent 60%),
-    linear-gradient(135deg, #2b1a27, #4a2f44 55%, #2c3a4a);
+    radial-gradient(500px 300px at -10% 120%, rgba(198, 165, 189, 0.45), transparent 60%),
+    linear-gradient(135deg, #2b1a27, #4a2f44 55%, #1f4d52);
   box-shadow: 0 30px 60px -30px rgba(43, 26, 39, 0.7);
 }
 .kim-tile {
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.74);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  backdrop-filter: blur(20px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.05), 0 14px 34px -22px rgba(43, 26, 39, 0.35);
-  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease);
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e1e4ea;
+  box-shadow: 0 1px 2px rgba(22, 28, 39, 0.04), 0 8px 24px -18px rgba(22, 28, 39, 0.18);
+  transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease);
 }
-.kim-tile:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px rgba(113, 75, 103, 0.18), 0 22px 40px -22px rgba(43, 26, 39, 0.45); }
+a.kim-tile:hover { border-color: #a3adbd; box-shadow: 0 1px 2px rgba(22, 28, 39, 0.05), 0 14px 30px -18px rgba(22, 28, 39, 0.3); }
 @media (prefers-reduced-motion: reduce) { .kim-tile, .kim-tile:hover { transition: none; transform: none; } }
 
 /* tables inside assistant answers: frosted frame, hairline rows */
 .ai-table {
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.7);
-  border: 1px solid rgba(113, 75, 103, 0.16);
-  box-shadow: 0 6px 18px -14px rgba(43, 26, 39, 0.35);
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e1e4ea;
 }
 .ai-table thead th {
-  background: linear-gradient(135deg, rgba(113, 75, 103, 0.1), rgba(1, 126, 132, 0.07));
-  color: #4a3045;
+  background: #f7f2f6;
+  color: #5e3e56;
   border-bottom: 1px solid rgba(113, 75, 103, 0.18);
 }
 .ai-table tbody tr + tr td { border-top: 1px solid rgba(17, 24, 39, 0.06); }
@@ -322,45 +328,32 @@ main { overflow-wrap: break-word; }
 /* the AI briefing at the top of the dashboard: frosted, with a soft gradient edge and glow */
 .ai-briefing {
   position: relative;
-  border-radius: 20px;
-  background: linear-gradient(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.74)) padding-box, linear-gradient(120deg, rgba(113, 75, 103, 0.5), rgba(195, 163, 186, 0.35) 45%, rgba(1, 126, 132, 0.45)) border-box;
-  border: 1px solid transparent;
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
-  backdrop-filter: blur(24px) saturate(170%);
-  box-shadow: 0 20px 50px -28px rgba(113, 75, 103, 0.55), 0 2px 6px rgba(17, 24, 39, 0.04);
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e1e4ea;
+  box-shadow: 0 1px 2px rgba(22, 28, 39, 0.04), 0 12px 32px -20px rgba(22, 28, 39, 0.3);
 }
 
-/* ---------- glass (iOS-style frosted surfaces over a soft tinted canvas) ---------- */
+/* ---------- surfaces: solid white plates on a steel canvas with a faint drafting grid ---------- */
 @media screen {
   body {
-    background:
-      radial-gradient(1100px 620px at 100% -10%, rgba(113, 75, 103, 0.13), transparent 60%),
-      radial-gradient(900px 560px at -10% 110%, rgba(1, 126, 132, 0.1), transparent 60%),
-      radial-gradient(700px 420px at 45% 40%, rgba(195, 163, 186, 0.1), transparent 70%),
-      #f4f3f7;
+    background: #f4f5f8;
     background-attachment: fixed;
   }
   [data-slot="card"],
   [data-kpi-row] {
-    background: rgba(255, 255, 255, 0.72);
-    -webkit-backdrop-filter: blur(20px) saturate(170%);
-    backdrop-filter: blur(20px) saturate(170%);
-    border: 1px solid rgba(255, 255, 255, 0.75);
-    border-radius: 16px;
-    box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.045), 0 1px 2px rgba(17, 24, 39, 0.04), 0 12px 32px -18px rgba(43, 26, 39, 0.22);
+    background: #fff;
+    border: 1px solid #e1e4ea;
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(22, 28, 39, 0.04), 0 8px 24px -18px rgba(22, 28, 39, 0.18);
   }
   [data-slot="card"] [data-slot="card"] {
-    background: rgba(255, 255, 255, 0.6);
+    background: #f7f9fb;
     box-shadow: none;
-    border-radius: 12px;
+    border-radius: 10px;
   }
-  [data-testid="sidebar"] {
-    background: rgba(255, 255, 255, 0.55);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
-    backdrop-filter: blur(24px) saturate(170%);
-    border-right-color: rgba(255, 255, 255, 0.7);
-  }
-  main table thead th { background: transparent; }
+  main table thead th { background: #f8f9fb; color: #4b5563; font-weight: 600; }
   footer { background: transparent; }
 }
 .glass-strong {
@@ -374,23 +367,22 @@ main { overflow-wrap: break-word; }
   .glass-strong { border-radius: 0; }
 }
 .glass-chip {
-  background: linear-gradient(135deg, rgba(113, 75, 103, 0.1), rgba(1, 126, 132, 0.08));
-  border: 1px solid rgba(113, 75, 103, 0.18);
+  background: #fff;
+  border: 1px solid #dcd3da;
 }
 .glass-chip:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(113, 75, 103, 0.16), rgba(1, 126, 132, 0.12));
-  border-color: rgba(113, 75, 103, 0.32);
+  background: #f7f2f6;
+  border-color: #a67c9a;
 }
 /* "ask AI" in the top bar: a frosted pill with a gradient edge */
 .ai-ask-bar {
-  background: linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)) padding-box, linear-gradient(120deg, rgba(113, 75, 103, 0.55), rgba(1, 126, 132, 0.5)) border-box;
-  border: 1px solid transparent;
-  box-shadow: 0 4px 14px -8px rgba(113, 75, 103, 0.55);
+  background: #fff;
+  border: 1px solid #dcd3da;
 }
-.ai-ask-bar:hover { box-shadow: 0 6px 18px -8px rgba(113, 75, 103, 0.7); }
+.ai-ask-bar:hover { border-color: #a67c9a; background: #fbf8fa; }
 .ai-ask-bar:hover .ai-orb { animation: ai-turn 1.4s linear infinite; }
 .ai-link {
-  color: #5e3e56;
+  color: #01585c;
   background: rgba(113, 75, 103, 0.09);
   text-decoration: none;
 }
@@ -590,7 +582,7 @@ main:not([data-route^="/dashboard"]) [data-kpi] > div:nth-child(2) {
   color: #374151 !important;
   border: 1px solid #d8dadd !important;
   border-left: 4px solid #017e84 !important;
-  border-radius: 3px !important;
+  border-radius: 10px !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12) !important;
   padding: 12px 14px !important;
 }
@@ -627,3 +619,20 @@ main:not([data-route^="/dashboard"]) [data-kpi] > div:nth-child(2) {
 .o-smart [data-testid="document-flow"] > div:first-child {
   display: none;
 }
+
+/* ---------- KIM's thread: a plum → teal hairline marks everything KIM says or does ---------- */
+.ai-briefing::before,
+.kim-hero::after,
+.kim-action::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, #714b67, #a67c9a 45%, #017e84);
+  pointer-events: none;
+}
+.kim-action { position: relative; overflow: hidden; }
+.kim-hero::after { display: none; }
+.ai-surface { background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #714b67, #017e84) border-box; }
+.ai-orb-core { background: #fff; }
+.sidebar-scroll { scrollbar-width: thin; scrollbar-color: rgba(0, 0, 0, 0.12) transparent; }

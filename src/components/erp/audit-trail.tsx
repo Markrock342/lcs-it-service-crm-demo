@@ -46,7 +46,7 @@ export function AuditTrail({ docIds, title }: { docIds: string[]; title?: string
             ["files", `เอกสารแนบ (${files.length})`],
           ] as const
         ).map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)} className={cn("cursor-pointer border-b-2 px-2.5 py-2", tab === k ? "border-[#714b67] font-medium text-ink" : "border-transparent text-slate-500 hover:text-ink")} data-tab={k}>
+          <button key={k} onClick={() => setTab(k)} className={cn("cursor-pointer border-b-2 px-2.5 py-2", tab === k ? "border-blue-600 font-medium text-ink" : "border-transparent text-slate-500 hover:text-ink")} data-tab={k}>
             {label}
           </button>
         ))}

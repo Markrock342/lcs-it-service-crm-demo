@@ -48,7 +48,7 @@ function Shell({ icon, title, sub, status, children, onConfirm, confirmLabel, on
   return (
     <div className="kim-action mt-2 overflow-hidden rounded-2xl" data-testid="kim-action" data-state={status.state}>
       <div className="flex items-center gap-2.5 px-3.5 pt-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white text-[#5e3e56] shadow-sm ring-1 ring-[#714B67]/15">{icon}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white text-blue-700 shadow-sm ring-1 ring-blue-600/15">{icon}</span>
         <div className="min-w-0 flex-1 leading-tight">
           <div className="text-[13.5px] font-semibold text-ink">{title}</div>
           {sub && <div className="text-[11.5px] text-slate-500">{sub}</div>}
@@ -59,14 +59,14 @@ function Shell({ icon, title, sub, status, children, onConfirm, confirmLabel, on
       </div>
       <div className="px-3.5 py-2.5">{children}</div>
       {status.state === "idle" && (onConfirm || onCancel) && (
-        <div className="flex items-center justify-end gap-2 border-t border-[#714B67]/10 bg-white/50 px-3.5 py-2">
+        <div className="flex items-center justify-end gap-2 border-t border-blue-600/10 bg-white/50 px-3.5 py-2">
           {onCancel && (
             <button onClick={onCancel} className="flex h-8 cursor-pointer items-center gap-1 rounded-full px-3 text-[12.5px] text-slate-600 hover:bg-black/[0.05]">
               <X className="size-3.5" /> ไม่ต้อง
             </button>
           )}
           {onConfirm && (
-            <button onClick={onConfirm} disabled={disabled} data-testid="kim-confirm" className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-[#5e3e56] active:scale-[0.97] disabled:opacity-40">
+            <button onClick={onConfirm} disabled={disabled} data-testid="kim-confirm" className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full bg-blue-600 px-4 text-[12.5px] font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.97] disabled:opacity-40">
               <Check className="size-3.5" /> {confirmLabel ?? "ยืนยันให้ KIM ทำ"}
             </button>
           )}
@@ -197,7 +197,7 @@ function EmailCard({ a }: { a: Extract<KimAction, { type: "email" }> }) {
       toast.error("คัดลอกไม่สำเร็จ");
     }
   };
-  const field = "w-full rounded-lg border border-hairline bg-white/90 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-[#714B67]/50";
+  const field = "w-full rounded-lg border border-hairline bg-white/90 px-2.5 py-1.5 text-[12.5px] outline-none focus:border-blue-600/50";
   return (
     <Shell icon={<Mail className="size-4" />} title="ร่างข้อความ / อีเมล" sub="แก้ไขได้ก่อนส่ง" status={status}>
       <div className="space-y-1.5">
@@ -209,7 +209,7 @@ function EmailCard({ a }: { a: Extract<KimAction, { type: "email" }> }) {
         <button onClick={copy} className="flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[12.5px] text-slate-700 ring-1 ring-hairline hover:bg-white">
           <ClipboardCopy className="size-3.5" /> คัดลอก
         </button>
-        <a href={`mailto:${encodeURIComponent(/@/.test(to) ? to : "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`} onClick={() => setStatus({ state: "done", message: "เปิดโปรแกรมอีเมลพร้อมข้อความแล้ว" })} className="flex h-8 items-center gap-1.5 rounded-full bg-[#714B67] px-4 text-[12.5px] font-semibold text-white hover:bg-[#5e3e56]">
+        <a href={`mailto:${encodeURIComponent(/@/.test(to) ? to : "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`} onClick={() => setStatus({ state: "done", message: "เปิดโปรแกรมอีเมลพร้อมข้อความแล้ว" })} className="flex h-8 items-center gap-1.5 rounded-full bg-blue-600 px-4 text-[12.5px] font-semibold text-white hover:bg-blue-700">
           <Mail className="size-3.5" /> เปิดในอีเมล
         </a>
       </div>
