@@ -3,12 +3,14 @@
 // 1. Start the app:  NEXT_PUBLIC_EDITION=generic NEXT_PUBLIC_INDUSTRY=auto npm run dev
 // 2. Record:         npm i --no-save playwright@1.49.1 && npx playwright install chromium
 //                    node scripts/record-booth-clip.mjs            (BASE defaults to http://localhost:3000)
+//                    MUSIC=track.mp3 adds music; COVER=image.jpg replaces the team picture on the opening card
 // 3. Output:         booth-clip/booth-clip.webm  and, if ffmpeg is installed, booth-clip/booth-clip.mp4
 //
 // Captions and the pointer are drawn into the page while recording, so the clip explains itself without sound.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -25,6 +27,9 @@ const OUT = join(process.cwd(), "booth-clip");
 const W = 1280;
 const H = 720;
 const VIDEO = { width: 1920, height: 1080 };
+// Team picture shown on the opening card, embedded as a data URL so it needs no route in the app.
+const COVER_PATH = process.env.COVER ?? join(dirname(fileURLToPath(import.meta.url)), "booth-assets", "team.jpg");
+const COVER = existsSync(COVER_PATH) ? `data:image/jpeg;base64,${readFileSync(COVER_PATH).toString("base64")}` : "";
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -41,7 +46,9 @@ const ROUTES = ["/login/", "/dashboard/", "/factory/", "/factory/decision-room/"
   await warm.close();
 }
 
-const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5, locale: "th-TH", recordVideo: { dir: OUT, size: VIDEO } });
+const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5, locale: "th-TH", recordVideo: { dir: OUT, size: { width: W, height: H } } });
+// Playwright films the viewport at its CSS size whatever deviceScaleFactor is, so a 1920x1080 recording of a
+// 1280x720 viewport fills only the top-left corner. Record at the viewport size; ffmpeg scales it up to VIDEO below.
 const tStart = Date.now(); // video time zero
 const page = await context.newPage();
 const wait = (ms) => page.waitForTimeout(ms);
@@ -62,10 +69,14 @@ const OVERLAY = `
     #bc-card.on{opacity:1}
     #bc-card .t{font-size:62px;font-weight:700;letter-spacing:-.01em}
     #bc-card .s{font-size:27px;color:#c9d6ea;line-height:1.45}
+    #bc-card .row{display:flex;align-items:center;gap:52px;text-align:left}
+    #bc-card .row img{width:540px;height:540px;object-fit:cover;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08)}
+    #bc-card .row .txt{display:flex;flex-direction:column;align-items:flex-start;gap:18px}
     #bc-card .k{margin-top:18px;font-size:21px;color:#0f1b2d;background:#ffb547;border-radius:999px;padding:10px 34px 14px;font-weight:700}
     #bc-ptr{position:fixed;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;z-index:2147483645;
       background:rgba(255,181,71,.35);border:3px solid #ff9f1a;transition:left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1),transform .15s;pointer-events:none}
     #bc-ptr.tap{transform:scale(.7)}
+    nextjs-portal{display:none!important} /* hide the next dev indicator badge: it is not part of the product */
   \`;
   document.head.appendChild(css);
   const root = document.createElement("div");
@@ -85,15 +96,19 @@ const caption = async (html) => {
     }, h ? 250 : 0);
   }, html);
 };
-const card = async (show, title = "", sub = "", chip = "") => {
+const card = async (show, title = "", sub = "", chip = "", img = "") => {
   await overlay();
   await page.evaluate(
-    ({ show, title, sub, chip }) => {
+    async ({ show, title, sub, chip, img }) => {
       const c = document.getElementById("bc-card");
-      if (title) c.innerHTML = `<div class="t">${title}</div><div class="s">${sub}</div>${chip ? `<div class="k">${chip}</div>` : ""}`;
+      if (title) {
+        const text = `<div class="t">${title}</div><div class="s">${sub}</div>${chip ? `<div class="k">${chip}</div>` : ""}`;
+        c.innerHTML = img ? `<div class="row"><img src="${img}" alt=""/><div class="txt">${text}</div></div>` : text;
+        await c.querySelector("img")?.decode(); // never film a half-loaded picture
+      }
       c.classList.toggle("on", show);
     },
-    { show, title, sub, chip },
+    { show, title, sub, chip, img },
   );
 };
 const pointTo = async (locator) => {
@@ -137,9 +152,9 @@ await page.evaluate(() => {
   } catch {}
 });
 await page.reload({ waitUntil: "networkidle" });
-await card(true, ...TITLE);
+await card(true, ...TITLE, COVER);
 const t0 = Date.now(); // the clip is cut to start here (title card fully on)
-await wait(3200);
+await wait(COVER ? 4200 : 3200);
 await card(false);
 await caption("ERP + AI สำหรับ<b>โรงงานผลิตชิ้นส่วนยานยนต์</b>");
 await wait(1200);
@@ -212,8 +227,8 @@ try {
   const music = process.env.MUSIC; // optional: MUSIC=path/to/track.mp3 adds music that fades in and out at the loop point
   const args = ["-y", "-loglevel", "error", "-ss", start.toFixed(2), "-i", join(OUT, "booth-clip.webm")];
   if (music) args.push("-stream_loop", "-1", "-i", music);
-  args.push("-t", clipLen.toFixed(2), "-r", "30", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p");
-  if (music) args.push("-map", "0:v", "-map", "1:a", "-af", `afade=t=in:d=0.8,afade=t=out:st=${(clipLen - 1.5).toFixed(2)}:d=1.5`, "-c:a", "aac", "-b:a", "192k", "-shortest");
+  args.push("-t", clipLen.toFixed(2), "-vf", `scale=${VIDEO.width}:${VIDEO.height}:flags=lanczos`, "-r", "30", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p");
+  if (music) args.push("-map", "0:v", "-map", "1:a", "-af", `afade=t=in:d=0.8,afade=t=out:st=${(clipLen - 1.5).toFixed(2)}:d=1.5,loudnorm=I=-15:TP=-1.5:LRA=11`, "-c:a", "aac", "-b:a", "192k", "-shortest");
   else args.push("-an");
   args.push("-movflags", "+faststart", join(OUT, "booth-clip.mp4"));
   execFileSync("ffmpeg", args);
