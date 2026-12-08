@@ -223,6 +223,7 @@ function Demo() {
     setSelected(null);
     setAudit([]);
     setDemo({ running: false, step: 0 });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const applyEvent = useCallback(
@@ -281,6 +282,8 @@ function Demo() {
       await step(4, 400);
       scrollTo(refs.whatif);
       const p2 = applyEvent("supplierDelay", toForm(DEFAULT_INPUTS), true);
+      await sleep(150);
+      scrollTo(refs.whatif);
       await step(5, 2600);
       scrollTo(refs.room);
       await step(6);
@@ -349,10 +352,14 @@ function Demo() {
         </div>
       )}
 
-      <div role="main" className="mx-auto max-w-[1280px] space-y-6 px-4 pb-16 pt-6">
+      <div role="main" className="mx-auto max-w-[1440px] space-y-6 px-4 pb-16 pt-6">
+        <section className="px-1 pt-2">
+          <h1 className="text-[34px] font-semibold leading-tight tracking-tight">AI 4 แผนกประชุมกันวางแผนรับคำสั่งซื้อใน 10 วินาที แล้วให้ผู้บริหารเป็นคนอนุมัติ</h1>
+          <p className="mt-2 text-[19px] text-[var(--nx-muted)]">ขาย คลัง ผลิต และการเงิน ตรวจวัตถุดิบ กำลังผลิต และกำไรจากตัวเลขเดียวกัน เห็นปัญหาก่อนเกิดความเสียหาย</p>
+        </section>
         <ScenarioPanel result={result} form={form} setForm={setForm} errors={errors} disabled={meeting.status === "running" || meeting.status === "calling"} events={events} />
 
-        <div ref={refs.room} className="scroll-mt-20">
+        <div ref={refs.room} className="scroll-mt-32">
           <DecisionRoom
             meeting={meeting}
             stale={stale}
@@ -368,7 +375,7 @@ function Demo() {
           />
         </div>
 
-        <div ref={refs.whatif} className="scroll-mt-20">
+        <div ref={refs.whatif} className="scroll-mt-32">
           <WhatIfPanel
             disabled={!result || meeting.status === "running" || meeting.status === "calling"}
             events={events}
@@ -379,11 +386,11 @@ function Demo() {
           />
         </div>
 
-        <div ref={refs.plans} className="scroll-mt-20">
+        <div ref={refs.plans} className="scroll-mt-32">
           <PlansSection result={result} decided={decided} stale={stale} meetingStatus={meeting.status} selected={selected} onSelect={setSelected} />
         </div>
 
-        <div ref={refs.approval} className="scroll-mt-20">
+        <div ref={refs.approval} className="scroll-mt-32">
           <ApprovalSection
             decided={decided}
             stale={stale}
@@ -520,30 +527,30 @@ function KpiStrip({ result: r }: { result: Result | null }) {
   const late = r ? r.bufferDays === null || r.bufferDays < 0 : false;
   const baseline = r?.plans.find((p) => p.id === "BASE");
   const items = [
-    { label: "Order Quantity", value: r ? num(i!.qty) : "—", unit: "ชิ้น", sub: r ? `ส่งภายในวันที่ ${i!.dueDay} · มูลค่า ${baht(r.revenue)}` : "", tone: "" },
-    { label: "Material Shortage", value: r ? num(r.shortageKg) : "—", unit: "กก.", sub: r ? `ต้องใช้ ${num(r.requiredKg)} · มีในคลัง ${num(i!.stockKg)}` : "", tone: r && r.shortageKg > 0 ? "red" : "green" },
+    { label: "จำนวนสั่งซื้อ", value: r ? num(i!.qty) : "—", unit: "ชิ้น", sub: r ? `ส่งภายในวันที่ ${i!.dueDay} · มูลค่า ${baht(r.revenue)}` : "", tone: "" },
+    { label: "วัตถุดิบขาด", value: r ? num(r.shortageKg) : "—", unit: "กก.", sub: r ? `ต้องใช้ ${num(r.requiredKg)} · มีในคลัง ${num(i!.stockKg)}` : "", tone: r && r.shortageKg > 0 ? "red" : "green" },
     {
-      label: "Production Lead Time",
+      label: "ผลิตเสร็จส่งได้",
       value: r ? (r.leadTime === null ? "ผลิตไม่ครบ" : String(r.leadTime)) : "—",
       unit: r && r.leadTime !== null ? "วัน" : "",
       sub: r && r.baseline.finishDay !== null ? `ผลิตเสร็จวันที่ ${r.baseline.finishDay} + QC ${QC_DAYS} วัน` : "",
       tone: late ? "red" : "",
     },
-    { label: "Delivery Risk", value: r ? r.deliveryRisk : "—", unit: "", sub: r ? (r.leadTime === null ? "ส่งไม่ได้" : `ส่งได้วันที่ ${r.leadTime} · กำหนด ${i!.dueDay}`) : "", tone: r ? (r.deliveryRisk === "สูง" ? "red" : r.deliveryRisk === "ต่ำ" ? "green" : "amber") : "" },
-    { label: "Estimated Profit", value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? `แผนปกติ หักค่าปรับ ${baht(baseline.penalty)}` : "ถ้าผลิตตามแผนปกติ") : "", tone: baseline?.penalty ? "red" : "" },
+    { label: "ความเสี่ยงส่งช้า", value: r ? r.deliveryRisk : "—", unit: "", sub: r ? (r.leadTime === null ? "ส่งไม่ได้" : `ส่งได้วันที่ ${r.leadTime} · กำหนด ${i!.dueDay}`) : "", tone: r ? (r.deliveryRisk === "สูง" ? "red" : r.deliveryRisk === "ต่ำ" ? "green" : "amber") : "" },
+    { label: "กำไรประมาณการ", value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? `แผนปกติ หักค่าปรับ ${baht(baseline.penalty)}` : "ถ้าผลิตตามแผนปกติ") : "", tone: baseline?.penalty ? "red" : "" },
   ];
   return (
     <div aria-label="KPI" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
       {items.map((k) => (
         <div key={k.label} className="rounded-xl bg-[var(--nx-bg)] px-4 py-3.5">
-          <div className="text-[13px] font-medium text-[var(--nx-muted)]">{k.label}</div>
+          <div className="text-[15px] font-medium text-[var(--nx-muted)]">{k.label}</div>
           <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="nx-num text-[30px] font-semibold leading-none" style={{ color: k.tone ? `var(--nx-${k.tone})` : undefined }}>
+            <span className="nx-num text-[34px] font-semibold leading-none" style={{ color: k.tone ? `var(--nx-${k.tone})` : undefined }}>
               {k.value}
             </span>
             {k.unit && <span className="text-[14px] text-[var(--nx-muted)]">{k.unit}</span>}
           </div>
-          <div className="mt-1.5 text-[13px] leading-snug text-[var(--nx-muted)]">{k.sub || " "}</div>
+          <div className="mt-1.5 text-[15px] leading-snug text-[var(--nx-muted)]">{k.sub || " "}</div>
         </div>
       ))}
     </div>
@@ -680,13 +687,13 @@ function DecisionRoom({
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ background: `${A.color}1f`, color: A.color }}>
                   <A.icon size={19} />
                 </span>
-                <span className="flex min-w-0 items-center gap-1.5 text-[12px]">
+                <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
                   <span className={`h-2 w-2 shrink-0 rounded-full ${on ? "nx-pulse" : ""}`} style={{ background: STATUS_COLOR[s] }} />
                   <span className="truncate" style={{ color: s === "Standby" ? "var(--nx-faint)" : STATUS_COLOR[s] }}>{s === "Recommendation Ready" ? "Ready" : s}</span>
                 </span>
               </div>
-              <div className="mt-2 text-[14px] font-semibold leading-tight">{A.name}</div>
-              <div className="mt-0.5 text-[12px] leading-snug text-[var(--nx-muted)]">{A.role}</div>
+              <div className="mt-2 text-[16px] font-semibold leading-tight">{A.name}</div>
+              <div className="mt-0.5 text-[14px] leading-snug text-[var(--nx-muted)]">{A.role}</div>
             </div>
           );
         })}
@@ -723,8 +730,10 @@ function DecisionRoom({
         </div>
       )}
 
+      {meeting.status === "done" && meeting.result && !stale && <RoomVerdict r={meeting.result} />}
+
       {/* transcript */}
-      <div ref={feed} className="nx-feed mt-3 max-h-[600px] min-h-[300px] space-y-2.5 overflow-y-auto border-t border-[var(--nx-line)] px-5 py-4" aria-live="polite">
+      <div ref={feed} className="nx-feed mt-3 max-h-[max(300px,calc(100vh-540px))] min-h-[280px] space-y-2.5 overflow-y-auto border-t border-[var(--nx-line)] px-5 py-4" aria-live="polite">
         {meeting.status === "idle" && (
           <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
             <Workflow size={36} className="text-[var(--nx-faint)]" />
@@ -737,8 +746,8 @@ function DecisionRoom({
             <RefreshCw size={18} className="animate-spin" /> กำลังส่งผลคำนวณให้ Live AI…
           </div>
         )}
-        {meeting.msgs.map((m) => (
-          <Message key={m.key} m={m} result={meeting.result} />
+        {meeting.msgs.map((m, idx) => (
+          <Message key={m.key} m={m} result={meeting.result} latest={idx === meeting.msgs.length - 1} />
         ))}
         {meeting.status === "running" && meeting.msgs.length < 11 && (
           <div className="flex items-center gap-2 pl-1 text-[13px] text-[var(--nx-faint)]">
@@ -755,7 +764,7 @@ function DecisionRoom({
   );
 }
 
-function Message({ m, result: r }: { m: Msg; result: Result | null }) {
+function Message({ m, result: r, latest }: { m: Msg; result: Result | null; latest: boolean }) {
   const A = AGENTS[m.agent];
   const isRec = m.kind === "recommendation";
   return (
@@ -770,8 +779,8 @@ function Message({ m, result: r }: { m: Msg; result: Result | null }) {
       </header>
       <p className={`mt-1.5 leading-snug ${isRec ? "text-[20px] font-semibold text-[var(--nx-green)]" : "text-[17px]"}`}>{m.finding}</p>
       {m.kind === "checks" && r && <ChecksTable result={r} />}
-      {m.evidence.length > 0 && (
-        <ul className="mt-1.5 space-y-0.5 text-[14px] text-[var(--nx-muted)]">
+      {m.evidence.length > 0 && (latest || isRec) && (
+        <ul className="mt-1.5 space-y-0.5 text-[15px] text-[var(--nx-muted)]">
           {m.evidence.map((e, i) => (
             <li key={i} className="flex gap-2">
               <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-[var(--nx-faint)]" />
@@ -780,13 +789,27 @@ function Message({ m, result: r }: { m: Msg; result: Result | null }) {
           ))}
         </ul>
       )}
-      {m.proposal && (
-        <p className="mt-2 text-[14px]">
+      {m.proposal && (latest || isRec) && (
+        <p className="mt-2 text-[15px]">
           <span className="text-[var(--nx-faint)]">{isRec ? "สถานะ" : "ข้อเสนอ"}: </span>
           {m.proposal}
         </p>
       )}
     </article>
+  );
+}
+
+function RoomVerdict({ r }: { r: Result }) {
+  const p = r.recommended ? r.plans.find((x) => x.id === r.recommended) ?? null : null;
+  return (
+    <div className={`mx-5 mt-3 rounded-xl border px-5 py-4 ${p ? "border-[var(--nx-green-line)] bg-[var(--nx-green-soft)]" : "border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
+      <div className="text-[14px] font-semibold" style={{ color: p ? "var(--nx-green)" : "var(--nx-red)" }}>
+        NEXOLAR แนะนำ
+      </div>
+      <div className="mt-0.5 text-[26px] font-semibold leading-tight">{p ? `${p.nameEn}: ${p.name}` : "ไม่มีแผนที่เป็นไปได้"}</div>
+      <div className="mt-1 text-[17px] text-[var(--nx-muted)]">{p ? p.deliveryNote : "ปรับข้อมูลคำสั่งซื้อ วัตถุดิบ หรือกำลังผลิต แล้วประชุมใหม่"}</div>
+      {p?.needsCustomer && <div className="mt-1 text-[15px] font-medium text-[var(--nx-amber)]">ต้องให้ลูกค้ายืนยันก่อน</div>}
+    </div>
   );
 }
 
@@ -826,7 +849,7 @@ function WhatIfPanel({ disabled, events, onEvent, before, after, afterRec }: { d
           { label: "ส่งครบได้วันที่", b: before.result.leadTime ?? "ไม่ได้", a: after.leadTime ?? "ไม่ได้", worse: (after.leadTime ?? 999) > (before.result.leadTime ?? 999), better: (after.leadTime ?? 999) < (before.result.leadTime ?? 999) },
           { label: "กำหนดส่ง", b: `วันที่ ${before.result.inputs.dueDay}`, a: `วันที่ ${after.inputs.dueDay}`, worse: false, better: false },
           { label: "วัตถุดิบขาด", b: `${num(before.result.shortageKg)} กก.`, a: `${num(after.shortageKg)} กก.`, worse: after.shortageKg > before.result.shortageKg, better: after.shortageKg < before.result.shortageKg },
-          { label: "Delivery Risk", b: before.result.deliveryRisk, a: after.deliveryRisk, worse: rank(after.deliveryRisk) > rank(before.result.deliveryRisk), better: rank(after.deliveryRisk) < rank(before.result.deliveryRisk) },
+          { label: "ความเสี่ยงส่งช้า", b: before.result.deliveryRisk, a: after.deliveryRisk, worse: rank(after.deliveryRisk) > rank(before.result.deliveryRisk), better: rank(after.deliveryRisk) < rank(before.result.deliveryRisk) },
           {
             label: "กำไรแผนปกติ",
             b: baseProfit(before.result),
@@ -916,6 +939,10 @@ function PlansSection({ result, decided, stale, meetingStatus, selected, onSelec
         title="แผนที่ AI เสนอ · Recommendations"
         sub={decided ? decided.selectionRule : meetingStatus === "idle" || stale ? "ตัวเลขทุกแผนคำนวณแล้ว เริ่มประชุม AI เพื่อให้ Orchestrator เลือกแผน" : "Orchestrator กำลังเปรียบเทียบแผน"}
       />
+      {!decided ? (
+        <p className="px-5 pb-5 text-[16px] text-[var(--nx-faint)]">{meetingStatus === "running" || meetingStatus === "calling" ? "AI กำลังประชุม แผนจะแสดงเมื่อประชุมเสร็จ" : "กด START AI MEETING ในข้อ 2 แล้วแผนที่เปรียบเทียบจะแสดงที่นี่"}</p>
+      ) : (
+      <>
       {recPlan && (
         <div className="mx-4 mb-4 rounded-xl border border-[var(--nx-green-line)] bg-[var(--nx-green-soft)] px-5 py-4">
           <div className="text-[13px] font-semibold text-[var(--nx-green)]">AI แนะนำ</div>
@@ -928,7 +955,7 @@ function PlansSection({ result, decided, stale, meetingStatus, selected, onSelec
       {decided && decided.noOnTimePlan && !decided.noFeasiblePlan && <Banner tone="amber">ไม่มีแผนที่ส่งครบทันกำหนดวันที่ {decided.inputs.dueDay} ได้เอง แผนที่เหลือต้องได้รับการยืนยันจากลูกค้าก่อน</Banner>}
       {decided && decided.noFeasiblePlan && <Banner tone="red">ไม่มีแผนที่เป็นไปได้ภายใต้ข้อมูลนี้ ระบบจะไม่เสนอแผนที่ทำไม่ได้จริง</Banner>}
       <div className="overflow-x-auto px-4">
-        <table className="w-full text-[15px]">
+        <table className="w-full text-[16px]">
           <thead>
             <tr className="text-left text-[13px]">
               <th className="py-2 pr-3">แผน</th>
@@ -952,10 +979,10 @@ function PlansSection({ result, decided, stale, meetingStatus, selected, onSelec
                     <div className="text-[13px] text-[var(--nx-muted)]">{p.name}</div>
                   </td>
                   <td className="nx-num py-3 pr-3 font-semibold" style={{ color: p.feasible ? (p.deliveryDay !== null && p.deliveryDay <= r.inputs.dueDay ? "var(--nx-green)" : "var(--nx-red)") : undefined }}>
-                    {p.deliveryDay === null ? "ผลิตไม่ครบ" : `วันที่ ${p.deliveryDay}`}
+                    {!p.feasible ? "—" : p.deliveryDay === null ? "ผลิตไม่ครบ" : `วันที่ ${p.deliveryDay}`}
                   </td>
-                  <td className="nx-num py-3 pr-3 text-right">{baht(p.cost)}</td>
-                  <td className="nx-num py-3 pr-3 text-right font-semibold">{p.profit === null ? "—" : baht(p.profit)}</td>
+                  <td className="nx-num py-3 pr-3 text-right">{p.feasible ? baht(p.cost) : "—"}</td>
+                  <td className="nx-num py-3 pr-3 text-right font-semibold">{p.feasible && p.profit !== null ? baht(p.profit) : "—"}</td>
                   <td className="py-3 pr-3" style={{ color: f.c }}>
                     {f.t}
                   </td>
@@ -996,6 +1023,8 @@ function PlansSection({ result, decided, stale, meetingStatus, selected, onSelec
         </div>
         <ScheduleChart plan={shown} result={r} />
       </div>
+      </>
+      )}
     </section>
   );
 }
@@ -1193,11 +1222,11 @@ function Fold({ folded, title, children }: { folded: boolean; title: string; chi
 function PanelTitle({ id, letter, title, sub, bare }: { id: string; letter: string; title: string; sub: string; bare?: boolean }) {
   return (
     <div className={bare ? "min-w-0" : "min-w-0 px-4 pb-3 pt-4"}>
-      <h2 id={id} className="flex items-center gap-2 text-[18px] font-semibold">
+      <h2 id={id} className="flex items-center gap-2 text-[21px] font-semibold">
         <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--nx-panel-3)] text-[12px] font-bold text-[var(--nx-muted)]">{letter}</span>
         {title}
       </h2>
-      <p className="mt-0.5 text-[13px] text-[var(--nx-muted)]">{sub}</p>
+      <p className="mt-0.5 text-[15px] text-[var(--nx-muted)]">{sub}</p>
     </div>
   );
 }

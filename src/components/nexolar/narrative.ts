@@ -52,7 +52,7 @@ export function buildMeeting(r: Result): Msg[] {
       key: "inventory",
       stage: 2,
       agent: "inventory",
-      status: r.shortageKg > 0 ? "Conflict Detected" : "Analyzing",
+      status: r.shortageKg > 0 && late ? "Conflict Detected" : "Analyzing",
       finding: r.shortageKg > 0 ? `วัตถุดิบไม่พอ ต้องใช้ ${num(r.requiredKg)} กก. มีในคลัง ${num(i.stockKg)} กก. ขาด ${num(r.shortageKg)} กก.` : `วัตถุดิบพอ ต้องใช้ ${num(r.requiredKg)} กก. มีในคลัง ${num(i.stockKg)} กก.`,
       evidence: [
         `ของในคลังผลิตได้ ${num(Math.min(onHandPieces, i.qty))} ชิ้น (${num(i.kgPerUnit)} กก. ต่อชิ้น)`,
@@ -118,7 +118,7 @@ export function buildMeeting(r: Result): Msg[] {
       key: "production_debate",
       stage: 5,
       agent: "production",
-      status: r.bottleneck === "capacity" ? "Conflict Detected" : "Negotiating",
+      status: r.bottleneck === "capacity" && late ? "Conflict Detected" : "Negotiating",
       finding:
         r.bottleneck === "capacity"
           ? `ต่อให้วัตถุดิบมาเร็ว เครื่องทำได้สูงสุด ${num(capByDue)} ชิ้นก่อนวันเตรียมส่ง จาก ${num(i.qty)} ชิ้น`
@@ -145,7 +145,7 @@ export function buildMeeting(r: Result): Msg[] {
   // 6 — Orchestrator gathers
   const conflicts: string[] = [];
   if (late) conflicts.push(`Sales ต้องการส่งวันที่ ${i.dueDay} แต่ Production คำนวณว่าส่งได้วันที่ ${b.shipDay ?? "-"}`);
-  if (r.shortageKg > 0) conflicts.push(`Inventory ขาดวัตถุดิบ ${num(r.shortageKg)} กก. จนถึงวันที่ ${i.restockDay}`);
+  if (r.shortageKg > 0 && late) conflicts.push(`Inventory ขาดวัตถุดิบ ${num(r.shortageKg)} กก. จนถึงวันที่ ${i.restockDay}`);
   if (late && A.checks[0].ok) conflicts.push(`Finance ต้องเลือกระหว่างค่าเร่ง ${baht(i.expediteCost)} กับค่าปรับ ${baht(i.latePenalty)}`);
   out.push(
     m({
@@ -153,8 +153,8 @@ export function buildMeeting(r: Result): Msg[] {
       stage: 6,
       agent: "orchestrator",
       status: "Negotiating",
-      finding: conflicts.length ? `พบข้อขัดแย้ง ${conflicts.length} เรื่อง เปรียบเทียบ ${r.plans.length} แผน` : `ไม่พบข้อขัดแย้ง เปรียบเทียบ ${r.plans.length} แผนเพื่อยืนยัน`,
-      evidence: conflicts,
+      finding: conflicts.length ? `พบข้อขัดแย้ง ${conflicts.length} เรื่อง เปรียบเทียบ ${r.plans.length} แผน` : `ไม่พบข้อขัดแย้ง ทุกแผนกเห็นตรงกันว่าส่งทัน เปรียบเทียบ ${r.plans.length} แผนเพื่อยืนยัน`,
+      evidence: conflicts.length ? conflicts : r.shortageKg > 0 ? [`วัตถุดิบขาด ${num(r.shortageKg)} กก. แต่ของเข้าวันที่ ${i.restockDay} ทันผลิต`] : [],
     }),
   );
   // 7 — Constraint engine

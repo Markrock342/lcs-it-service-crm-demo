@@ -34,7 +34,7 @@ export const DEFAULT_INPUTS: Inputs = {
 };
 
 export const QC_DAYS = 1; // QC + shipping preparation after the last piece is made
-const HORIZON = 120; // days simulated before declaring a schedule impossible
+export const HORIZON = 120; // days simulated before declaring a schedule impossible
 
 export type DayRow = { day: number; arrivalKg: number; materialStartKg: number; produced: number; cumulative: number; limitedBy: "capacity" | "material" | "done" };
 export type Schedule = { rows: DayRow[]; finishDay: number | null; shipDay: number | null; producedByDay: (d: number) => number };
@@ -115,6 +115,7 @@ export function validate(i: Inputs): ValidationError[] {
     else if (i[f] < 0) e.push({ field: f, message: "ต้องไม่ติดลบ" });
   });
   if (num("qty") && i.qty < 1) e.push({ field: "qty", message: "ต้องมากกว่า 0" });
+  if (num("qty") && !Number.isInteger(i.qty)) e.push({ field: "qty", message: "ต้องเป็นจำนวนเต็ม" });
   if (num("qty") && i.qty > 10_000_000) e.push({ field: "qty", message: "มากเกินไปสำหรับเดโม" });
   if (num("capacity") && i.capacity < 1) e.push({ field: "capacity", message: "ต้องมากกว่า 0" });
   (["dueDay", "restockDay", "expediteDay"] as const).forEach((f) => {
@@ -158,7 +159,7 @@ export function compute(i: Inputs): Result {
       name: "ผลิตตามแผนปกติ",
       nameEn: "Baseline",
       deliveryDay: baseline.shipDay,
-      deliveryNote: baseline.shipDay === null ? "ผลิตไม่ครบ" : `ส่งครบวันที่ ${baseline.shipDay}`,
+      deliveryNote: baseline.shipDay === null ? NOT_DONE : `ส่งครบวันที่ ${baseline.shipDay}`,
       extraCost: 0,
       penalty,
       cost: baseCost + penalty,
@@ -168,7 +169,9 @@ export function compute(i: Inputs): Result {
       feasible: baseline.shipDay !== null,
       risk: riskFromBuffer(bufferDays),
       tradeoffs: late
-        ? [`ส่งช้ากว่ากำหนด ${baseline.shipDay === null ? "-" : baseline.shipDay - i.dueDay} วัน`, `เสียค่าปรับ ${baht(i.latePenalty)}`]
+        ? baseline.shipDay === null
+          ? [NOT_DONE]
+          : [`ส่งช้ากว่ากำหนด ${baseline.shipDay - i.dueDay} วัน`, `เสียค่าปรับ ${baht(i.latePenalty)}`]
         : shortageKg > 0
           ? [`พึ่งวัตถุดิบที่เข้าวันที่ ${i.restockDay}`, `เหลือเวลาสำรอง ${bufferDays} วัน`]
           : ["วัตถุดิบในมือพอ ไม่ต้องสั่งเพิ่ม"],
@@ -198,7 +201,7 @@ export function compute(i: Inputs): Result {
       name: "เร่งจัดซื้อวัตถุดิบ",
       nameEn: "Expedite Material",
       deliveryDay: s.shipDay,
-      deliveryNote: s.shipDay === null ? "ผลิตไม่ครบ" : `ส่งครบวันที่ ${s.shipDay}`,
+      deliveryNote: s.shipDay === null ? NOT_DONE : `ส่งครบวันที่ ${s.shipDay}`,
       extraCost: extra,
       penalty,
       cost: baseCost + extra + penalty,
@@ -230,7 +233,7 @@ export function compute(i: Inputs): Result {
       name: "แบ่งรอบการส่งสินค้า",
       nameEn: "Split Delivery",
       deliveryDay: baseline.shipDay,
-      deliveryNote: useful ? `รอบ 1: ${num(firstLot)} ชิ้น วันที่ ${i.dueDay} · รอบ 2: ${num(rest)} ชิ้น วันที่ ${baseline.shipDay}` : baseline.shipDay === null ? "ผลิตไม่ครบ" : `ส่งครบวันที่ ${baseline.shipDay}`,
+      deliveryNote: useful ? `รอบ 1: ${num(firstLot)} ชิ้น วันที่ ${i.dueDay} · รอบ 2: ${num(rest)} ชิ้น วันที่ ${baseline.shipDay}` : baseline.shipDay === null ? NOT_DONE : `ส่งครบวันที่ ${baseline.shipDay}`,
       extraCost: extra,
       penalty: 0,
       cost: baseCost + extra,
@@ -241,7 +244,7 @@ export function compute(i: Inputs): Result {
       risk: useful ? (firstLot / i.qty >= 0.7 ? "ปานกลาง" : "สูง") : "สูง",
       tradeoffs: useful
         ? [`ส่งทันกำหนด ${pct(firstLot / i.qty)} ของคำสั่งซื้อ`, "ต้องได้รับการยืนยันจากลูกค้าก่อน", `ถ้าลูกค้าไม่ตกลง เสียค่าปรับ ${baht(i.latePenalty)}`]
-        : [!lateOf(baseline.shipDay) ? "ส่งครบทันอยู่แล้ว ไม่ต้องแบ่งส่ง" : firstLot === 0 ? "ไม่มีของพร้อมส่งก่อนกำหนด" : "ผลิตไม่ครบ"],
+        : [!lateOf(baseline.shipDay) ? "ส่งครบทันอยู่แล้ว ไม่ต้องแบ่งส่ง" : firstLot === 0 ? "ไม่มีของพร้อมส่งก่อนกำหนด" : NOT_DONE],
       reason: "",
       schedule: baseline,
       firstLot,
@@ -261,7 +264,7 @@ export function compute(i: Inputs): Result {
       name: "เจรจาปรับกำหนดส่ง",
       nameEn: "Renegotiate Due Date",
       deliveryDay: baseline.shipDay,
-      deliveryNote: useful ? `ขอเลื่อนจากวันที่ ${i.dueDay} เป็นวันที่ ${baseline.shipDay}` : baseline.shipDay === null ? "ผลิตไม่ครบ" : "ส่งทันอยู่แล้ว ไม่ต้องเจรจา",
+      deliveryNote: useful ? `ขอเลื่อนจากวันที่ ${i.dueDay} เป็นวันที่ ${baseline.shipDay}` : baseline.shipDay === null ? NOT_DONE : "ส่งทันอยู่แล้ว ไม่ต้องเจรจา",
       extraCost: 0,
       penalty: 0,
       cost: baseCost,
@@ -272,7 +275,7 @@ export function compute(i: Inputs): Result {
       risk: useful && baseline.shipDay! - i.dueDay <= 2 ? "ปานกลาง" : "สูง",
       tradeoffs: useful
         ? [`ลูกค้ารอเพิ่ม ${baseline.shipDay! - i.dueDay} วัน`, "ต้องได้รับการยืนยันจากลูกค้าก่อน", "เสี่ยงต่อความสัมพันธ์กับลูกค้า"]
-        : [baseline.shipDay === null ? "ผลิตไม่ครบ" : "ส่งทันอยู่แล้ว ไม่ต้องเจรจา"],
+        : [baseline.shipDay === null ? NOT_DONE : "ส่งทันอยู่แล้ว ไม่ต้องเจรจา"],
       reason: "",
       schedule: baseline,
       checks: [
@@ -341,8 +344,9 @@ function reasonFor(p: Plan, rec: PlanId | null, i: Inputs, anyOnTime: boolean): 
 
 const order = (id: PlanId) => ["BASE", "A", "B", "C"].indexOf(id);
 const round = (n: number) => Math.round(n * 1000) / 1000;
+const NOT_DONE = `ผลิตไม่ครบภายใน ${HORIZON} วัน`;
 export const num = (n: number) => n.toLocaleString("th-TH", { maximumFractionDigits: 2 });
-export const baht = (n: number) => `฿${Math.round(n).toLocaleString("th-TH")}`;
+export const baht = (n: number) => `${n < 0 ? "-" : ""}฿${Math.abs(Math.round(n)).toLocaleString("th-TH")}`;
 export const pct = (n: number) => `${Math.round(n * 100)}%`;
 
 // What-if events change the scenario inputs themselves
@@ -351,5 +355,5 @@ export const EVENTS: { id: EventId; title: string; detail: string; apply: (i: In
   { id: "supplierDelay", title: "Supplier Delay +2 Days", detail: "วัตถุดิบเพิ่มเติมมาช้าลง 2 วัน", apply: (i) => ({ ...i, restockDay: i.restockDay + 2 }) },
   { id: "breakdown", title: "Machine Breakdown", detail: "กำลังผลิตลดลง 50%", apply: (i) => ({ ...i, capacity: Math.max(1, Math.floor(i.capacity / 2)) }) },
   { id: "urgentOrder", title: "Urgent Order", detail: "คำสั่งซื้อเพิ่ม 5,000 ชิ้น", apply: (i) => ({ ...i, qty: i.qty + 5000 }) },
-  { id: "materialLoss", title: "Material Shortage", detail: "วัตถุดิบในคลังลดลง 1,000 กก.", apply: (i) => ({ ...i, stockKg: Math.max(0, i.stockKg - 1000) }) },
+  { id: "materialLoss", title: "Material Shortage −1,000 kg", detail: "วัตถุดิบในคลังเสียหาย ลดลง 1,000 กก.", apply: (i) => ({ ...i, stockKg: Math.max(0, i.stockKg - 1000) }) },
 ];
