@@ -485,11 +485,11 @@ function KpiRow({ result: r, errors, events, onEdit, focus, editDisabled }: { re
   const late = r ? r.bufferDays === null || r.bufferDays < 0 : false;
   const baseline = r?.plans.find((p) => p.id === "BASE");
   const items = [
-    { label: "จำนวนสั่งซื้อ", value: r ? num(i!.qty) : "—", unit: "ชิ้น", sub: r ? `มูลค่า ${baht(r.revenue)}` : "", tone: "" },
-    { label: "วัตถุดิบขาด", value: r ? num(r.shortageKg) : "—", unit: "กก.", sub: r ? `ต้องใช้ ${num(r.requiredKg)} มีในคลัง ${num(i!.stockKg)}` : "", tone: r && r.shortageKg > 0 ? "red" : "green" },
-    { label: "ผลิตเสร็จส่งได้", value: r ? (r.leadTime === null ? "ไม่ครบ" : String(r.leadTime)) : "—", unit: r && r.leadTime !== null ? "วัน" : "", sub: r && r.baseline.finishDay !== null ? `ผลิตเสร็จวันที่ ${r.baseline.finishDay} + QC ${QC_DAYS} วัน` : "", tone: late ? "red" : "" },
-    { label: "ความเสี่ยงส่งช้า", value: r ? r.deliveryRisk : "—", unit: "", sub: r ? (r.leadTime === null ? "ส่งไม่ได้" : `ส่งได้วันที่ ${r.leadTime} กำหนดวันที่ ${i!.dueDay}`) : "", tone: r ? (r.deliveryRisk === "สูง" ? "red" : r.deliveryRisk === "ต่ำ" ? "green" : "amber") : "" },
-    { label: "กำไรแผนปกติ", value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? `หักค่าปรับส่งช้า ${baht(baseline.penalty)}` : "ถ้าผลิตตามแผนปกติ") : "", tone: baseline?.penalty ? "red" : "" },
+    { label: "จำนวนสั่งซื้อ", n: r ? i!.qty : undefined, f: num, value: r ? num(i!.qty) : "—", unit: "ชิ้น", sub: r ? `มูลค่า ${baht(r.revenue)}` : "", tone: "" },
+    { label: "วัตถุดิบขาด", n: r ? r.shortageKg : undefined, f: num, value: r ? num(r.shortageKg) : "—", unit: "กก.", sub: r ? `ต้องใช้ ${num(r.requiredKg)} มีในคลัง ${num(i!.stockKg)}` : "", tone: r && r.shortageKg > 0 ? "red" : "green" },
+    { label: "ผลิตเสร็จส่งได้", n: undefined as number | undefined, f: num, value: r ? (r.leadTime === null ? "ไม่ครบ" : String(r.leadTime)) : "—", unit: r && r.leadTime !== null ? "วัน" : "", sub: r && r.baseline.finishDay !== null ? `ผลิตเสร็จวันที่ ${r.baseline.finishDay} + QC ${QC_DAYS} วัน` : "", tone: late ? "red" : "" },
+    { label: "ความเสี่ยงส่งช้า", n: undefined as number | undefined, f: num, value: r ? r.deliveryRisk : "—", unit: "", sub: r ? (r.leadTime === null ? "ส่งไม่ได้" : `ส่งได้วันที่ ${r.leadTime} กำหนดวันที่ ${i!.dueDay}`) : "", tone: r ? (r.deliveryRisk === "สูง" ? "red" : r.deliveryRisk === "ต่ำ" ? "green" : "amber") : "" },
+    { label: "กำไรแผนปกติ", n: baseline?.profit ?? undefined, f: baht, value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? `หักค่าปรับส่งช้า ${baht(baseline.penalty)}` : "ถ้าผลิตตามแผนปกติ") : "", tone: baseline?.penalty ? "red" : "" },
   ];
   return (
     <section aria-labelledby="sec-a" className={`nx-panel flex flex-wrap items-stretch gap-0 ${focus ? "nx-focus" : ""}`}>
@@ -508,8 +508,8 @@ function KpiRow({ result: r, errors, events, onEdit, focus, editDisabled }: { re
           <div key={k.label} className={`px-5 py-3 ${idx ? "md:border-l md:border-[var(--nx-line)]" : ""}`}>
             <div className="text-[14px] font-medium text-[var(--nx-muted)]">{k.label}</div>
             <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="nx-num text-[32px] font-semibold leading-none tracking-tight" style={{ color: k.tone ? `var(--nx-${k.tone})` : undefined }}>
-                {k.value}
+              <span key={k.n !== undefined ? k.label : k.value} className="nx-num nx-flip text-[32px] font-semibold leading-none tracking-tight" style={{ color: k.tone ? `var(--nx-${k.tone})` : undefined }}>
+                {k.n !== undefined ? <CountUp value={k.n} format={k.f} /> : k.value}
               </span>
               {k.unit && <span className="text-[14px] text-[var(--nx-muted)]">{k.unit}</span>}
             </div>
@@ -646,6 +646,7 @@ function DecisionRoom({
               style={{ ["--c" as string]: A.color }}
               title={A.role}
             >
+              {on && <span className="nx-ring" aria-hidden />}
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: orch ? "rgba(255,255,255,.18)" : `${A.color}1a`, color: orch ? "#fff" : A.color }}>
                   <A.icon size={16} />
@@ -893,42 +894,78 @@ const baseProfit = (r: Result) => (r.plans[0].profit === null ? "-" : baht(r.pla
 function ScheduleChart({ plan, result: r }: { plan: Plan; result: Result }) {
   const i = r.inputs;
   const s = plan.schedule;
-  const lastDay = Math.min(16, Math.max(s.shipDay ?? s.rows.length + 1, i.dueDay) + 1);
+  const lastDay = Math.min(14, Math.max(s.shipDay ?? s.rows.length, i.dueDay) + 1);
   const days = Array.from({ length: lastDay }, (_, k) => k + 1);
   const rowOf = (d: number) => s.rows.find((x) => x.day === d);
+  const cumOf = (d: number) => s.rows.filter((x) => x.day <= d).reduce((a, x) => a + x.produced, 0);
+  const pct = (v: number) => Math.min(100, (v / i.qty) * 100);
+  // re-run the grow animation whenever the plan or the numbers change
+  const animKey = `${plan.id}-${JSON.stringify(i)}`;
   return (
     <div className="mt-3.5">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[12.5px]">
-        <h3 className="text-[14px] font-semibold">ตารางผลิตรายวัน</h3>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12.5px]">
+        <h3 className="text-[14px] font-semibold">ผลิตสะสมรายวัน</h3>
         <span className="text-[var(--nx-muted)]">{plan.nameEn}</span>
         <span className="ml-auto flex items-center gap-3">
-          <Legend color="var(--nx-blue)" label="ผลิต" />
+          <Legend color="var(--nx-blue)" label="ผลิตวันนั้น" />
+          <Legend color="#b9cdf6" label="สะสม" />
           <Legend color="var(--nx-red)" label="รอวัตถุดิบ" hollow />
         </span>
       </div>
-      <div className="mt-2 flex h-[140px] items-end gap-1.5">
-        {days.map((d) => {
-          const row = rowOf(d);
-          const h = row ? (row.produced / i.capacity) * 100 : 0;
-          const lost = row && row.limitedBy === "material" ? 100 - h : 0;
-          const ship = s.shipDay === d;
-          const qc = s.finishDay !== null && d > s.finishDay && d <= s.finishDay + QC_DAYS && !ship;
-          return (
-            <div key={d} className="relative flex h-full min-w-0 flex-1 flex-col justify-end">
-              {row && row.arrivalKg > 0 && <span className="absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--nx-amber-soft)] px-1 text-[10px] text-[var(--nx-amber)]">+{num(row.arrivalKg)}</span>}
-              {d === i.dueDay && <span className="absolute -right-[4px] bottom-4 top-3 border-r-2 border-dashed border-[var(--nx-red)]" />}
-              <div className="flex flex-col justify-end" style={{ height: "74%" }}>
-                {lost > 0 && <div className="rounded-t-sm border border-dashed border-[var(--nx-red)] bg-[var(--nx-red-soft)]" style={{ height: `${lost}%` }} />}
-                {h > 0 && <div className={`bg-[var(--nx-blue)] ${lost > 0 ? "" : "rounded-t-sm"}`} style={{ height: `${h}%` }} title={`วันที่ ${d}: ${num(row!.produced)} ชิ้น`} />}
-                {qc && <div className="rounded-sm bg-[var(--nx-panel-3)] text-center text-[10px] leading-5 text-[var(--nx-muted)]">QC</div>}
-                {ship && <div className="rounded-sm bg-[var(--nx-green)] text-center text-[10.5px] font-semibold leading-5 text-white">ส่ง</div>}
+      <div key={animKey} className="relative mt-2 pl-0">
+        {/* target line: the full order */}
+        <div className="pointer-events-none absolute inset-x-0 top-[18px] z-0 border-t border-dashed border-[var(--nx-faint)]">
+          <span className="absolute -top-[17px] left-0 bg-white pr-1 text-[11px] text-[var(--nx-muted)]">ครบ {num(i.qty)} ชิ้น</span>
+        </div>
+        <div className="relative z-[1] flex h-[150px] items-end gap-1.5 pt-[18px]">
+          {days.map((d, idx) => {
+            const row = rowOf(d);
+            const cum = cumOf(d);
+            const prev = cum - (row?.produced ?? 0);
+            const wait = row?.limitedBy === "material";
+            const ship = s.shipDay === d;
+            const qc = s.finishDay !== null && d > s.finishDay && !ship && (s.shipDay === null || d < s.shipDay);
+            const delay = `${idx * 70}ms`;
+            const after = s.shipDay !== null && d > s.shipDay;
+            return (
+              <div key={d} className="relative flex h-full min-w-0 flex-1 flex-col justify-end" title={row ? `วันที่ ${d}: ผลิต ${num(row.produced)} ชิ้น สะสม ${num(cum)} ชิ้น` : `วันที่ ${d}`}>
+                {d === i.dueDay && <span className="absolute -right-[4px] bottom-0 top-0 z-10 border-r-2 border-dashed border-[var(--nx-red)]" />}
+                {row && row.arrivalKg > 0 && !after && (
+                  <span className="nx-pop absolute bottom-[6px] left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--nx-amber-soft)] px-1 text-[10px] font-medium text-[var(--nx-amber)] ring-1 ring-[var(--nx-amber-line)]" style={{ animationDelay: `calc(${delay} + 350ms)` }}>
+                    +{num(row.arrivalKg)} กก.
+                  </span>
+                )}
+                {cum > 0 && !ship && !qc && !after && (
+                  <span className="nx-pop nx-num absolute left-1/2 z-20 -translate-x-1/2 text-[10.5px] font-semibold text-[var(--nx-text)]" style={{ bottom: `calc(${pct(cum)}% + 2px)`, animationDelay: `calc(${delay} + 300ms)` }}>
+                    {cum >= 1000 ? `${Math.round(cum / 100) / 10}k` : num(cum)}
+                  </span>
+                )}
+                <div className="nx-grow flex w-full flex-col justify-end overflow-hidden rounded-t-[5px]" style={{ height: after ? 0 : `${pct(ship || qc ? i.qty : cum)}%`, animationDelay: delay }}>
+                  {ship ? (
+                    <div className="flex h-full items-start justify-center bg-[var(--nx-green)] pt-1 text-[11px] font-semibold text-white">ส่ง</div>
+                  ) : qc ? (
+                    <div className="flex h-full items-start justify-center bg-[#dfe6f1] pt-1 text-[10.5px] font-medium text-[var(--nx-muted)]">QC</div>
+                  ) : (
+                    <>
+                      <div className="bg-[var(--nx-blue)]" style={{ height: cum ? `${((row?.produced ?? 0) / cum) * 100}%` : 0 }} />
+                      <div className="bg-[#b9cdf6]" style={{ height: cum ? `${(prev / cum) * 100}%` : 0 }} />
+                    </>
+                  )}
+                </div>
+                {wait && <div className="nx-pop absolute inset-x-0 bottom-0 z-10 h-[10px] rounded-sm border border-dashed border-[var(--nx-red)] bg-[var(--nx-red-soft)]" style={{ animationDelay: delay }} />}
               </div>
-              <div className={`mt-1 text-center text-[11px] ${d === i.dueDay ? "font-semibold text-[var(--nx-red)]" : "text-[var(--nx-faint)]"}`}>{d}</div>
+            );
+          })}
+        </div>
+        <div className="mt-1 flex gap-1.5">
+          {days.map((d) => (
+            <div key={d} className={`flex-1 text-center text-[11px] ${d === i.dueDay ? "font-semibold text-[var(--nx-red)]" : "text-[var(--nx-faint)]"}`}>
+              {d}
             </div>
-          );
-        })}
+          ))}
+        </div>
       </div>
-      <div className="text-[11.5px] text-[var(--nx-faint)]">วันที่ · เส้นแดงคือกำหนดส่ง · แท่งเต็มคือ {num(i.capacity)} ชิ้น/วัน</div>
+      <div className="mt-0.5 text-[11.5px] text-[var(--nx-faint)]">วันที่ · เส้นแดงคือกำหนดส่งวันที่ {i.dueDay} · ผลิตได้สูงสุด {num(i.capacity)} ชิ้น/วัน</div>
     </div>
   );
 }
@@ -938,6 +975,33 @@ const Legend = ({ color, label, hollow }: { color: string; label: string; hollow
     {label}
   </span>
 );
+
+// numbers that roll from the old value to the new one
+function CountUp({ value, format }: { value: number; format: (n: number) => string }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      from.current = value;
+      setShown(value);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 700);
+      const e = 1 - Math.pow(1 - k, 3);
+      const v = start + (value - start) * e;
+      setShown(k < 1 ? v : value);
+      from.current = v;
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{format(Number.isInteger(value) ? Math.round(shown) : shown)}</>;
+}
 
 // ---------------------------------------------------------------- 4 + 5 · plans, approval, audit
 function DecisionPanel({
@@ -1129,7 +1193,20 @@ font-family:var(--font-sans);font-size:15px;color-scheme:light}
 .nx .nx-plan:hover:not(:disabled){border-color:var(--nx-blue-line)}
 .nx .nx-plan:disabled{cursor:not-allowed}
 .nx .nx-plan-on{border-color:var(--nx-blue);background:var(--nx-blue-soft)}
-.nx .nx-verdict{animation:nx-in .45s cubic-bezier(.2,.8,.2,1)}
+.nx .nx-verdict{animation:nx-verdict .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes nx-verdict{0%{opacity:0;transform:translateY(8px) scale(.98)}60%{opacity:1;transform:translateY(-1px) scale(1.005)}100%{transform:none}}
+.nx .nx-grow{transform-origin:bottom;animation:nx-grow .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes nx-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.nx .nx-pop{animation:nx-pop .35s ease-out both}
+@keyframes nx-pop{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}
+.nx .nx-pop.inset-x-0{animation-name:nx-fade}
+@keyframes nx-fade{from{opacity:0}to{opacity:1}}
+.nx .nx-flip{display:inline-block;animation:nx-flip .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes nx-flip{from{opacity:.2;transform:translateY(6px)}to{opacity:1;transform:none}}
+.nx .nx-seat-on .nx-ring{position:absolute;inset:-1px;border-radius:12px;border:2px solid var(--c);animation:nx-ring 1.2s ease-out infinite;pointer-events:none}
+@keyframes nx-ring{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.08)}}
+.nx .nx-focus{animation:nx-glow 2.4s ease-in-out infinite}
+@keyframes nx-glow{50%{box-shadow:0 0 0 2px var(--nx-blue),0 10px 34px rgba(31,95,224,.26)}}
 .nx .nx-mark{position:relative;display:grid;grid-template-columns:repeat(2,10px);gap:4px;padding:5px;border-radius:9px;background:var(--nx-text)}
 .nx .nx-mark i{width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.35)}
 .nx .nx-mark b{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--nx-blue);box-shadow:0 0 0 2px var(--nx-text)}
