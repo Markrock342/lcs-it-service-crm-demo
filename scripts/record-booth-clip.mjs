@@ -21,8 +21,10 @@ try {
 
 const BASE = (process.env.BASE ?? "http://localhost:3000").replace(/\/$/, "");
 const OUT = join(process.cwd(), "booth-clip");
-const W = 1920;
-const H = 1080;
+// The page is laid out at 1280x720 and filmed at 1920x1080 (1.5x), so the ERP text stays readable on a booth screen.
+const W = 1280;
+const H = 720;
+const VIDEO = { width: 1920, height: 1080 };
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
@@ -39,7 +41,7 @@ const ROUTES = ["/login/", "/dashboard/", "/factory/", "/factory/decision-room/"
   await warm.close();
 }
 
-const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: "th-TH", recordVideo: { dir: OUT, size: { width: W, height: H } } });
+const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5, locale: "th-TH", recordVideo: { dir: OUT, size: VIDEO } });
 const tStart = Date.now(); // video time zero
 const page = await context.newPage();
 const wait = (ms) => page.waitForTimeout(ms);
@@ -50,18 +52,18 @@ const OVERLAY = `
   if (document.getElementById("bc-root")) return;
   const css = document.createElement("style");
   css.textContent = \`
-    #bc-cap{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:2147483646;
-      background:#0f1b2d;color:#fff;font:600 34px/1.35 "Sarabun","Thonburi","Noto Sans Thai",system-ui,sans-serif;padding:16px 34px 20px;border-radius:10px;
-      box-shadow:0 18px 40px rgba(15,27,45,.35);transition:opacity .45s,transform .45s;max-width:1500px;text-align:center}
+    #bc-cap{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:2147483646;
+      background:#0f1b2d;color:#fff;font:600 23px/1.35 "Sarabun","Thonburi","Noto Sans Thai",system-ui,sans-serif;padding:11px 24px 14px;border-radius:10px;
+      box-shadow:0 18px 40px rgba(15,27,45,.35);transition:opacity .45s,transform .45s;max-width:1100px;text-align:center}
     #bc-cap.on{opacity:1;transform:translateX(-50%) translateY(0)}
     #bc-cap b{color:#ffb547;font-weight:700}
     #bc-card{position:fixed;inset:0;z-index:2147483647;background:#0f1b2d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
       gap:22px;opacity:0;pointer-events:none;transition:opacity .6s;font-family:"Sarabun","Thonburi","Noto Sans Thai",system-ui,sans-serif;text-align:center}
     #bc-card.on{opacity:1}
-    #bc-card .t{font-size:92px;font-weight:700;letter-spacing:-.01em}
-    #bc-card .s{font-size:40px;color:#c9d6ea;line-height:1.45}
-    #bc-card .k{margin-top:18px;font-size:30px;color:#0f1b2d;background:#ffb547;border-radius:999px;padding:10px 34px 14px;font-weight:700}
-    #bc-ptr{position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;z-index:2147483645;
+    #bc-card .t{font-size:62px;font-weight:700;letter-spacing:-.01em}
+    #bc-card .s{font-size:27px;color:#c9d6ea;line-height:1.45}
+    #bc-card .k{margin-top:18px;font-size:21px;color:#0f1b2d;background:#ffb547;border-radius:999px;padding:10px 34px 14px;font-weight:700}
+    #bc-ptr{position:fixed;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;z-index:2147483645;
       background:rgba(255,181,71,.35);border:3px solid #ff9f1a;transition:left .7s cubic-bezier(.3,.7,.2,1),top .7s cubic-bezier(.3,.7,.2,1),transform .15s;pointer-events:none}
     #bc-ptr.tap{transform:scale(.7)}
   \`;
@@ -114,15 +116,21 @@ const scrollTo = async (locator) => {
   if (b) await page.evaluate((y) => window.scrollBy({ top: y - 110, behavior: "smooth" }), b.y);
   await wait(900);
 };
-const go = async (path) => {
-  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
+const go = async (path, ready) => {
+  // Prefer an in-app link: client-side navigation keeps the shell on screen, so no blank loading frames.
+  const link = page.locator(`a[href$="${path}"]`).first();
+  if ((await link.count()) && (await link.isVisible())) await tap(link);
+  else await page.goto(`${BASE}${path}`, { waitUntil: "networkidle" });
+  if (ready) await page.locator(ready).first().waitFor({ timeout: 20000 });
+  await page.waitForLoadState("networkidle");
   await overlay();
 };
 
 // ---------- the clip ----------
 const TITLE = ["FactoryPilot AI", "ห้องตัดสินใจของโรงงาน<br/>ให้ AI ช่วยคิดก่อนตอบรับคำสั่งซื้อ", "ทีม Bytebunny"];
 
-await go("/login/");
+await page.goto(`${BASE}/login/`, { waitUntil: "networkidle" });
+await overlay();
 await page.evaluate(() => {
   try {
     localStorage.clear();
@@ -146,11 +154,11 @@ await wait(3500);
 await page.evaluate(() => window.scrollBy({ top: 520, behavior: "smooth" }));
 await wait(2500);
 
-await go("/factory/");
+await go("/factory/", "text=ภาพรวมโรงงาน");
 await caption("เห็นงานผลิต เครื่องจักร และวัตถุดิบ <b>ทันที</b>");
 await wait(5000);
 
-await go("/factory/decision-room/");
+await go("/factory/decision-room/", '[data-testid="dr-verdict"]');
 await caption("ลูกค้าขอ <b>10,000 ชิ้น ส่งใน 10 วัน</b> รับดีไหม?");
 await pointTo(page.locator("#dr-qty"));
 await wait(1800);
@@ -158,8 +166,8 @@ await pointTo(page.locator('[data-testid="dr-verdict"]'));
 await caption("ระบบตรวจวัตถุดิบ กำลังผลิต และกำไร แล้วแนะนำแผนพร้อมเหตุผล");
 await wait(4200);
 
-await tap(page.locator('[data-testid="dr-scenario-ผู้ขายส่งช้า 2 วัน"]'));
 await caption("ถ้า<b>ผู้ขายเหล็กส่งช้า 2 วัน</b> ระบบเปลี่ยนเป็นสั่งวัตถุดิบด่วนทันที");
+await tap(page.locator('[data-testid="dr-scenario-ผู้ขายส่งช้า 2 วัน"]'));
 await pointTo(page.locator('[data-testid="dr-recommended"]'));
 await wait(3200);
 await scrollTo(page.locator('[data-testid="dr-plans"]'));
@@ -167,8 +175,8 @@ await wait(2600);
 
 await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
 await wait(900);
-await tap(page.locator('[data-testid="dr-scenario-เครื่องคอขวดเสีย 3 วัน"]'));
 await caption("ถ้า<b>หุ่นยนต์เชื่อมเสีย 3 วัน</b> ระบบแนะนำเพิ่มกะล่วงเวลา");
+await tap(page.locator('[data-testid="dr-scenario-เครื่องคอขวดเสีย 3 วัน"]'));
 await pointTo(page.locator('[data-testid="dr-recommended"]'));
 await wait(4200);
 
@@ -201,7 +209,14 @@ renameSync(join(OUT, raw), join(OUT, "booth-clip.webm"));
 const start = (t0 - tStart) / 1000;
 const clipLen = (t1 - t0) / 1000;
 try {
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-ss", start.toFixed(2), "-i", join(OUT, "booth-clip.webm"), "-t", clipLen.toFixed(2), "-r", "30", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p", "-an", join(OUT, "booth-clip.mp4")]);
+  const music = process.env.MUSIC; // optional: MUSIC=path/to/track.mp3 adds music that fades in and out at the loop point
+  const args = ["-y", "-loglevel", "error", "-ss", start.toFixed(2), "-i", join(OUT, "booth-clip.webm")];
+  if (music) args.push("-stream_loop", "-1", "-i", music);
+  args.push("-t", clipLen.toFixed(2), "-r", "30", "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-pix_fmt", "yuv420p");
+  if (music) args.push("-map", "0:v", "-map", "1:a", "-af", `afade=t=in:d=0.8,afade=t=out:st=${(clipLen - 1.5).toFixed(2)}:d=1.5`, "-c:a", "aac", "-b:a", "192k", "-shortest");
+  else args.push("-an");
+  args.push("-movflags", "+faststart", join(OUT, "booth-clip.mp4"));
+  execFileSync("ffmpeg", args);
   console.log(`booth-clip/booth-clip.mp4  (${clipLen.toFixed(1)} s)`);
 } catch {
   console.log(`booth-clip/booth-clip.webm recorded. ffmpeg was not found, so no mp4: install it (brew install ffmpeg), or trim from ${start.toFixed(1)} s for ${clipLen.toFixed(1)} s.`);
