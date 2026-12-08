@@ -28,6 +28,17 @@ rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
+
+// Warm up every route the clip visits, in a context that is not recorded: `next dev` compiles each page on its
+// first request, and that delay would otherwise show up on camera as a stuck screen or an empty skeleton.
+const ROUTES = ["/login/", "/dashboard/", "/factory/", "/factory/decision-room/"];
+{
+  const warm = await browser.newContext({ viewport: { width: W, height: H } });
+  const p = await warm.newPage();
+  for (const r of ROUTES) await p.goto(`${BASE}${r}`, { waitUntil: "networkidle", timeout: 180000 });
+  await warm.close();
+}
+
 const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: "th-TH", recordVideo: { dir: OUT, size: { width: W, height: H } } });
 const tStart = Date.now(); // video time zero
 const page = await context.newPage();
@@ -125,7 +136,9 @@ await card(false);
 await caption("ERP + AI สำหรับ<b>โรงงานผลิตชิ้นส่วนยานยนต์</b>");
 await wait(1200);
 await tap(page.locator('[data-role="CEO"]'));
+await page.waitForURL(/\/dashboard\//, { timeout: 60000 });
 await page.waitForLoadState("networkidle");
+await overlay(); // client-side navigation can re-render the body; make sure the caption layer is still there
 await wait(800);
 
 await caption("ข้อมูลทุกแผนกอยู่ในระบบเดียว ขาย จัดซื้อ คลัง ผลิต บัญชี");
