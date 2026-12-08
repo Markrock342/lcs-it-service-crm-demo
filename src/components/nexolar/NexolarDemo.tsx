@@ -406,7 +406,7 @@ function Demo() {
 // ---------------------------------------------------------------- header
 function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () => void; demoRunning: boolean; onReset: () => void; fullscreen: boolean; onFullscreen: () => void }) {
   return (
-    <header className="border-b border-[var(--nx-line)] bg-white">
+    <header className="nx-enter border-b border-[var(--nx-line)] bg-white" style={{ ["--d" as string]: "0ms" }}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 xl:px-5">
         <div className="flex items-center gap-3">
           <span className="nx-mark" aria-hidden>
@@ -492,7 +492,7 @@ function KpiRow({ result: r, errors, events, onEdit, focus, editDisabled }: { re
     { label: "กำไรแผนปกติ", n: baseline?.profit ?? undefined, f: baht, value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? `หักค่าปรับส่งช้า ${baht(baseline.penalty)}` : "ถ้าผลิตตามแผนปกติ") : "", tone: baseline?.penalty ? "red" : "" },
   ];
   return (
-    <section aria-labelledby="sec-a" className={`nx-panel flex flex-wrap items-stretch gap-0 ${focus ? "nx-focus" : ""}`}>
+    <section aria-labelledby="sec-a" className={`nx-enter nx-panel flex flex-wrap items-stretch gap-0 ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "90ms" }}>
       <div className="flex w-full flex-col justify-center gap-2 border-b border-[var(--nx-line)] px-4 py-3 sm:w-auto sm:border-b-0 sm:border-r xl:w-[220px]">
         <h2 id="sec-a" className="flex items-center gap-2 text-[17px] font-semibold">
           <Num n={1} /> คำสั่งซื้อใหม่
@@ -616,7 +616,7 @@ function DecisionRoom({
   const busy = meeting.status === "running" || meeting.status === "calling";
   const done = meeting.status === "done" && meeting.result && !stale;
   return (
-    <section className={`nx-panel nx-room flex min-h-[560px] flex-col xl:min-h-0 ${focus ? "nx-focus" : ""}`} aria-labelledby="sec-b">
+    <section className={`nx-enter nx-panel nx-room flex min-h-[560px] flex-col xl:min-h-0 ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "180ms" }} aria-labelledby="sec-b">
       <div className="flex items-center gap-3 px-4 pt-3.5">
         <ColTitle id="sec-b" n={2} title="AI ประชุม" sub={live ? "Live AI เรียบเรียงข้อความ ตัวเลขจากระบบคำนวณ" : "Simulation Mode ไม่ได้เรียก LLM จริง"} />
         <div className="ml-auto">
@@ -670,7 +670,11 @@ function DecisionRoom({
             const n = i + 1;
             const ok = meeting.status === "done" || n < meeting.stage;
             const now = busy && n === meeting.stage;
-            return <div key={s} title={s} className={`h-1 flex-1 rounded-full ${ok ? "bg-[var(--nx-green)]" : now ? "bg-[var(--nx-blue)]" : "bg-[var(--nx-line)]"}`} />;
+            return (
+              <div key={s} title={s} className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--nx-line)]">
+                <div className={`nx-seg h-full rounded-full ${ok ? "w-full bg-[var(--nx-green)]" : now ? "nx-seg-now w-full bg-[var(--nx-blue)]" : "w-0 bg-[var(--nx-blue)]"}`} />
+              </div>
+            );
           })}
         </div>
         <span className="shrink-0 text-[12.5px] text-[var(--nx-muted)]">{meeting.status === "done" ? "ครบ 8 ขั้น" : busy && meeting.stage ? `${meeting.stage}/8 ${STAGES[meeting.stage - 1]}` : "8 ขั้น"}</span>
@@ -754,7 +758,7 @@ function Message({ m, result: r, latest }: { m: Msg; result: Result | null; late
 function RoomVerdict({ r }: { r: Result }) {
   const p = r.recommended ? r.plans.find((x) => x.id === r.recommended) ?? null : null;
   return (
-    <div className={`nx-verdict mx-4 mt-2.5 flex items-center gap-4 rounded-xl px-4 py-3 ${p ? "bg-[var(--nx-green)] text-white" : "border border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
+    <div className={`nx-verdict relative overflow-hidden mx-4 mt-2.5 flex items-center gap-4 rounded-xl px-4 py-3 ${p ? "bg-[var(--nx-green)] text-white" : "border border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
       {p ? <CircleCheck size={30} className="shrink-0" /> : <TriangleAlert size={28} className="shrink-0 text-[var(--nx-red)]" />}
       <div className="min-w-0">
         <div className={`text-[13px] font-medium ${p ? "text-white/80" : "text-[var(--nx-red)]"}`}>NEXOLAR แนะนำ</div>
@@ -830,7 +834,7 @@ function WhatIfPanel({
       : [];
   const plan = chartResult?.plans.find((p) => p.id === chartPlan) ?? chartResult?.plans[0];
   return (
-    <section className={`nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} aria-labelledby="sec-c">
+    <section className={`nx-enter nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "260ms" }} aria-labelledby="sec-c">
       <div className="px-4 pt-3.5">
         <ColTitle id="sec-c" n={3} title="ถ้าเกิดเหตุฉุกเฉิน" sub="กดเหตุการณ์ ข้อมูลเปลี่ยนแล้ว AI ประชุมใหม่" />
       </div>
@@ -868,12 +872,14 @@ function WhatIfPanel({
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
-                <tr key={row.label} className="border-t border-[var(--nx-line)]">
+              {rows.map((row, ri) => (
+                <tr key={`${row.label}-${before.label}-${events.length}`} className="nx-row border-t border-[var(--nx-line)]" style={{ animationDelay: `${ri * 60}ms` }}>
                   <td className="py-1 pr-2 text-[var(--nx-muted)]">{row.label}</td>
                   <td className="nx-num py-1 pr-2">{row.b}</td>
                   <td className="nx-num py-1 font-semibold" style={{ color: row.worse ? "var(--nx-red)" : row.better ? "var(--nx-green)" : "changed" in row && row.changed ? "var(--nx-blue)" : undefined }}>
-                    {row.a}
+                    <span key={String(row.a)} className="nx-flip">
+                      {row.a}
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -1041,7 +1047,7 @@ function DecisionPanel({
   const latest = audit[0];
   const status = (p: Plan) => (!p.feasible ? { t: "ใช้ไม่ได้", c: "var(--nx-faint)" } : p.meetsDue ? { t: "ส่งทัน", c: "var(--nx-green)" } : p.needsCustomer ? { t: "ต้องให้ลูกค้ายืนยัน", c: "var(--nx-amber)" } : { t: "ส่งไม่ทัน", c: "var(--nx-red)" });
   return (
-    <section className={`nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} aria-labelledby="sec-d">
+    <section className={`nx-enter nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "340ms" }} aria-labelledby="sec-d">
       <div className="px-4 pt-3.5">
         <ColTitle id="sec-d" n={4} title="แผนที่ AI เสนอ" sub={decided ? "กดเลือกแผน แล้วอนุมัติด้านล่าง" : busy ? "AI กำลังเปรียบเทียบแผน" : !result ? "แก้ข้อมูลให้ถูกต้องก่อน" : "จะแสดงเมื่อประชุมเสร็จ"} />
       </div>
@@ -1049,7 +1055,7 @@ function DecisionPanel({
         {decided ? (
           <div className="mt-3 space-y-1.5" role="radiogroup" aria-label="เลือกแผน">
             {decided.noOnTimePlan && !decided.noFeasiblePlan && <p className="rounded-lg bg-[var(--nx-amber-soft)] px-3 py-1.5 text-[13px] text-[var(--nx-amber)]">ไม่มีแผนที่ส่งทันได้เอง แผนที่เหลือต้องให้ลูกค้ายืนยัน</p>}
-            {decided.plans.map((p) => {
+            {decided.plans.map((p, pi) => {
               const st = status(p);
               const on = selected === p.id;
               return (
@@ -1059,7 +1065,8 @@ function DecisionPanel({
                   aria-checked={on}
                   disabled={!p.feasible}
                   onClick={() => onSelect(p.id)}
-                  className={`nx-plan w-full rounded-xl border px-3 py-2 text-left ${on ? "nx-plan-on" : ""} ${!p.feasible ? "opacity-55" : ""}`}
+                  className={`nx-plan nx-deal w-full rounded-xl border px-3 py-2 text-left ${on ? "nx-plan-on" : ""} ${!p.feasible ? "opacity-55" : ""}`}
+                  style={{ animationDelay: `${pi * 80}ms` }}
                 >
                   <div className="flex items-center gap-2">
                     <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? "border-[var(--nx-blue)] bg-[var(--nx-blue)]" : "border-[var(--nx-faint)]"}`}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
@@ -1117,9 +1124,10 @@ function DecisionPanel({
             <History size={14} /> Decision Audit Trail
           </div>
           {latest ? (
-            <div className={`nx-msg mt-1.5 rounded-xl border px-3 py-2.5 ${latest.action === "approved" ? "border-[var(--nx-green-line)] bg-[var(--nx-green-soft)]" : "border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
+            <div key={latest.id} className={`nx-msg mt-1.5 rounded-xl border px-3 py-2.5 ${latest.action === "approved" ? "border-[var(--nx-green-line)] bg-[var(--nx-green-soft)]" : "border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
               <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                <span className="font-semibold" style={{ color: latest.action === "approved" ? "var(--nx-green)" : "var(--nx-red)" }}>
+                <span className="nx-stamp flex items-center gap-1 font-semibold" style={{ color: latest.action === "approved" ? "var(--nx-green)" : "var(--nx-red)" }}>
+                  {latest.action === "approved" ? <CircleCheck size={14} /> : <CircleX size={14} />}
                   {latest.action === "approved" ? "APPROVED" : "REJECTED"}
                 </span>
                 <span className="text-[var(--nx-muted)]">{latest.at.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "medium" })}</span>
@@ -1185,7 +1193,7 @@ font-family:var(--font-sans);font-size:15px;color-scheme:light}
 .nx .nx-panel{border:1px solid var(--nx-line);background:var(--nx-panel);border-radius:14px;box-shadow:0 1px 2px rgba(15,27,51,.04)}
 .nx .nx-room{border-color:#c9d6ec}
 .nx .nx-focus{box-shadow:0 0 0 2px var(--nx-blue),0 8px 28px rgba(31,95,224,.16);transition:box-shadow .3s}
-.nx .nx-seat{border:1px solid var(--nx-line);background:#fff;transition:border-color .25s,box-shadow .25s,transform .25s}
+.nx .nx-seat{border:1px solid var(--nx-line);background:#fff}
 .nx .nx-seat-on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 6px 16px -8px var(--c);transform:translateY(-2px)}
 .nx .nx-seat-orch{background:var(--nx-text);border-color:var(--nx-text);color:#fff}
 .nx .nx-seat-orch.nx-seat-on{box-shadow:0 0 0 2px var(--nx-blue),0 6px 18px -6px var(--nx-blue)}
@@ -1207,11 +1215,27 @@ font-family:var(--font-sans);font-size:15px;color-scheme:light}
 @keyframes nx-ring{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.08)}}
 .nx .nx-focus{animation:nx-glow 2.4s ease-in-out infinite}
 @keyframes nx-glow{50%{box-shadow:0 0 0 2px var(--nx-blue),0 10px 34px rgba(31,95,224,.26)}}
+.nx .nx-enter.nx-focus{animation:nx-enter .7s cubic-bezier(.22,1,.36,1) both,nx-glow 2.4s ease-in-out infinite;animation-delay:var(--d,0ms),0ms}
 .nx .nx-mark{position:relative;display:grid;grid-template-columns:repeat(2,10px);gap:4px;padding:5px;border-radius:9px;background:var(--nx-text)}
 .nx .nx-mark i{width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.35)}
 .nx .nx-mark b{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--nx-blue);box-shadow:0 0 0 2px var(--nx-text)}
 .nx .nx-scroll::-webkit-scrollbar{width:6px}.nx .nx-scroll::-webkit-scrollbar-thumb{background:var(--nx-line);border-radius:3px}
-.nx .nx-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--nx-line);background:var(--nx-panel-2);color:var(--nx-text);border-radius:8px;padding:7px 12px;font-size:14px;font-weight:500;transition:background .15s,border-color .15s}
+.nx .nx-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--nx-line);background:var(--nx-panel-2);color:var(--nx-text);border-radius:8px;padding:7px 12px;font-size:14px;font-weight:500;transition:background .15s,border-color .15s,transform .12s,box-shadow .2s}
+.nx .nx-btn:active:not(:disabled),.nx .nx-event:active:not(:disabled),.nx .nx-plan:active:not(:disabled){transform:scale(.97)}
+.nx .nx-btn-primary:hover:not(:disabled),.nx .nx-btn-green:hover:not(:disabled){box-shadow:0 6px 16px -6px currentColor}
+.nx .nx-enter{animation:nx-enter .7s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--d,0ms)}
+@keyframes nx-enter{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.nx .nx-seg{transition:width .5s cubic-bezier(.22,1,.36,1),background-color .4s}
+.nx .nx-seg-now{animation:nx-seg 1.1s ease-in-out infinite}
+@keyframes nx-seg{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.nx .nx-row{animation:nx-in .4s cubic-bezier(.2,.8,.2,1) both}
+.nx .nx-deal{animation:nx-deal .5s cubic-bezier(.22,1,.36,1) both}
+@keyframes nx-deal{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.nx .nx-stamp{animation:nx-stamp .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes nx-stamp{from{opacity:0;transform:scale(1.6)}to{opacity:1;transform:none}}
+.nx .nx-verdict::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);transform:translateX(-100%);animation:nx-sweep 1.1s .35s ease-out forwards;pointer-events:none}
+@keyframes nx-sweep{to{transform:translateX(100%)}}
+.nx .nx-seat{transition:border-color .25s,box-shadow .25s,transform .25s,background-color .3s}
 .nx .nx-btn:hover:not(:disabled){background:var(--nx-panel-3)}
 .nx .nx-btn:disabled{opacity:.45;cursor:not-allowed}
 .nx .nx-btn:focus-visible,.nx button:focus-visible,.nx input:focus-visible{outline:2px solid var(--nx-blue);outline-offset:2px}
