@@ -22,7 +22,8 @@ import {
   Square,
   TriangleAlert,
   Truck,
-  Undo2,
+  ListChecks,
+  SlidersHorizontal,
   Wallet,
   Workflow,
   Wrench,
@@ -33,13 +34,13 @@ import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./nar
 import { liveMeeting } from "./live";
 
 // ---------------------------------------------------------------- tokens
-const AGENTS: Record<AgentId, { name: string; role: string; color: string; icon: React.ElementType }> = {
-  sales: { name: "Sales Agent", role: "คำสั่งซื้อ กำหนดส่ง ลูกค้า", color: "#2563eb", icon: Handshake },
-  inventory: { name: "Inventory Agent", role: "วัตถุดิบ สต๊อก ผู้ขาย", color: "#c2680a", icon: Boxes },
-  production: { name: "Production Agent", role: "กำลังผลิต คิวเครื่อง", color: "#0f8a7e", icon: Factory },
-  finance: { name: "Finance Agent", role: "ต้นทุน กำไร ความเสี่ยง", color: "#7c4dd6", icon: Wallet },
-  orchestrator: { name: "NEXOLAR Orchestrator", role: "ประสานทุกแผนก · สรุปให้ผู้บริหาร", color: "#1f5fe0", icon: Workflow },
-  engine: { name: "Constraint Engine", role: "ตรวจความเป็นไปได้", color: "#4a5872", icon: Cpu },
+const AGENTS: Record<AgentId, { name: string; short: string; role: string; color: string; icon: React.ElementType }> = {
+  sales: { name: "Sales Agent", short: "Sales", role: "คำสั่งซื้อ กำหนดส่ง ลูกค้า", color: "#2563eb", icon: Handshake },
+  inventory: { name: "Inventory Agent", short: "Inventory", role: "วัตถุดิบ สต๊อก ผู้ขาย", color: "#c2680a", icon: Boxes },
+  production: { name: "Production Agent", short: "Production", role: "กำลังผลิต คิวเครื่อง", color: "#0f8a7e", icon: Factory },
+  finance: { name: "Finance Agent", short: "Finance", role: "ต้นทุน กำไร ความเสี่ยง", color: "#7c4dd6", icon: Wallet },
+  orchestrator: { name: "NEXOLAR Orchestrator", short: "Orchestrator", role: "ประสานทุกแผนก · สรุปให้ผู้บริหาร", color: "#1f5fe0", icon: Workflow },
+  engine: { name: "Constraint Engine", short: "Engine", role: "ตรวจความเป็นไปได้", color: "#4a5872", icon: Cpu },
 };
 const SEATS: AgentId[] = ["sales", "inventory", "orchestrator", "production", "finance"];
 const STATUS_COLOR: Record<Status | "Standby" | "Done", string> = {
@@ -51,7 +52,6 @@ const STATUS_COLOR: Record<Status | "Standby" | "Done", string> = {
   "Recommendation Ready": "#15803d",
   Done: "#15803d",
 };
-const RISK_COLOR: Record<Risk, string> = { ต่ำ: "#15803d", ปานกลาง: "#b45f06", สูง: "#c8322f" };
 const EVENT_ICON: Record<EventId, React.ElementType> = { supplierDelay: Truck, breakdown: Wrench, urgentOrder: PackagePlus, materialLoss: PackageMinus };
 
 type Form = Record<keyof Inputs, string>;
@@ -145,11 +145,11 @@ function Demo() {
   const [demo, setDemo] = useState<{ running: boolean; step: number }>({ running: false, step: 0 });
   const [fullscreen, setFullscreen] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const meetingToken = useRef(0);
   const demoToken = useRef(0);
   const auditId = useRef(0);
-  const refs = { top: useRef<HTMLDivElement>(null), room: useRef<HTMLDivElement>(null), plans: useRef<HTMLDivElement>(null), approval: useRef<HTMLDivElement>(null), whatif: useRef<HTMLDivElement>(null) };
 
   const inputs = useMemo(() => fromForm(form), [form]);
   const errors = useMemo(() => validate(inputs), [inputs]);
@@ -223,7 +223,7 @@ function Demo() {
     setSelected(null);
     setAudit([]);
     setDemo({ running: false, step: 0 });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setEditing(false);
   }, []);
 
   const applyEvent = useCallback(
@@ -258,7 +258,6 @@ function Demo() {
   };
 
   // ---------------------------------------------------------- demo mode
-  const scrollTo = (r: React.RefObject<HTMLDivElement | null>) => r.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   const startDemo = async () => {
     resetAll();
     const token = ++demoToken.current;
@@ -271,31 +270,23 @@ function Demo() {
     };
     try {
       await sleep(50);
-      scrollTo(refs.top);
       await step(1, 2600);
       await step(2, 600);
-      scrollTo(refs.room);
       const p1 = runMeeting(DEFAULT_INPUTS);
       await step(3);
       if (!(await p1) || !alive()) return;
       await sleep(2600);
       await step(4, 400);
-      scrollTo(refs.whatif);
       const p2 = applyEvent("supplierDelay", toForm(DEFAULT_INPUTS), true);
-      await sleep(150);
-      scrollTo(refs.whatif);
       await step(5, 2600);
-      scrollTo(refs.room);
       await step(6);
       if (!(await p2) || !alive()) return;
       await sleep(1800);
       await step(7, 400);
-      scrollTo(refs.approval);
       await sleep(1600);
       if (!alive()) return;
       document.getElementById("nx-approve")?.click();
       await step(8, 600);
-      scrollTo(refs.approval);
       await sleep(400);
       setDemo({ running: false, step: 8 });
     } catch {
@@ -326,13 +317,14 @@ function Demo() {
   };
   const speaking = meeting.status === "running" ? meeting.msgs[meeting.msgs.length - 1]?.agent : undefined;
 
+  const busy = meeting.status === "running" || meeting.status === "calling";
+  // which area the presenter should look at during DEMO MODE
+  const focus = !demo.running ? "" : demo.step <= 1 ? "kpi" : demo.step <= 3 || demo.step === 6 ? "room" : demo.step <= 5 ? "whatif" : "decide";
+
   return (
-    <div className="nx min-h-screen bg-[var(--nx-bg)] text-[var(--nx-text)]">
+    <div className="nx flex min-h-screen flex-col bg-[var(--nx-bg)] text-[var(--nx-text)] xl:h-screen xl:overflow-hidden">
       <Style />
-      <div ref={refs.top} />
       <Header
-        agentStatus={agentStatus}
-        speaking={speaking}
         live={live}
         setLive={(v) => {
           setLive(v);
@@ -347,19 +339,16 @@ function Demo() {
       />
       {(demo.running || demo.step === 8) && <DemoStrip step={demo.step} running={demo.running} onStop={stopDemo} onClose={() => setDemo({ running: false, step: 0 })} />}
       {flash && (
-        <div role="status" className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-lg border border-[var(--nx-red-line)] bg-[var(--nx-panel-2)] px-4 py-2.5 text-[15px] shadow-xl">
+        <div role="status" className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-lg border border-[var(--nx-red-line)] bg-white px-4 py-2.5 text-[15px] shadow-xl">
           {flash}
         </div>
       )}
+      {editing && <ScenarioEditor form={form} setForm={setForm} errors={errors} disabled={busy} onClose={() => setEditing(false)} onReset={() => setForm(toForm(DEFAULT_INPUTS))} />}
 
-      <div role="main" className="mx-auto max-w-[1440px] space-y-6 px-4 pb-16 pt-6">
-        <section className="px-1 pt-2">
-          <h1 className="text-[34px] font-semibold leading-tight tracking-tight">AI 4 แผนกประชุมกันวางแผนรับคำสั่งซื้อใน 10 วินาที แล้วให้ผู้บริหารเป็นคนอนุมัติ</h1>
-          <p className="mt-2 text-[19px] text-[var(--nx-muted)]">ขาย คลัง ผลิต และการเงิน ตรวจวัตถุดิบ กำลังผลิต และกำไรจากตัวเลขเดียวกัน เห็นปัญหาก่อนเกิดความเสียหาย</p>
-        </section>
-        <ScenarioPanel result={result} form={form} setForm={setForm} errors={errors} disabled={meeting.status === "running" || meeting.status === "calling"} events={events} />
+      <div role="main" className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-2 pt-3 xl:px-5">
+        <KpiRow result={result} errors={errors.length} events={events} onEdit={() => setEditing(true)} focus={focus === "kpi"} editDisabled={busy} />
 
-        <div ref={refs.room} className="scroll-mt-32">
+        <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <DecisionRoom
             meeting={meeting}
             stale={stale}
@@ -367,50 +356,47 @@ function Demo() {
             live={live}
             agentStatus={agentStatus}
             speaking={speaking}
+            focus={focus === "room"}
             onStart={() => runMeeting(inputs)}
             onStop={() => {
               stopMeeting();
               setMeeting({ status: "idle", msgs: [], stage: 0, result: null, key: "" });
             }}
           />
-        </div>
-
-        <div ref={refs.whatif} className="scroll-mt-32">
           <WhatIfPanel
-            disabled={!result || meeting.status === "running" || meeting.status === "calling"}
+            disabled={!result || busy}
             events={events}
             onEvent={(id) => applyEvent(id, form, meeting.status !== "idle")}
             before={before}
             after={result}
             afterRec={ready ? recommended : undefined}
+            focus={focus === "whatif"}
+            chartResult={decided ?? result}
+            chartPlan={selected ?? recommended ?? "BASE"}
           />
-        </div>
-
-        <div ref={refs.plans} className="scroll-mt-32">
-          <PlansSection result={result} decided={decided} stale={stale} meetingStatus={meeting.status} selected={selected} onSelect={setSelected} />
-        </div>
-
-        <div ref={refs.approval} className="scroll-mt-32">
-          <ApprovalSection
+          <DecisionPanel
+            result={result}
             decided={decided}
             stale={stale}
+            meetingStatus={meeting.status}
             selected={selected}
+            onSelect={setSelected}
             lastDecision={lastDecision}
             audit={audit}
             onApprove={() => decide("approved")}
             onReject={() => decide("rejected")}
             onRecalculate={() => runMeeting(inputs)}
-            busy={meeting.status === "running" || meeting.status === "calling"}
             canRecalc={!!result}
+            focus={focus === "decide"}
           />
         </div>
 
-        <footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--nx-line)] pt-4 text-[13px] text-[var(--nx-muted)]">
+        <footer className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[12.5px] text-[var(--nx-faint)]">
           <span className="flex items-center gap-1.5">
-            <Info size={14} /> ข้อมูลโรงงานในหน้านี้เป็นข้อมูลจำลองสำหรับสาธิต
+            <Info size={13} /> ข้อมูลโรงงานเป็นข้อมูลจำลองสำหรับสาธิต
           </span>
-          <span>{live ? "Live AI Mode: ข้อความ Agent เขียนโดย LLM ผ่านเซิร์ฟเวอร์ ตัวเลขและการเลือกแผนมาจาก Calculation Engine" : "Simulation Mode: ข้อความ Agent สร้างจากผลคำนวณ ไม่ได้เรียก LLM จริง"}</span>
-          <span>NEXOLAR AI · MIT Media Lab × Bangkok Bank — Visionaries Pitching 2026</span>
+          <span>{live ? "Live AI: LLM เรียบเรียงข้อความผ่านเซิร์ฟเวอร์ ตัวเลขและการเลือกแผนมาจากระบบคำนวณ" : "Simulation Mode: ข้อความสร้างจากผลคำนวณ ไม่ได้เรียก LLM"}</span>
+          <span className="ml-auto">MIT Media Lab × Bangkok Bank · Visionaries Pitching 2026</span>
         </footer>
       </div>
     </div>
@@ -418,50 +404,34 @@ function Demo() {
 }
 
 // ---------------------------------------------------------------- header
-function Header(p: {
-  agentStatus: (a: AgentId) => Status | "Standby" | "Done";
-  speaking?: AgentId;
-  live: boolean;
-  setLive: (v: boolean) => void;
-  onDemo: () => void;
-  demoRunning: boolean;
-  onReset: () => void;
-  fullscreen: boolean;
-  onFullscreen: () => void;
-}) {
+function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () => void; demoRunning: boolean; onReset: () => void; fullscreen: boolean; onFullscreen: () => void }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--nx-line)] bg-[var(--nx-panel)]">
-      <div className="mx-auto flex max-w-[1880px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 lg:px-6">
-        <div className="flex items-baseline gap-3">
-          <span className="nx-wordmark text-[26px] leading-none">
-            NEXOLAR<span className="text-[var(--nx-blue)]"> AI</span>
+    <header className="border-b border-[var(--nx-line)] bg-white">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 xl:px-5">
+        <div className="flex items-center gap-3">
+          <span className="nx-mark" aria-hidden>
+            <i />
+            <i />
+            <i />
+            <i />
+            <b />
           </span>
-          <span className="hidden h-5 w-px self-center bg-[var(--nx-line)] sm:block" />
-          <div className="hidden sm:block">
-            <div className="text-[15px] font-semibold leading-tight">Multi-Agent Decision Room</div>
-            <div className="text-[12px] leading-tight text-[var(--nx-muted)]">Think Together. Decide Before Problems Happen.</div>
+          <div>
+            <div className="nx-wordmark text-[22px] leading-none">
+              NEXOLAR<span className="text-[var(--nx-blue)]"> AI</span>
+            </div>
+            <div className="mt-1 text-[11.5px] leading-none text-[var(--nx-faint)]">Think Together. Decide Before Problems Happen.</div>
           </div>
         </div>
-
-        <div className="flex items-center gap-1.5" aria-label="Agent status">
-          {SEATS.map((a) => {
-            const s = p.agentStatus(a);
-            const A = AGENTS[a];
-            return (
-              <div key={a} title={`${A.name}: ${s}`} className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--nx-line)] bg-[var(--nx-panel)]">
-                <A.icon size={16} style={{ color: A.color }} />
-                <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white ${p.speaking === a ? "nx-pulse" : ""}`} style={{ background: STATUS_COLOR[s] }} />
-              </div>
-            );
-          })}
-        </div>
-
+        <h1 className="hidden min-w-0 flex-1 truncate border-l border-[var(--nx-line)] pl-6 text-[19px] font-semibold leading-tight lg:block">
+          AI 4 แผนกประชุมวางแผนรับคำสั่งซื้อในไม่กี่วินาที <span className="font-normal text-[var(--nx-muted)]">แล้วให้ผู้บริหารเป็นคนอนุมัติ</span>
+        </h1>
         <div className="ml-auto flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-[var(--nx-line)] bg-[var(--nx-panel)] p-0.5 text-[13px]" role="radiogroup" aria-label="AI mode">
-            <button role="radio" aria-checked={!p.live} onClick={() => p.setLive(false)} className={`rounded-md px-2.5 py-1.5 ${!p.live ? "bg-[var(--nx-panel-3)] text-[var(--nx-text)]" : "text-[var(--nx-muted)]"}`}>
+          <div className="flex rounded-lg bg-[var(--nx-panel-3)] p-0.5 text-[13px]" role="radiogroup" aria-label="AI mode">
+            <button role="radio" aria-checked={!p.live} onClick={() => p.setLive(false)} className={`rounded-md px-3 py-1.5 ${!p.live ? "bg-white font-semibold shadow-sm" : "text-[var(--nx-muted)]"}`}>
               Simulation
             </button>
-            <button role="radio" aria-checked={p.live} onClick={() => p.setLive(true)} className={`rounded-md px-2.5 py-1.5 ${p.live ? "bg-[var(--nx-panel-3)] text-[var(--nx-text)]" : "text-[var(--nx-muted)]"}`}>
+            <button role="radio" aria-checked={p.live} onClick={() => p.setLive(true)} className={`rounded-md px-3 py-1.5 ${p.live ? "bg-white font-semibold text-[var(--nx-blue)] shadow-sm" : "text-[var(--nx-muted)]"}`}>
               Live AI
             </button>
           </div>
@@ -470,11 +440,10 @@ function Header(p: {
             {p.demoRunning ? "หยุด Demo" : "DEMO MODE"}
           </button>
           <button onClick={p.onReset} className="nx-btn">
-            <RotateCcw size={15} /> Reset Simulation
+            <RotateCcw size={15} /> Reset
           </button>
           <button onClick={p.onFullscreen} className="nx-btn" aria-label={p.fullscreen ? "ออกจากเต็มจอ" : "เต็มจอ"}>
             {p.fullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
-            <span className="hidden md:inline">{p.fullscreen ? "ออกจากเต็มจอ" : "Fullscreen"}</span>
           </button>
         </div>
       </div>
@@ -482,151 +451,143 @@ function Header(p: {
   );
 }
 
-const DEMO_STEPS = ["คำสั่งซื้อ 10,000 ชิ้น", "Start AI Meeting", "AI 5 ตัววิเคราะห์และเสนอแผน", "Supplier Delay +2 Days", "ระบบตรวจพบความเสี่ยงใหม่", "AI เปรียบเทียบและปรับแผน", "ผู้บริหารกด Approve Plan", "Decision Summary"];
+const DEMO_STEPS = ["คำสั่งซื้อ 10,000 ชิ้น", "เริ่มประชุม AI", "AI วิเคราะห์และเสนอแผน", "Supplier Delay +2 วัน", "ระบบเห็นความเสี่ยงใหม่", "AI ปรับแผน", "ผู้บริหารอนุมัติ", "บันทึกการตัดสินใจ"];
 function DemoStrip({ step, running, onStop, onClose }: { step: number; running: boolean; onStop: () => void; onClose: () => void }) {
   return (
-    <div className="sticky top-[57px] z-30 border-b border-[var(--nx-line)] bg-[var(--nx-panel)]">
-      <div className="mx-auto flex max-w-[1880px] items-center gap-4 overflow-x-auto px-4 py-2 lg:px-6">
-        <span className="shrink-0 text-[13px] font-semibold text-[var(--nx-blue)]">DEMO MODE</span>
-        <ol className="flex items-center gap-1">
+    <div className="border-b border-[var(--nx-blue-line)] bg-[var(--nx-blue-soft)]">
+      <div className="flex items-center gap-3 overflow-x-auto px-4 py-1.5 xl:px-5">
+        <span className="shrink-0 text-[13px] font-semibold text-[var(--nx-blue)]">DEMO</span>
+        <ol className="flex items-center gap-0.5">
           {DEMO_STEPS.map((s, i) => {
             const n = i + 1;
             const state = n < step || (!running && n === step) ? "done" : n === step ? "now" : "next";
             return (
-              <li
-                key={s}
-                className={`flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[13px] ${state === "now" ? "bg-[var(--nx-blue-soft)] text-[var(--nx-text)]" : state === "done" ? "text-[var(--nx-muted)]" : "text-[var(--nx-faint)]"}`}
-              >
-                <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${state === "done" ? "bg-[var(--nx-green)] text-white" : state === "now" ? "bg-[var(--nx-blue)] text-white" : "border border-[var(--nx-line)]"}`}>
-                  {state === "done" ? <Check size={12} /> : n}
+              <li key={s} className={`flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-[13px] ${state === "now" ? "bg-white font-semibold text-[var(--nx-text)] shadow-sm" : state === "done" ? "text-[var(--nx-muted)]" : "text-[var(--nx-faint)]"}`}>
+                <span className={`flex h-[18px] w-[18px] items-center justify-center rounded-full text-[10.5px] ${state === "done" ? "bg-[var(--nx-green)] text-white" : state === "now" ? "bg-[var(--nx-blue)] text-white" : "border border-[var(--nx-blue-line)]"}`}>
+                  {state === "done" ? <Check size={11} /> : n}
                 </span>
                 {s}
               </li>
             );
           })}
         </ol>
-        <button onClick={running ? onStop : onClose} className="nx-btn ml-auto shrink-0 py-1">
-          {running ? (
-            <>
-              <Square size={13} /> หยุด
-            </>
-          ) : (
-            <>
-              <X size={13} /> ปิด
-            </>
-          )}
+        <button onClick={running ? onStop : onClose} className="nx-btn ml-auto shrink-0 py-0.5 text-[13px]">
+          {running ? <Square size={12} /> : <X size={12} />} {running ? "หยุด" : "ปิด"}
         </button>
       </div>
     </div>
   );
 }
 
-// ---------------------------------------------------------------- KPIs
-function KpiStrip({ result: r }: { result: Result | null }) {
+// ---------------------------------------------------------------- 1 · order + KPIs
+function KpiRow({ result: r, errors, events, onEdit, focus, editDisabled }: { result: Result | null; errors: number; events: EventId[]; onEdit: () => void; focus: boolean; editDisabled: boolean }) {
   const i = r?.inputs;
   const late = r ? r.bufferDays === null || r.bufferDays < 0 : false;
   const baseline = r?.plans.find((p) => p.id === "BASE");
   const items = [
-    { label: "จำนวนสั่งซื้อ", value: r ? num(i!.qty) : "—", unit: "ชิ้น", sub: r ? `ส่งภายในวันที่ ${i!.dueDay} · มูลค่า ${baht(r.revenue)}` : "", tone: "" },
-    { label: "วัตถุดิบขาด", value: r ? num(r.shortageKg) : "—", unit: "กก.", sub: r ? `ต้องใช้ ${num(r.requiredKg)} · มีในคลัง ${num(i!.stockKg)}` : "", tone: r && r.shortageKg > 0 ? "red" : "green" },
-    {
-      label: "ผลิตเสร็จส่งได้",
-      value: r ? (r.leadTime === null ? "ผลิตไม่ครบ" : String(r.leadTime)) : "—",
-      unit: r && r.leadTime !== null ? "วัน" : "",
-      sub: r && r.baseline.finishDay !== null ? `ผลิตเสร็จวันที่ ${r.baseline.finishDay} + QC ${QC_DAYS} วัน` : "",
-      tone: late ? "red" : "",
-    },
-    { label: "ความเสี่ยงส่งช้า", value: r ? r.deliveryRisk : "—", unit: "", sub: r ? (r.leadTime === null ? "ส่งไม่ได้" : `ส่งได้วันที่ ${r.leadTime} · กำหนด ${i!.dueDay}`) : "", tone: r ? (r.deliveryRisk === "สูง" ? "red" : r.deliveryRisk === "ต่ำ" ? "green" : "amber") : "" },
-    { label: "กำไรประมาณการ", value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? `แผนปกติ หักค่าปรับ ${baht(baseline.penalty)}` : "ถ้าผลิตตามแผนปกติ") : "", tone: baseline?.penalty ? "red" : "" },
+    { label: "จำนวนสั่งซื้อ", value: r ? num(i!.qty) : "—", unit: "ชิ้น", sub: r ? `มูลค่า ${baht(r.revenue)}` : "", tone: "" },
+    { label: "วัตถุดิบขาด", value: r ? num(r.shortageKg) : "—", unit: "กก.", sub: r ? `ต้องใช้ ${num(r.requiredKg)} มีในคลัง ${num(i!.stockKg)}` : "", tone: r && r.shortageKg > 0 ? "red" : "green" },
+    { label: "ผลิตเสร็จส่งได้", value: r ? (r.leadTime === null ? "ไม่ครบ" : String(r.leadTime)) : "—", unit: r && r.leadTime !== null ? "วัน" : "", sub: r && r.baseline.finishDay !== null ? `ผลิตเสร็จวันที่ ${r.baseline.finishDay} + QC ${QC_DAYS} วัน` : "", tone: late ? "red" : "" },
+    { label: "ความเสี่ยงส่งช้า", value: r ? r.deliveryRisk : "—", unit: "", sub: r ? (r.leadTime === null ? "ส่งไม่ได้" : `ส่งได้วันที่ ${r.leadTime} กำหนดวันที่ ${i!.dueDay}`) : "", tone: r ? (r.deliveryRisk === "สูง" ? "red" : r.deliveryRisk === "ต่ำ" ? "green" : "amber") : "" },
+    { label: "กำไรแผนปกติ", value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? `หักค่าปรับส่งช้า ${baht(baseline.penalty)}` : "ถ้าผลิตตามแผนปกติ") : "", tone: baseline?.penalty ? "red" : "" },
   ];
   return (
-    <div aria-label="KPI" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-      {items.map((k) => (
-        <div key={k.label} className="rounded-xl bg-[var(--nx-bg)] px-4 py-3.5">
-          <div className="text-[15px] font-medium text-[var(--nx-muted)]">{k.label}</div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="nx-num text-[34px] font-semibold leading-none" style={{ color: k.tone ? `var(--nx-${k.tone})` : undefined }}>
-              {k.value}
-            </span>
-            {k.unit && <span className="text-[14px] text-[var(--nx-muted)]">{k.unit}</span>}
-          </div>
-          <div className="mt-1.5 text-[15px] leading-snug text-[var(--nx-muted)]">{k.sub || " "}</div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- Section A
-function ScenarioPanel({ result, form, setForm, errors, disabled, events }: { result: Result | null; form: Form; setForm: React.Dispatch<React.SetStateAction<Form>>; errors: ReturnType<typeof validate>; disabled: boolean; events: EventId[] }) {
-  const errOf = (k: keyof Inputs) => errors.find((e) => e.field === k)?.message;
-  const [open, setOpen] = useState(false);
-  const show = open || errors.length > 0;
-  return (
-    <section className="nx-panel" aria-labelledby="sec-a">
-      <div className="flex flex-wrap items-start gap-3 pr-4">
-        <PanelTitle id="sec-a" letter="1" title="คำสั่งซื้อ · Factory Scenario" sub="ข้อมูลโรงงานจำลอง ตัวเลขทั้งหน้าคำนวณจากข้อมูลชุดนี้" />
-        <button onClick={() => setOpen((o) => !o)} className="nx-btn ml-auto mt-4">
-          {show ? "ซ่อนข้อมูล" : "แก้ไขข้อมูล"}
+    <section aria-labelledby="sec-a" className={`nx-panel flex flex-wrap items-stretch gap-0 ${focus ? "nx-focus" : ""}`}>
+      <div className="flex w-full flex-col justify-center gap-2 border-b border-[var(--nx-line)] px-4 py-3 sm:w-auto sm:border-b-0 sm:border-r xl:w-[220px]">
+        <h2 id="sec-a" className="flex items-center gap-2 text-[17px] font-semibold">
+          <Num n={1} /> คำสั่งซื้อใหม่
+        </h2>
+        <button onClick={onEdit} disabled={editDisabled} className="nx-btn self-start py-1 text-[13px]">
+          <SlidersHorizontal size={14} /> แก้ไขข้อมูล
         </button>
+        {errors > 0 && <span className="text-[12.5px] text-[var(--nx-red)]">ข้อมูลไม่ถูกต้อง {errors} ช่อง</span>}
+        {events.length > 0 && <span className="text-[12.5px] text-[var(--nx-amber)]">มีเหตุการณ์ {events.length} ครั้ง</span>}
       </div>
-      <div className="px-4 pb-4">
-        <KpiStrip result={result} />
-      </div>
-      {errors.length > 0 && (
-        <div className="mx-4 mb-3 flex items-start gap-2 rounded-lg border border-[var(--nx-red-line)] bg-[var(--nx-red-soft)] px-3 py-2 text-[14px]">
-          <TriangleAlert size={16} className="mt-0.5 shrink-0 text-[var(--nx-red)]" /> ข้อมูลไม่ถูกต้อง {errors.length} ช่อง แก้ช่องที่มีกรอบแดงเพื่อคำนวณต่อ
-        </div>
-      )}
-      {events.length > 0 && (
-        <div className="mx-4 mb-3 flex flex-wrap gap-1.5">
-          {events.map((e, idx) => (
-            <span key={idx} className="rounded-md border border-[var(--nx-amber-line)] bg-[var(--nx-amber-soft)] px-2 py-0.5 text-[12px]">
-              {EVENTS.find((x) => x.id === e)!.title}
-            </span>
-          ))}
-        </div>
-      )}
-      {show && (
-      <div className="space-y-4 border-t border-[var(--nx-line)] px-4 pb-4 pt-4">
-        {FIELDS.map((g, gi) => (
-          <Fold key={g.group} folded={gi === FIELDS.length - 1} title={g.group}>
-          <fieldset disabled={disabled}>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {g.items.map((f) => {
-                const err = errOf(f.key);
-                return (
-                  <label key={f.key} className="block">
-                    <span className="block truncate text-[13px] text-[var(--nx-muted)]">{f.label}</span>
-                    <div className={`mt-1 flex items-center rounded-lg border bg-white focus-within:border-[var(--nx-blue)] ${err ? "border-[var(--nx-red)]" : "border-[var(--nx-line)]"}`}>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        step={f.step}
-                        min={0}
-                        value={form[f.key]}
-                        onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
-                        aria-invalid={!!err}
-                        className="nx-num w-full min-w-0 bg-transparent px-2.5 py-2 text-[16px] font-medium outline-none disabled:opacity-60"
-                      />
-                      <span className="shrink-0 pr-2.5 text-[12px] text-[var(--nx-faint)]">{f.unit}</span>
-                    </div>
-                    {err && <span className="mt-0.5 block text-[12px] text-[var(--nx-red)]">{err}</span>}
-                  </label>
-                );
-              })}
+      <div className="grid flex-1 grid-cols-2 md:grid-cols-5">
+        {items.map((k, idx) => (
+          <div key={k.label} className={`px-5 py-3 ${idx ? "md:border-l md:border-[var(--nx-line)]" : ""}`}>
+            <div className="text-[14px] font-medium text-[var(--nx-muted)]">{k.label}</div>
+            <div className="mt-1 flex items-baseline gap-1.5">
+              <span className="nx-num text-[32px] font-semibold leading-none tracking-tight" style={{ color: k.tone ? `var(--nx-${k.tone})` : undefined }}>
+                {k.value}
+              </span>
+              {k.unit && <span className="text-[14px] text-[var(--nx-muted)]">{k.unit}</span>}
             </div>
-          </fieldset>
-          </Fold>
+            <div className="mt-1.5 truncate text-[13.5px] text-[var(--nx-muted)]">{k.sub || " "}</div>
+          </div>
         ))}
-        <p className="text-[12px] leading-relaxed text-[var(--nx-faint)]">สมมติ: ใบสั่งซื้อปกติ = ปริมาณที่ขาด · วัตถุดิบเข้าต้นวัน · QC และเตรียมส่ง {QC_DAYS} วัน · ค่าปรับคิดเมื่อส่งครบช้ากว่ากำหนด</p>
       </div>
-      )}
     </section>
   );
 }
 
-// ---------------------------------------------------------------- Section B
+function ScenarioEditor({ form, setForm, errors, disabled, onClose, onReset }: { form: Form; setForm: React.Dispatch<React.SetStateAction<Form>>; errors: ReturnType<typeof validate>; disabled: boolean; onClose: () => void; onReset: () => void }) {
+  const errOf = (k: keyof Inputs) => errors.find((e) => e.field === k)?.message;
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#0c1a33]/30 p-4 pt-[8vh]" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="nx-edit" className="max-h-[84vh] w-full max-w-[860px] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-3">
+          <div>
+            <h2 id="nx-edit" className="text-[20px] font-semibold">
+              แก้ไขข้อมูลคำสั่งซื้อ
+            </h2>
+            <p className="mt-0.5 text-[14px] text-[var(--nx-muted)]">ข้อมูลจำลอง ตัวเลขทั้งหน้าคำนวณใหม่ทันทีที่แก้</p>
+          </div>
+          <button onClick={onClose} className="nx-btn ml-auto" aria-label="ปิด">
+            <X size={16} />
+          </button>
+        </div>
+        <div className="mt-5 space-y-5">
+          {FIELDS.map((g) => (
+            <fieldset key={g.group} disabled={disabled}>
+              <legend className="mb-2 text-[13px] font-semibold text-[var(--nx-muted)]">{g.group}</legend>
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                {g.items.map((f) => {
+                  const err = errOf(f.key);
+                  return (
+                    <label key={f.key} className="block">
+                      <span className="block truncate text-[13px] text-[var(--nx-muted)]">{f.label}</span>
+                      <div className={`mt-1 flex items-center rounded-lg border bg-white focus-within:border-[var(--nx-blue)] ${err ? "border-[var(--nx-red)]" : "border-[var(--nx-line)]"}`}>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step={f.step}
+                          min={0}
+                          value={form[f.key]}
+                          onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))}
+                          aria-invalid={!!err}
+                          className="nx-num w-full min-w-0 bg-transparent px-2.5 py-2 text-[16px] font-medium outline-none disabled:opacity-60"
+                        />
+                        <span className="shrink-0 pr-2.5 text-[12px] text-[var(--nx-faint)]">{f.unit}</span>
+                      </div>
+                      {err && <span className="mt-0.5 block text-[12px] text-[var(--nx-red)]">{err}</span>}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ))}
+          <p className="text-[12.5px] leading-relaxed text-[var(--nx-faint)]">สมมติ: ใบสั่งซื้อปกติเท่ากับปริมาณที่ขาด วัตถุดิบเข้าต้นวัน QC และเตรียมส่ง {QC_DAYS} วัน ค่าปรับคิดเมื่อส่งครบช้ากว่ากำหนด</p>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button onClick={onReset} disabled={disabled} className="nx-btn">
+            <RotateCcw size={14} /> ค่าเริ่มต้น
+          </button>
+          <button onClick={onClose} className="nx-btn nx-btn-primary">
+            เสร็จ
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- 2 · decision room
 function DecisionRoom({
   meeting,
   stale,
@@ -634,6 +595,7 @@ function DecisionRoom({
   live,
   agentStatus,
   speaking,
+  focus,
   onStart,
   onStop,
 }: {
@@ -643,6 +605,7 @@ function DecisionRoom({
   live: boolean;
   agentStatus: (a: AgentId) => Status | "Standby" | "Done";
   speaking?: AgentId;
+  focus: boolean;
   onStart: () => void;
   onStop: () => void;
 }) {
@@ -651,27 +614,26 @@ function DecisionRoom({
     feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" });
   }, [meeting.msgs.length]);
   const busy = meeting.status === "running" || meeting.status === "calling";
-  const current: Status | null = meeting.msgs.length ? meeting.msgs[meeting.msgs.length - 1].status : null;
+  const done = meeting.status === "done" && meeting.result && !stale;
   return (
-    <section className="nx-panel nx-room flex h-full min-h-0 flex-col" aria-labelledby="sec-b">
-      <div className="flex flex-wrap items-start gap-3 px-5 pt-4">
-        <PanelTitle id="sec-b" letter="2" title="AI ประชุม · Decision Room" sub="5 Agent วิเคราะห์จากข้อมูลจริง แสดงเฉพาะข้อค้นพบ หลักฐาน และข้อเสนอ" bare />
-        <div className="ml-auto flex items-center gap-2">
-          <span className={`rounded-md border px-2 py-1 text-[12px] ${live ? "border-[var(--nx-blue-line)] text-[var(--nx-blue)]" : "border-[var(--nx-line)] text-[var(--nx-muted)]"}`}>{live ? "Live AI Mode" : "Simulation Mode · ไม่ได้เรียก LLM จริง"}</span>
+    <section className={`nx-panel nx-room flex min-h-[560px] flex-col xl:min-h-0 ${focus ? "nx-focus" : ""}`} aria-labelledby="sec-b">
+      <div className="flex items-center gap-3 px-4 pt-3.5">
+        <ColTitle id="sec-b" n={2} title="AI ประชุม" sub={live ? "Live AI เรียบเรียงข้อความ ตัวเลขจากระบบคำนวณ" : "Simulation Mode ไม่ได้เรียก LLM จริง"} />
+        <div className="ml-auto">
           {busy ? (
             <button onClick={onStop} className="nx-btn">
-              <Square size={14} /> หยุดประชุม
+              <Square size={14} /> หยุด
             </button>
           ) : (
             <button onClick={onStart} disabled={!canStart} className="nx-btn nx-btn-primary nx-btn-lg">
-              <Play size={17} /> {meeting.status === "done" ? "START AI MEETING อีกครั้ง" : "START AI MEETING"}
+              <Play size={17} /> {meeting.status === "done" ? "ประชุมอีกครั้ง" : "START AI MEETING"}
             </button>
           )}
         </div>
       </div>
 
-      {/* seats */}
-      <div className="grid grid-cols-5 gap-2 px-5 pt-4">
+      {/* the table: four departments around the orchestrator */}
+      <div className="grid grid-cols-5 gap-1.5 px-4 pt-3">
         {SEATS.map((a) => {
           const A = AGENTS[a];
           const s = agentStatus(a);
@@ -680,69 +642,57 @@ function DecisionRoom({
           return (
             <div
               key={a}
-              className={`relative rounded-xl border px-3 py-3 transition-colors duration-300 ${orch ? "bg-[var(--nx-blue-soft)]" : "bg-[var(--nx-panel)]"}`}
-              style={{ borderColor: on ? A.color : "var(--nx-line)", boxShadow: on ? `0 0 0 1px ${A.color}` : undefined }}
+              className={`nx-seat relative rounded-xl px-2.5 py-2 ${orch ? "nx-seat-orch" : ""} ${on ? "nx-seat-on" : ""}`}
+              style={{ ["--c" as string]: A.color }}
+              title={A.role}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg" style={{ background: `${A.color}1f`, color: A.color }}>
-                  <A.icon size={19} />
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: orch ? "rgba(255,255,255,.18)" : `${A.color}1a`, color: orch ? "#fff" : A.color }}>
+                  <A.icon size={16} />
                 </span>
-                <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
-                  <span className={`h-2 w-2 shrink-0 rounded-full ${on ? "nx-pulse" : ""}`} style={{ background: STATUS_COLOR[s] }} />
-                  <span className="truncate" style={{ color: s === "Standby" ? "var(--nx-faint)" : STATUS_COLOR[s] }}>{s === "Recommendation Ready" ? "Ready" : s}</span>
+                <span className="text-[14px] font-semibold leading-tight">{A.short}</span>
+              </div>
+              <div className="mt-1.5 flex items-center gap-1.5 text-[12px]">
+                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${on ? "nx-pulse" : ""}`} style={{ background: orch ? "#fff" : STATUS_COLOR[s] }} />
+                <span className="truncate" style={{ color: orch ? "rgba(255,255,255,.85)" : s === "Standby" ? "var(--nx-faint)" : STATUS_COLOR[s] }}>
+                  {s === "Recommendation Ready" ? "Ready" : s}
                 </span>
               </div>
-              <div className="mt-2 text-[16px] font-semibold leading-tight">{A.name}</div>
-              <div className="mt-0.5 text-[14px] leading-snug text-[var(--nx-muted)]">{A.role}</div>
             </div>
           );
         })}
       </div>
 
-      {/* stage stepper */}
-      <div className="px-5 pt-4" aria-label="ขั้นตอนการประชุม">
-        <div className="flex gap-1">
+      <div className="flex items-center gap-3 px-4 pt-2.5" aria-label="ขั้นตอนการประชุม">
+        <div className="flex flex-1 gap-1">
           {STAGES.map((s, i) => {
             const n = i + 1;
-            const done = meeting.status === "done" || n < meeting.stage;
+            const ok = meeting.status === "done" || n < meeting.stage;
             const now = busy && n === meeting.stage;
-            return <div key={s} title={s} className={`h-1.5 flex-1 rounded-full ${done ? "bg-[var(--nx-green)]" : now ? "bg-[var(--nx-blue)]" : "bg-[var(--nx-line)]"}`} />;
+            return <div key={s} title={s} className={`h-1 flex-1 rounded-full ${ok ? "bg-[var(--nx-green)]" : now ? "bg-[var(--nx-blue)]" : "bg-[var(--nx-line)]"}`} />;
           })}
         </div>
-        <div className="mt-1.5 text-[13px] text-[var(--nx-muted)]">
-          {meeting.status === "done" ? "ประชุมครบ 8 ขั้น" : busy && meeting.stage ? `ขั้นที่ ${meeting.stage}/8 · ${STAGES[meeting.stage - 1]}` : "8 ขั้น: วิเคราะห์ โต้แย้ง ตรวจข้อจำกัด แล้วสรุปให้ผู้บริหาร"}
-        </div>
+        <span className="shrink-0 text-[12.5px] text-[var(--nx-muted)]">{meeting.status === "done" ? "ครบ 8 ขั้น" : busy && meeting.stage ? `${meeting.stage}/8 ${STAGES[meeting.stage - 1]}` : "8 ขั้น"}</span>
       </div>
 
-      {(stale || meeting.liveNote || (current && meeting.status !== "done")) && (
-        <div className="flex flex-wrap items-center gap-2 px-5 pt-3 text-[13px]">
-          {current && meeting.status !== "done" && (
-            <span className="rounded-md px-2 py-0.5 font-medium" style={{ color: STATUS_COLOR[current], background: `${STATUS_COLOR[current]}1a` }}>
-              {current}
-            </span>
-          )}
-          {stale && (
-            <span className="flex items-center gap-1.5 rounded-md bg-[var(--nx-amber-soft)] px-2 py-0.5 text-[var(--nx-amber)]">
-              <TriangleAlert size={14} /> ข้อมูลเปลี่ยนหลังประชุม คำแนะนำนี้ใช้กับข้อมูลชุดเดิม กด START AI MEETING เพื่อประชุมใหม่
-            </span>
-          )}
-          {meeting.liveNote && <span className="text-[var(--nx-muted)]">Live AI: {meeting.liveNote}</span>}
+      {stale && (
+        <div className="mx-4 mt-2 flex items-center gap-1.5 rounded-md bg-[var(--nx-amber-soft)] px-2.5 py-1 text-[13px] text-[var(--nx-amber)]">
+          <TriangleAlert size={14} /> ข้อมูลเปลี่ยนหลังประชุม กดประชุมอีกครั้ง
         </div>
       )}
+      {meeting.liveNote && <div className="px-4 pt-1.5 text-[12.5px] text-[var(--nx-muted)]">Live AI: {meeting.liveNote}</div>}
+      {done && <RoomVerdict r={meeting.result!} />}
 
-      {meeting.status === "done" && meeting.result && !stale && <RoomVerdict r={meeting.result} />}
-
-      {/* transcript */}
-      <div ref={feed} className="nx-feed mt-3 max-h-[max(300px,calc(100vh-540px))] min-h-[280px] space-y-2.5 overflow-y-auto border-t border-[var(--nx-line)] px-5 py-4" aria-live="polite">
+      <div ref={feed} className="nx-feed mt-2.5 min-h-0 flex-1 space-y-2 overflow-y-auto border-t border-[var(--nx-line)] px-4 py-3" aria-live="polite">
         {meeting.status === "idle" && (
-          <div className="flex min-h-[260px] flex-col items-center justify-center text-center">
-            <Workflow size={36} className="text-[var(--nx-faint)]" />
-            <p className="mt-3 max-w-md text-[17px] text-[var(--nx-muted)]">กด START AI MEETING ให้ Agent ทั้ง 5 วิเคราะห์คำสั่งซื้อนี้ แล้วเสนอแผนให้ผู้บริหารอนุมัติ</p>
-            {!canStart && <p className="mt-2 text-[14px] text-[var(--nx-red)]">แก้ข้อมูลใน Factory Scenario ให้ถูกต้องก่อน</p>}
+          <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
+            <Workflow size={34} className="text-[var(--nx-blue-line)]" />
+            <p className="mt-3 max-w-sm text-[16px] text-[var(--nx-muted)]">กด START AI MEETING ให้ทั้ง 5 Agent วิเคราะห์คำสั่งซื้อนี้ แล้วเสนอแผนให้ผู้บริหารอนุมัติ</p>
+            {!canStart && <p className="mt-2 text-[14px] text-[var(--nx-red)]">แก้ข้อมูลคำสั่งซื้อให้ถูกต้องก่อน</p>}
           </div>
         )}
         {meeting.status === "calling" && (
-          <div className="flex min-h-[260px] items-center justify-center gap-2 text-[16px] text-[var(--nx-muted)]">
+          <div className="flex h-full min-h-[200px] items-center justify-center gap-2 text-[16px] text-[var(--nx-muted)]">
             <RefreshCw size={18} className="animate-spin" /> กำลังส่งผลคำนวณให้ Live AI…
           </div>
         )}
@@ -767,20 +717,21 @@ function DecisionRoom({
 function Message({ m, result: r, latest }: { m: Msg; result: Result | null; latest: boolean }) {
   const A = AGENTS[m.agent];
   const isRec = m.kind === "recommendation";
+  const open = latest || isRec;
   return (
-    <article className={`nx-msg rounded-xl border bg-[var(--nx-panel-2)] px-4 py-3 ${isRec ? "border-[var(--nx-green-line)]" : "border-[var(--nx-line)]"}`} style={{ borderLeft: `3px solid ${isRec ? "var(--nx-green)" : A.color}` }}>
+    <article className="nx-msg rounded-lg bg-[var(--nx-panel-3)] px-3.5 py-2.5" style={{ boxShadow: `inset 3px 0 0 ${isRec ? "var(--nx-green)" : A.color}` }}>
       <header className="flex flex-wrap items-center gap-2">
-        <A.icon size={16} style={{ color: A.color }} />
-        <span className="text-[14px] font-semibold">{A.name}</span>
-        <span className="rounded px-1.5 py-0.5 text-[11.5px] font-medium" style={{ color: STATUS_COLOR[m.status], background: `${STATUS_COLOR[m.status]}1a` }}>
+        <A.icon size={15} style={{ color: A.color }} />
+        <span className="text-[13.5px] font-semibold">{A.name}</span>
+        <span className="rounded px-1.5 py-px text-[11.5px] font-medium" style={{ color: STATUS_COLOR[m.status], background: `${STATUS_COLOR[m.status]}1a` }}>
           {m.status}
         </span>
-        {m.source === "llm" && <span className="rounded border border-[var(--nx-blue-line)] px-1.5 py-0.5 text-[11px] text-[var(--nx-blue)]">LLM</span>}
+        {m.source === "llm" && <span className="rounded border border-[var(--nx-blue-line)] px-1.5 py-px text-[11px] text-[var(--nx-blue)]">LLM</span>}
       </header>
-      <p className={`mt-1.5 leading-snug ${isRec ? "text-[20px] font-semibold text-[var(--nx-green)]" : "text-[17px]"}`}>{m.finding}</p>
+      <p className={`mt-1 leading-snug ${isRec ? "text-[18px] font-semibold text-[var(--nx-green)]" : "text-[16px]"}`}>{m.finding}</p>
       {m.kind === "checks" && r && <ChecksTable result={r} />}
-      {m.evidence.length > 0 && (latest || isRec) && (
-        <ul className="mt-1.5 space-y-0.5 text-[15px] text-[var(--nx-muted)]">
+      {m.evidence.length > 0 && open && (
+        <ul className="mt-1 space-y-0.5 text-[14px] text-[var(--nx-muted)]">
           {m.evidence.map((e, i) => (
             <li key={i} className="flex gap-2">
               <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-[var(--nx-faint)]" />
@@ -789,8 +740,8 @@ function Message({ m, result: r, latest }: { m: Msg; result: Result | null; late
           ))}
         </ul>
       )}
-      {m.proposal && (latest || isRec) && (
-        <p className="mt-2 text-[15px]">
+      {m.proposal && open && (
+        <p className="mt-1 text-[14px]">
           <span className="text-[var(--nx-faint)]">{isRec ? "สถานะ" : "ข้อเสนอ"}: </span>
           {m.proposal}
         </p>
@@ -802,36 +753,38 @@ function Message({ m, result: r, latest }: { m: Msg; result: Result | null; late
 function RoomVerdict({ r }: { r: Result }) {
   const p = r.recommended ? r.plans.find((x) => x.id === r.recommended) ?? null : null;
   return (
-    <div className={`mx-5 mt-3 rounded-xl border px-5 py-4 ${p ? "border-[var(--nx-green-line)] bg-[var(--nx-green-soft)]" : "border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
-      <div className="text-[14px] font-semibold" style={{ color: p ? "var(--nx-green)" : "var(--nx-red)" }}>
-        NEXOLAR แนะนำ
+    <div className={`nx-verdict mx-4 mt-2.5 flex items-center gap-4 rounded-xl px-4 py-3 ${p ? "bg-[var(--nx-green)] text-white" : "border border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
+      {p ? <CircleCheck size={30} className="shrink-0" /> : <TriangleAlert size={28} className="shrink-0 text-[var(--nx-red)]" />}
+      <div className="min-w-0">
+        <div className={`text-[13px] font-medium ${p ? "text-white/80" : "text-[var(--nx-red)]"}`}>NEXOLAR แนะนำ</div>
+        <div className="text-[22px] font-semibold leading-tight">{p ? `${p.nameEn}: ${p.name}` : "ไม่มีแผนที่เป็นไปได้"}</div>
+        <div className={`text-[14.5px] ${p ? "text-white/85" : "text-[var(--nx-muted)]"}`}>
+          {p ? `${p.deliveryNote}${p.profit !== null ? ` · กำไร ${baht(p.profit)}` : ""}${p.needsCustomer ? " · ต้องให้ลูกค้ายืนยันก่อน" : ""}` : "ปรับข้อมูลคำสั่งซื้อ วัตถุดิบ หรือกำลังผลิต แล้วประชุมใหม่"}
+        </div>
       </div>
-      <div className="mt-0.5 text-[26px] font-semibold leading-tight">{p ? `${p.nameEn}: ${p.name}` : "ไม่มีแผนที่เป็นไปได้"}</div>
-      <div className="mt-1 text-[17px] text-[var(--nx-muted)]">{p ? p.deliveryNote : "ปรับข้อมูลคำสั่งซื้อ วัตถุดิบ หรือกำลังผลิต แล้วประชุมใหม่"}</div>
-      {p?.needsCustomer && <div className="mt-1 text-[15px] font-medium text-[var(--nx-amber)]">ต้องให้ลูกค้ายืนยันก่อน</div>}
     </div>
   );
 }
 
 function ChecksTable({ result: r }: { result: Result }) {
   return (
-    <div className="mt-2 overflow-x-auto">
-      <table className="w-full text-[13.5px]">
+    <div className="mt-1.5 overflow-x-auto">
+      <table className="w-full text-[13px]">
         <tbody>
           {r.plans.map((p) => (
             <tr key={p.id} className="border-t border-[var(--nx-line)] first:border-t-0">
-              <td className="whitespace-nowrap py-1.5 pr-3 font-medium">{p.nameEn}</td>
-              <td className="py-1.5">
-                <div className="flex flex-wrap gap-x-3 gap-y-1">
+              <td className="whitespace-nowrap py-1 pr-3 font-medium">{p.nameEn}</td>
+              <td className="py-1">
+                <div className="flex flex-wrap gap-x-3 gap-y-0.5">
                   {p.checks.map((c) => (
                     <span key={c.label} className="flex items-center gap-1" style={{ color: c.pending ? "var(--nx-amber)" : c.ok ? "var(--nx-green)" : "var(--nx-red)" }}>
-                      {c.pending ? <CircleDashed size={13} /> : c.ok ? <CircleCheck size={13} /> : <CircleX size={13} />}
+                      {c.pending ? <CircleDashed size={12} /> : c.ok ? <CircleCheck size={12} /> : <CircleX size={12} />}
                       <span className="text-[var(--nx-muted)]">{c.pending ? `${c.label} (รอ)` : c.label}</span>
                     </span>
                   ))}
                 </div>
               </td>
-              <td className="whitespace-nowrap py-1.5 pl-3 text-right">{p.feasible ? (p.meetsDue ? <span className="text-[var(--nx-green)]">ผ่าน</span> : p.needsCustomer ? <span className="text-[var(--nx-amber)]">มีเงื่อนไข</span> : <span className="text-[var(--nx-red)]">ส่งไม่ทัน</span>) : <span className="text-[var(--nx-faint)]">ไม่ใช้</span>}</td>
+              <td className="whitespace-nowrap py-1 pl-3 text-right">{p.feasible ? (p.meetsDue ? <span className="text-[var(--nx-green)]">ผ่าน</span> : p.needsCustomer ? <span className="text-[var(--nx-amber)]">มีเงื่อนไข</span> : <span className="text-[var(--nx-red)]">ส่งไม่ทัน</span>) : <span className="text-[var(--nx-faint)]">ไม่ใช้</span>}</td>
             </tr>
           ))}
         </tbody>
@@ -840,8 +793,28 @@ function ChecksTable({ result: r }: { result: Result }) {
   );
 }
 
-// ---------------------------------------------------------------- Section C
-function WhatIfPanel({ disabled, events, onEvent, before, after, afterRec }: { disabled: boolean; events: EventId[]; onEvent: (id: EventId) => void; before: { result: Result; rec: PlanId | null; label: string } | null; after: Result | null; afterRec: PlanId | null | undefined }) {
+// ---------------------------------------------------------------- 3 · what-if
+function WhatIfPanel({
+  disabled,
+  events,
+  onEvent,
+  before,
+  after,
+  afterRec,
+  focus,
+  chartResult,
+  chartPlan,
+}: {
+  disabled: boolean;
+  events: EventId[];
+  onEvent: (id: EventId) => void;
+  before: { result: Result; rec: PlanId | null; label: string } | null;
+  after: Result | null;
+  afterRec: PlanId | null | undefined;
+  focus: boolean;
+  chartResult: Result | null;
+  chartPlan: PlanId;
+}) {
   const planName = (r: Result, id: PlanId | null) => (id ? r.plans.find((p) => p.id === id)!.nameEn : "ไม่มีแผน");
   const rows =
     before && after
@@ -850,57 +823,55 @@ function WhatIfPanel({ disabled, events, onEvent, before, after, afterRec }: { d
           { label: "กำหนดส่ง", b: `วันที่ ${before.result.inputs.dueDay}`, a: `วันที่ ${after.inputs.dueDay}`, worse: false, better: false },
           { label: "วัตถุดิบขาด", b: `${num(before.result.shortageKg)} กก.`, a: `${num(after.shortageKg)} กก.`, worse: after.shortageKg > before.result.shortageKg, better: after.shortageKg < before.result.shortageKg },
           { label: "ความเสี่ยงส่งช้า", b: before.result.deliveryRisk, a: after.deliveryRisk, worse: rank(after.deliveryRisk) > rank(before.result.deliveryRisk), better: rank(after.deliveryRisk) < rank(before.result.deliveryRisk) },
-          {
-            label: "กำไรแผนปกติ",
-            b: baseProfit(before.result),
-            a: baseProfit(after),
-            worse: (after.plans[0].profit ?? -Infinity) < (before.result.plans[0].profit ?? -Infinity),
-            better: (after.plans[0].profit ?? -Infinity) > (before.result.plans[0].profit ?? -Infinity),
-          },
-          { label: "แผนที่ AI แนะนำ", b: planName(before.result, before.rec), a: afterRec === undefined ? "รอ AI ประชุม" : planName(after, afterRec), worse: false, better: false, changed: afterRec !== undefined && afterRec !== before.rec },
+          { label: "กำไรแผนปกติ", b: baseProfit(before.result), a: baseProfit(after), worse: (after.plans[0].profit ?? -Infinity) < (before.result.plans[0].profit ?? -Infinity), better: (after.plans[0].profit ?? -Infinity) > (before.result.plans[0].profit ?? -Infinity) },
+          { label: "AI แนะนำ", b: planName(before.result, before.rec), a: afterRec === undefined ? "รอประชุม" : planName(after, afterRec), worse: false, better: false, changed: afterRec !== undefined && afterRec !== before.rec },
         ]
       : [];
+  const plan = chartResult?.plans.find((p) => p.id === chartPlan) ?? chartResult?.plans[0];
   return (
-    <section className="nx-panel" aria-labelledby="sec-c">
-      <PanelTitle id="sec-c" letter="3" title="ถ้าเกิดเหตุฉุกเฉิน · What-if" sub="กดเหตุการณ์ ระบบเปลี่ยนข้อมูลจริงแล้วให้ AI ประชุมใหม่" />
-      <div className="grid grid-cols-2 gap-2 px-4 lg:grid-cols-4">
-        {EVENTS.map((e) => {
-          const Icon = EVENT_ICON[e.id];
-          const count = events.filter((x) => x === e.id).length;
-          return (
-            <button key={e.id} disabled={disabled} onClick={() => onEvent(e.id)} className="nx-event group flex items-center gap-3 rounded-xl border border-[var(--nx-line)] bg-[var(--nx-panel-2)] px-3.5 py-3 text-left">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--nx-red-soft)] text-[var(--nx-red)]">
-                <Icon size={18} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[15px] font-semibold leading-tight">{e.title}</span>
-                <span className="block text-[13px] text-[var(--nx-muted)]">{e.detail}</span>
-              </span>
-              {count > 0 && <span className="rounded-md bg-[var(--nx-amber-soft)] px-1.5 py-0.5 text-[12px] text-[var(--nx-amber)]">×{count}</span>}
-            </button>
-          );
-        })}
+    <section className={`nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} aria-labelledby="sec-c">
+      <div className="px-4 pt-3.5">
+        <ColTitle id="sec-c" n={3} title="ถ้าเกิดเหตุฉุกเฉิน" sub="กดเหตุการณ์ ข้อมูลเปลี่ยนแล้ว AI ประชุมใหม่" />
       </div>
-      <div className="px-4 pb-4 pt-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-[14px] font-semibold">Before vs After</h3>
-          {before && <span className="text-[12px] text-[var(--nx-muted)]">{before.label}</span>}
+      <div className="nx-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-3.5">
+        <div className="mt-3 grid grid-cols-1 gap-1.5 2xl:grid-cols-2 2xl:gap-2">
+          {EVENTS.map((e) => {
+            const Icon = EVENT_ICON[e.id];
+            const count = events.filter((x) => x === e.id).length;
+            return (
+              <button key={e.id} disabled={disabled} onClick={() => onEvent(e.id)} className="nx-event relative flex items-center gap-2.5 rounded-xl border border-[var(--nx-line)] bg-white px-3 py-2 text-left 2xl:py-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--nx-red-soft)] text-[var(--nx-red)]">
+                  <Icon size={17} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[14.5px] font-semibold leading-tight">{e.title}</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--nx-muted)]">{e.detail}</span>
+                </span>
+                {count > 0 && <span className="absolute right-2 top-2 rounded bg-[var(--nx-amber-soft)] px-1 text-[11px] text-[var(--nx-amber)]">×{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3.5 flex items-baseline justify-between">
+          <h3 className="text-[14px] font-semibold">ก่อน และ หลังเกิดเหตุ</h3>
+          {before && <span className="truncate pl-2 text-[12px] text-[var(--nx-muted)]">{before.label}</span>}
         </div>
         {before && after ? (
-          <table className="w-full max-w-[720px] text-[15px]">
+          <table className="mt-1 w-full text-[14.5px]">
             <thead>
-              <tr className="bg-transparent text-left text-[12px] text-[var(--nx-faint)]">
-                <th className="bg-transparent pb-1 font-normal text-[var(--nx-faint)]" />
-                <th className="bg-transparent pb-1 font-normal text-[var(--nx-faint)]">ก่อน</th>
-                <th className="bg-transparent pb-1 font-normal text-[var(--nx-faint)]">หลัง</th>
+              <tr className="text-left text-[12px]">
+                <th className="pb-1 font-normal" />
+                <th className="pb-1 font-normal">ก่อน</th>
+                <th className="pb-1 font-normal">หลัง</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row) => (
                 <tr key={row.label} className="border-t border-[var(--nx-line)]">
-                  <td className="py-1.5 pr-2 text-[var(--nx-muted)]">{row.label}</td>
-                  <td className="nx-num py-1.5 pr-2">{row.b}</td>
-                  <td className="nx-num py-1.5 font-semibold" style={{ color: row.worse ? "var(--nx-red)" : row.better ? "var(--nx-green)" : "changed" in row && row.changed ? "var(--nx-blue)" : undefined }}>
+                  <td className="py-1 pr-2 text-[var(--nx-muted)]">{row.label}</td>
+                  <td className="nx-num py-1 pr-2">{row.b}</td>
+                  <td className="nx-num py-1 font-semibold" style={{ color: row.worse ? "var(--nx-red)" : row.better ? "var(--nx-green)" : "changed" in row && row.changed ? "var(--nx-blue)" : undefined }}>
                     {row.a}
                   </td>
                 </tr>
@@ -908,8 +879,10 @@ function WhatIfPanel({ disabled, events, onEvent, before, after, afterRec }: { d
             </tbody>
           </table>
         ) : (
-          <p className="text-[13px] text-[var(--nx-faint)]">กดเหตุการณ์ด้านบนเพื่อดูผลกระทบเทียบกับก่อนเกิดเหตุ</p>
+          <p className="mt-1 rounded-lg border border-dashed border-[var(--nx-line)] px-3 py-4 text-center text-[13.5px] text-[var(--nx-faint)]">กดเหตุการณ์ด้านบนเพื่อดูผลกระทบ</p>
         )}
+
+        {chartResult && plan && <ScheduleChart plan={plan} result={chartResult} />}
       </div>
     </section>
   );
@@ -917,135 +890,23 @@ function WhatIfPanel({ disabled, events, onEvent, before, after, afterRec }: { d
 const rank = (r: Risk) => ["ต่ำ", "ปานกลาง", "สูง"].indexOf(r);
 const baseProfit = (r: Result) => (r.plans[0].profit === null ? "-" : baht(r.plans[0].profit));
 
-// ---------------------------------------------------------------- Section D
-function PlansSection({ result, decided, stale, meetingStatus, selected, onSelect }: { result: Result | null; decided: Result | null; stale: boolean; meetingStatus: MeetingState["status"]; selected: PlanId | null; onSelect: (id: PlanId) => void }) {
-  const r = decided ?? result;
-  if (!r) {
-    return (
-      <section className="nx-panel" aria-labelledby="sec-d">
-        <PanelTitle id="sec-d" letter="4" title="แผนที่ AI เสนอ · Recommendations" sub="แก้ข้อมูลในข้อ 1 ให้ถูกต้องเพื่อคำนวณแผน" />
-      </section>
-    );
-  }
-  const rec = decided?.recommended ?? null;
-  const shown = r.plans.find((p) => p.id === (selected ?? rec ?? "BASE")) ?? r.plans[0];
-  const recPlan = rec ? r.plans.find((p) => p.id === rec)! : null;
-  const feasText = (p: Plan) => (!p.feasible ? { t: "ไม่ใช้", c: "var(--nx-faint)" } : p.meetsDue ? { t: "ส่งทัน", c: "var(--nx-green)" } : p.needsCustomer ? { t: "ต้องให้ลูกค้ายืนยัน", c: "var(--nx-amber)" } : { t: "ส่งไม่ทัน", c: "var(--nx-red)" });
-  return (
-    <section className="nx-panel" aria-labelledby="sec-d">
-      <PanelTitle
-        id="sec-d"
-        letter="4"
-        title="แผนที่ AI เสนอ · Recommendations"
-        sub={decided ? decided.selectionRule : meetingStatus === "idle" || stale ? "ตัวเลขทุกแผนคำนวณแล้ว เริ่มประชุม AI เพื่อให้ Orchestrator เลือกแผน" : "Orchestrator กำลังเปรียบเทียบแผน"}
-      />
-      {!decided ? (
-        <p className="px-5 pb-5 text-[16px] text-[var(--nx-faint)]">{meetingStatus === "running" || meetingStatus === "calling" ? "AI กำลังประชุม แผนจะแสดงเมื่อประชุมเสร็จ" : "กด START AI MEETING ในข้อ 2 แล้วแผนที่เปรียบเทียบจะแสดงที่นี่"}</p>
-      ) : (
-      <>
-      {recPlan && (
-        <div className="mx-4 mb-4 rounded-xl border border-[var(--nx-green-line)] bg-[var(--nx-green-soft)] px-5 py-4">
-          <div className="text-[13px] font-semibold text-[var(--nx-green)]">AI แนะนำ</div>
-          <div className="mt-0.5 text-[24px] font-semibold leading-tight">
-            {recPlan.nameEn}: {recPlan.name}
-          </div>
-          <div className="mt-1 text-[16px] text-[var(--nx-muted)]">{recPlan.reason}</div>
-        </div>
-      )}
-      {decided && decided.noOnTimePlan && !decided.noFeasiblePlan && <Banner tone="amber">ไม่มีแผนที่ส่งครบทันกำหนดวันที่ {decided.inputs.dueDay} ได้เอง แผนที่เหลือต้องได้รับการยืนยันจากลูกค้าก่อน</Banner>}
-      {decided && decided.noFeasiblePlan && <Banner tone="red">ไม่มีแผนที่เป็นไปได้ภายใต้ข้อมูลนี้ ระบบจะไม่เสนอแผนที่ทำไม่ได้จริง</Banner>}
-      <div className="overflow-x-auto px-4">
-        <table className="w-full text-[16px]">
-          <thead>
-            <tr className="text-left text-[13px]">
-              <th className="py-2 pr-3">แผน</th>
-              <th className="py-2 pr-3">ส่งครบวันที่</th>
-              <th className="py-2 pr-3 text-right">ต้นทุนรวม</th>
-              <th className="py-2 pr-3 text-right">กำไร</th>
-              <th className="py-2 pr-3">ทำได้ไหม</th>
-              <th className="py-2 pr-3">ความเสี่ยง</th>
-              <th className="py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {r.plans.map((p) => {
-              const f = feasText(p);
-              const isSel = shown.id === p.id;
-              return (
-                <tr key={p.id} className={`border-t border-[var(--nx-line)] ${isSel ? "bg-[var(--nx-blue-soft)]" : ""} ${!p.feasible ? "text-[var(--nx-faint)]" : ""}`}>
-                  <td className="py-3 pl-2 pr-3">
-                    <span className="font-semibold">{p.nameEn}</span>
-                    {rec === p.id && <span className="ml-2 rounded bg-[var(--nx-green)] px-1.5 py-0.5 text-[11px] font-semibold text-white">แนะนำ</span>}
-                    <div className="text-[13px] text-[var(--nx-muted)]">{p.name}</div>
-                  </td>
-                  <td className="nx-num py-3 pr-3 font-semibold" style={{ color: p.feasible ? (p.deliveryDay !== null && p.deliveryDay <= r.inputs.dueDay ? "var(--nx-green)" : "var(--nx-red)") : undefined }}>
-                    {!p.feasible ? "—" : p.deliveryDay === null ? "ผลิตไม่ครบ" : `วันที่ ${p.deliveryDay}`}
-                  </td>
-                  <td className="nx-num py-3 pr-3 text-right">{p.feasible ? baht(p.cost) : "—"}</td>
-                  <td className="nx-num py-3 pr-3 text-right font-semibold">{p.feasible && p.profit !== null ? baht(p.profit) : "—"}</td>
-                  <td className="py-3 pr-3" style={{ color: f.c }}>
-                    {f.t}
-                  </td>
-                  <td className="py-3 pr-3" style={{ color: p.feasible ? RISK_COLOR[p.risk] : undefined }}>
-                    {p.feasible ? p.risk : "—"}
-                  </td>
-                  <td className="py-3 pr-2 text-right">
-                    <button onClick={() => onSelect(p.id)} disabled={!decided || !p.feasible} className={`nx-btn py-1.5 text-[13px] ${selected === p.id && decided ? "nx-btn-primary" : ""}`}>
-                      {selected === p.id && decided ? (
-                        <>
-                          <Check size={14} /> เลือกแล้ว
-                        </>
-                      ) : (
-                        "เลือก"
-                      )}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <div className="grid gap-4 px-4 pb-4 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="rounded-xl bg-[var(--nx-bg)] p-4">
-          <div className="text-[16px] font-semibold">
-            {shown.nameEn}: {shown.name}
-          </div>
-          <div className="mt-1 text-[14px] text-[var(--nx-muted)]">{shown.deliveryNote}</div>
-          <div className="mt-3 text-[13px] font-semibold text-[var(--nx-muted)]">ข้อดีข้อเสีย (Trade-offs)</div>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[14px]">
-            {shown.tradeoffs.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-          <div className="mt-3 text-[13px] font-semibold text-[var(--nx-muted)]">เหตุผล</div>
-          <p className="mt-0.5 text-[14px]">{shown.reason}</p>
-        </div>
-        <ScheduleChart plan={shown} result={r} />
-      </div>
-      </>
-      )}
-    </section>
-  );
-}
-
 function ScheduleChart({ plan, result: r }: { plan: Plan; result: Result }) {
   const i = r.inputs;
   const s = plan.schedule;
-  const lastDay = Math.min(24, Math.max(s.shipDay ?? s.rows.length + 1, i.dueDay) + 1);
+  const lastDay = Math.min(16, Math.max(s.shipDay ?? s.rows.length + 1, i.dueDay) + 1);
   const days = Array.from({ length: lastDay }, (_, k) => k + 1);
   const rowOf = (d: number) => s.rows.find((x) => x.day === d);
   return (
-    <div className="rounded-xl border border-[var(--nx-line)] bg-[var(--nx-bg)] p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px]">
-        <span className="w-full font-semibold">ตารางผลิตรายวัน · {plan.nameEn}</span>
-        <Legend color="var(--nx-blue)" label="ผลิตได้" />
-        <Legend color="var(--nx-red)" label="รอวัตถุดิบ" hollow />
-        <span className="flex items-center gap-1.5 text-[var(--nx-muted)]">
-          <span className="h-3.5 w-0 border-l-2 border-dashed border-[var(--nx-red)]" /> กำหนดส่ง
+    <div className="mt-3.5">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[12.5px]">
+        <h3 className="text-[14px] font-semibold">ตารางผลิตรายวัน</h3>
+        <span className="text-[var(--nx-muted)]">{plan.nameEn}</span>
+        <span className="ml-auto flex items-center gap-3">
+          <Legend color="var(--nx-blue)" label="ผลิต" />
+          <Legend color="var(--nx-red)" label="รอวัตถุดิบ" hollow />
         </span>
       </div>
-      <div className="flex h-[160px] items-end justify-start gap-2">
+      <div className="mt-2 flex h-[140px] items-end gap-1.5">
         {days.map((d) => {
           const row = rowOf(d);
           const h = row ? (row.produced / i.capacity) * 100 : 0;
@@ -1053,149 +914,175 @@ function ScheduleChart({ plan, result: r }: { plan: Plan; result: Result }) {
           const ship = s.shipDay === d;
           const qc = s.finishDay !== null && d > s.finishDay && d <= s.finishDay + QC_DAYS && !ship;
           return (
-            <div key={d} className="relative flex h-full min-w-0 max-w-[72px] flex-1 flex-col justify-end">
-              {row && row.arrivalKg > 0 && (
-                <span className="absolute top-0 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--nx-amber-soft)] px-1 text-[10.5px] text-[var(--nx-amber)]">+{num(row.arrivalKg)} กก.</span>
-              )}
-              {d === i.dueDay && <span className="absolute -right-[4px] bottom-0 top-3 border-r-2 border-dashed border-[var(--nx-red)]" />}
-              <div className="flex flex-col justify-end" style={{ height: "78%" }}>
+            <div key={d} className="relative flex h-full min-w-0 flex-1 flex-col justify-end">
+              {row && row.arrivalKg > 0 && <span className="absolute left-1/2 top-0 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--nx-amber-soft)] px-1 text-[10px] text-[var(--nx-amber)]">+{num(row.arrivalKg)}</span>}
+              {d === i.dueDay && <span className="absolute -right-[4px] bottom-4 top-3 border-r-2 border-dashed border-[var(--nx-red)]" />}
+              <div className="flex flex-col justify-end" style={{ height: "74%" }}>
                 {lost > 0 && <div className="rounded-t-sm border border-dashed border-[var(--nx-red)] bg-[var(--nx-red-soft)]" style={{ height: `${lost}%` }} />}
                 {h > 0 && <div className={`bg-[var(--nx-blue)] ${lost > 0 ? "" : "rounded-t-sm"}`} style={{ height: `${h}%` }} title={`วันที่ ${d}: ${num(row!.produced)} ชิ้น`} />}
                 {qc && <div className="rounded-sm bg-[var(--nx-panel-3)] text-center text-[10px] leading-5 text-[var(--nx-muted)]">QC</div>}
-                {ship && <div className="rounded-sm bg-[var(--nx-green)] text-center text-[11px] font-semibold leading-5 text-white">ส่ง</div>}
+                {ship && <div className="rounded-sm bg-[var(--nx-green)] text-center text-[10.5px] font-semibold leading-5 text-white">ส่ง</div>}
               </div>
               <div className={`mt-1 text-center text-[11px] ${d === i.dueDay ? "font-semibold text-[var(--nx-red)]" : "text-[var(--nx-faint)]"}`}>{d}</div>
             </div>
           );
         })}
       </div>
-      <div className="mt-1 text-[12px] text-[var(--nx-faint)]">วันที่ · ความสูงแท่ง = สัดส่วนของกำลังผลิต {num(i.capacity)} ชิ้น/วัน</div>
+      <div className="text-[11.5px] text-[var(--nx-faint)]">วันที่ · เส้นแดงคือกำหนดส่ง · แท่งเต็มคือ {num(i.capacity)} ชิ้น/วัน</div>
     </div>
   );
 }
 const Legend = ({ color, label, hollow }: { color: string; label: string; hollow?: boolean }) => (
-  <span className="flex items-center gap-1.5 text-[var(--nx-muted)]">
-    <span className="h-3 w-3 rounded-sm" style={hollow ? { border: `1px dashed ${color}` } : { background: color }} />
+  <span className="flex items-center gap-1 text-[var(--nx-muted)]">
+    <span className="h-2.5 w-2.5 rounded-sm" style={hollow ? { border: `1px dashed ${color}` } : { background: color }} />
     {label}
   </span>
 );
 
-// ---------------------------------------------------------------- Section E
-function ApprovalSection({
+// ---------------------------------------------------------------- 4 + 5 · plans, approval, audit
+function DecisionPanel({
+  result,
   decided,
   stale,
+  meetingStatus,
   selected,
+  onSelect,
   lastDecision,
   audit,
   onApprove,
   onReject,
   onRecalculate,
-  busy,
   canRecalc,
+  focus,
 }: {
+  result: Result | null;
   decided: Result | null;
   stale: boolean;
+  meetingStatus: MeetingState["status"];
   selected: PlanId | null;
+  onSelect: (id: PlanId) => void;
   lastDecision: AuditEntry | null;
   audit: AuditEntry[];
   onApprove: () => void;
   onReject: () => void;
   onRecalculate: () => void;
-  busy: boolean;
   canRecalc: boolean;
+  focus: boolean;
 }) {
+  const busy = meetingStatus === "running" || meetingStatus === "calling";
+  const rec = decided?.recommended ?? null;
   const plan = decided?.plans.find((p) => p.id === selected) ?? null;
   const approvedHere = lastDecision?.action === "approved" && lastDecision.plan.id === selected;
-  const why = busy ? "AI กำลังประชุม" : stale ? "ข้อมูลเปลี่ยนแล้ว กด Recalculate ก่อน" : !decided ? "ยังไม่มีคำแนะนำ เริ่มประชุม AI ก่อน" : !plan ? "เลือกแผนในส่วน D ก่อน" : !plan.feasible ? "แผนนี้ใช้ไม่ได้" : approvedHere ? "อนุมัติแผนนี้แล้ว" : "";
+  const why = busy ? "AI กำลังประชุม" : stale ? "ข้อมูลเปลี่ยนแล้ว กด Recalculate ก่อน" : !decided ? "เริ่มประชุม AI ก่อน" : !plan ? "เลือกแผนด้านบนก่อน" : !plan.feasible ? "แผนนี้ใช้ไม่ได้" : approvedHere ? "อนุมัติแผนนี้แล้ว" : "";
   const latest = audit[0];
+  const status = (p: Plan) => (!p.feasible ? { t: "ใช้ไม่ได้", c: "var(--nx-faint)" } : p.meetsDue ? { t: "ส่งทัน", c: "var(--nx-green)" } : p.needsCustomer ? { t: "ต้องให้ลูกค้ายืนยัน", c: "var(--nx-amber)" } : { t: "ส่งไม่ทัน", c: "var(--nx-red)" });
   return (
-    <section className="nx-panel" aria-labelledby="sec-e">
-      <PanelTitle id="sec-e" letter="5" title="ผู้บริหารอนุมัติ · Human Approval" sub="AI เสนอได้ แต่คนเป็นผู้อนุมัติ ระบบไม่อนุมัติหรือแก้ข้อมูลจริงเอง" />
-      <div className="grid gap-4 px-4 pb-4">
-        <div className="rounded-xl border border-[var(--nx-line)] bg-[var(--nx-panel-2)] p-4">
-          <div className="text-[12px] text-[var(--nx-faint)]">แผนที่จะอนุมัติ</div>
-          <div className="mt-1 text-[22px] font-semibold">{plan ? `${plan.nameEn}: ${plan.name}` : "—"}</div>
+    <section className={`nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} aria-labelledby="sec-d">
+      <div className="px-4 pt-3.5">
+        <ColTitle id="sec-d" n={4} title="แผนที่ AI เสนอ" sub={decided ? "กดเลือกแผน แล้วอนุมัติด้านล่าง" : busy ? "AI กำลังเปรียบเทียบแผน" : !result ? "แก้ข้อมูลให้ถูกต้องก่อน" : "จะแสดงเมื่อประชุมเสร็จ"} />
+      </div>
+      <div className="nx-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-3.5">
+        {decided ? (
+          <div className="mt-3 space-y-1.5" role="radiogroup" aria-label="เลือกแผน">
+            {decided.noOnTimePlan && !decided.noFeasiblePlan && <p className="rounded-lg bg-[var(--nx-amber-soft)] px-3 py-1.5 text-[13px] text-[var(--nx-amber)]">ไม่มีแผนที่ส่งทันได้เอง แผนที่เหลือต้องให้ลูกค้ายืนยัน</p>}
+            {decided.plans.map((p) => {
+              const st = status(p);
+              const on = selected === p.id;
+              return (
+                <button
+                  key={p.id}
+                  role="radio"
+                  aria-checked={on}
+                  disabled={!p.feasible}
+                  onClick={() => onSelect(p.id)}
+                  className={`nx-plan w-full rounded-xl border px-3 py-2 text-left ${on ? "nx-plan-on" : ""} ${!p.feasible ? "opacity-55" : ""}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? "border-[var(--nx-blue)] bg-[var(--nx-blue)]" : "border-[var(--nx-faint)]"}`}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
+                    <span className="text-[15px] font-semibold">{p.nameEn}</span>
+                    <span className="truncate text-[13px] text-[var(--nx-muted)]">{p.name}</span>
+                    {rec === p.id && <span className="ml-auto shrink-0 rounded bg-[var(--nx-green)] px-1.5 py-px text-[11px] font-semibold text-white">AI แนะนำ</span>}
+                  </div>
+                  <div className="nx-num mt-0.5 flex flex-wrap gap-x-4 pl-6 text-[13.5px]">
+                    <span className="font-semibold" style={{ color: p.feasible && p.deliveryDay !== null ? (p.deliveryDay <= decided.inputs.dueDay ? "var(--nx-green)" : "var(--nx-red)") : undefined }}>{!p.feasible ? "—" : p.deliveryDay === null ? "ผลิตไม่ครบ" : `ส่งวันที่ ${p.deliveryDay}`}</span>
+                    <span>{p.feasible && p.profit !== null ? `กำไร ${baht(p.profit)}` : ""}</span>
+                    <span style={{ color: st.c }}>{st.t}</span>
+                    {p.feasible && <span className="text-[var(--nx-muted)]">เสี่ยง{p.risk}</span>}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="mt-3 flex h-[150px] flex-col items-center justify-center rounded-xl border border-dashed border-[var(--nx-line)] text-center text-[14px] text-[var(--nx-faint)]">
+            {busy ? <RefreshCw size={20} className="mb-2 animate-spin" /> : <ListChecks size={22} className="mb-2" />}
+            {busy ? "AI กำลังประชุม" : "กด START AI MEETING แล้วแผนจะแสดงที่นี่"}
+          </div>
+        )}
+
+        <div className="mt-3 border-t border-[var(--nx-line)] pt-3" aria-labelledby="sec-e">
+          <h2 id="sec-e" className="flex items-center gap-2 text-[17px] font-semibold">
+            <Num n={5} /> ผู้บริหารอนุมัติ
+          </h2>
+          <div className="mt-1.5 text-[18px] font-semibold leading-tight">{plan ? `${plan.nameEn}: ${plan.name}` : "ยังไม่ได้เลือกแผน"}</div>
           {plan && (
-            <div className="mt-1 text-[14px] text-[var(--nx-muted)]">
-              {plan.deliveryNote} · กำไรประมาณ {plan.profit === null ? "-" : baht(plan.profit)} · ความเสี่ยง{plan.risk}
+            <div className="mt-1 space-y-0.5 text-[13.5px] text-[var(--nx-muted)]">
+              <p>{plan.reason}</p>
+              <p className="nx-num">
+                ต้นทุนรวม {baht(plan.cost)} · {plan.tradeoffs.join(" · ")}
+              </p>
+              {plan.needsCustomer && <p className="text-[var(--nx-amber)]">ต้องได้รับการยืนยันจากลูกค้าก่อนดำเนินการ</p>}
             </div>
           )}
-          {plan?.needsCustomer && (
-            <div className="mt-2 flex items-center gap-1.5 text-[13px] text-[var(--nx-amber)]">
-              <TriangleAlert size={14} /> ต้องได้รับการยืนยันจากลูกค้าก่อนดำเนินการ
-            </div>
-          )}
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-2">
             <button id="nx-approve" onClick={onApprove} disabled={!!why} className="nx-btn nx-btn-green nx-btn-lg">
-              <CircleCheck size={17} /> Approve Plan
+              <CircleCheck size={17} /> Approve
             </button>
             <button onClick={onReject} disabled={!!why} className="nx-btn nx-btn-red nx-btn-lg">
-              <CircleX size={17} /> Reject Plan
+              <CircleX size={17} /> Reject
             </button>
             <button onClick={onRecalculate} disabled={busy || !canRecalc} className="nx-btn nx-btn-lg">
               <RefreshCw size={16} /> Recalculate
             </button>
           </div>
-          {why && <p className="mt-2 text-[13px] text-[var(--nx-faint)]">{why}</p>}
-          {latest?.action === "rejected" && !why && <p className="mt-2 text-[13px] text-[var(--nx-amber)]">ไม่อนุมัติแผนล่าสุดแล้ว เลือกแผนอื่นในส่วน D หรือกด Recalculate</p>}
+          <p className="mt-1.5 text-[12.5px] text-[var(--nx-faint)]">{why && !latest ? `${why} · ` : ""}AI เสนอได้ แต่คนเป็นผู้อนุมัติ</p>
         </div>
 
-        <div className="rounded-xl border border-[var(--nx-line)] bg-[var(--nx-panel-2)] p-4">
-          <div className="flex items-center gap-2 text-[15px] font-semibold">
-            <History size={16} /> Decision Audit Trail
+        <div className="mt-3">
+          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--nx-muted)]">
+            <History size={14} /> Decision Audit Trail
           </div>
           {latest ? (
-            <>
-              <div className={`mt-3 rounded-lg border p-3 ${latest.action === "approved" ? "border-[var(--nx-green-line)] bg-[var(--nx-green-soft)]" : "border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[13px] font-semibold" style={{ color: latest.action === "approved" ? "var(--nx-green)" : "var(--nx-red)" }}>
-                    {latest.action === "approved" ? "APPROVED" : "REJECTED"}
-                  </span>
-                  <span className="text-[13px] text-[var(--nx-muted)]">
-                    {latest.at.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "medium" })} · {latest.by}
-                  </span>
-                </div>
-                <dl className="mt-2 grid gap-x-4 gap-y-1.5 text-[13.5px] sm:grid-cols-[130px_minmax(0,1fr)]">
-                  <dt className="text-[var(--nx-faint)]">Selected Plan</dt>
-                  <dd>
-                    {latest.plan.nameEn} ({latest.plan.name})
-                  </dd>
-                  <dt className="text-[var(--nx-faint)]">Decision Summary</dt>
-                  <dd>{latest.summary}</dd>
-                  <dt className="text-[var(--nx-faint)]">Input Data</dt>
-                  <dd className="nx-num text-[var(--nx-muted)]">
-                    {num(latest.inputs.qty)} ชิ้น · ส่งวันที่ {latest.inputs.dueDay} · วัตถุดิบ {num(latest.inputs.stockKg)} กก. ({num(latest.inputs.kgPerUnit)} กก./ชิ้น) · ของเข้าวันที่ {latest.inputs.restockDay} · กำลังผลิต {num(latest.inputs.capacity)}/วัน · ราคา {baht(latest.inputs.price)}/ชิ้น
-                  </dd>
-                  <dt className="text-[var(--nx-faint)]">Events</dt>
-                  <dd className="text-[var(--nx-muted)]">{latest.events.length ? latest.events.map((e) => EVENTS.find((x) => x.id === e)!.title).join(", ") : "ไม่มี"}</dd>
-                  <dt className="text-[var(--nx-faint)]">Approval Timestamp</dt>
-                  <dd className="nx-num">{latest.at.toISOString()}</dd>
-                  <dt className="text-[var(--nx-faint)]">Approved By</dt>
-                  <dd>{latest.action === "approved" ? latest.by : "—"}</dd>
-                  {latest.needsCustomer && latest.action === "approved" && (
-                    <>
-                      <dt className="text-[var(--nx-faint)]">เงื่อนไข</dt>
-                      <dd className="text-[var(--nx-amber)]">ต้องได้รับการยืนยันจากลูกค้าก่อนดำเนินการ</dd>
-                    </>
-                  )}
-                </dl>
-                <p className="mt-2 text-[12px] text-[var(--nx-muted)]">บันทึกการตัดสินใจเท่านั้น ไม่ได้สร้างเอกสารหรือแก้ข้อมูลในระบบจริง</p>
+            <div className={`nx-msg mt-1.5 rounded-xl border px-3 py-2.5 ${latest.action === "approved" ? "border-[var(--nx-green-line)] bg-[var(--nx-green-soft)]" : "border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
+              <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                <span className="font-semibold" style={{ color: latest.action === "approved" ? "var(--nx-green)" : "var(--nx-red)" }}>
+                  {latest.action === "approved" ? "APPROVED" : "REJECTED"}
+                </span>
+                <span className="text-[var(--nx-muted)]">{latest.at.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "medium" })}</span>
               </div>
-              {audit.length > 1 && (
-                <ul className="mt-2 space-y-1 text-[13px] text-[var(--nx-muted)]">
-                  {audit.slice(1, 5).map((a) => (
-                    <li key={a.id} className="flex gap-2">
-                      <Undo2 size={13} className="mt-1 shrink-0" />
-                      <span>
-                        {a.at.toLocaleTimeString("th-TH")} · {a.action === "approved" ? "อนุมัติ" : "ไม่อนุมัติ"} {a.plan.nameEn}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
+              <dl className="mt-1 grid grid-cols-[112px_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[12.5px]">
+                <dt className="text-[var(--nx-faint)]">Selected Plan</dt>
+                <dd>{latest.plan.nameEn}</dd>
+                <dt className="text-[var(--nx-faint)]">Decision Summary</dt>
+                <dd className="truncate" title={latest.summary}>
+                  {latest.plan.deliveryNote}
+                  {latest.plan.profit !== null ? ` · กำไร ${baht(latest.plan.profit)}` : ""}
+                </dd>
+                <dt className="text-[var(--nx-faint)]">Input Data</dt>
+                <dd className="nx-num truncate text-[var(--nx-muted)]" title={`วัตถุดิบ ${num(latest.inputs.stockKg)} กก. · กำลังผลิต ${num(latest.inputs.capacity)}/วัน`}>
+                  {num(latest.inputs.qty)} ชิ้น · ส่งวันที่ {latest.inputs.dueDay} · วัตถุดิบ {num(latest.inputs.stockKg)} กก.
+                </dd>
+                <dt className="text-[var(--nx-faint)]">Events</dt>
+                <dd className="truncate text-[var(--nx-muted)]">{latest.events.length ? latest.events.map((e) => EVENTS.find((x) => x.id === e)!.title).join(", ") : "ไม่มี"}</dd>
+                <dt className="text-[var(--nx-faint)]">Timestamp</dt>
+                <dd className="nx-num">{latest.at.toISOString()}</dd>
+                <dt className="text-[var(--nx-faint)]">Approved By</dt>
+                <dd>{latest.action === "approved" ? latest.by : "—"}</dd>
+              </dl>
+              {audit.length > 1 && <div className="mt-1 text-[12px] text-[var(--nx-muted)]">ก่อนหน้า: {audit.slice(1, 4).map((a) => `${a.action === "approved" ? "อนุมัติ" : "ไม่อนุมัติ"} ${a.plan.nameEn}`).join(", ")}</div>}
+            </div>
           ) : (
-            <p className="mt-3 text-[14px] text-[var(--nx-faint)]">ยังไม่มีการตัดสินใจ เมื่อผู้บริหารอนุมัติหรือไม่อนุมัติแผน ระบบจะบันทึกไว้ที่นี่</p>
+            <p className="mt-1 text-[13px] text-[var(--nx-faint)]">ยังไม่มีการตัดสินใจ ระบบจะบันทึกไว้ที่นี่</p>
           )}
         </div>
       </div>
@@ -1203,47 +1090,26 @@ function ApprovalSection({
   );
 }
 
-// ---------------------------------------------------------------- shared
-function Fold({ folded, title, children }: { folded: boolean; title: string; children: React.ReactNode }) {
-  if (!folded)
-    return (
-      <div>
-        <div className="mb-1.5 text-[13px] font-semibold text-[var(--nx-muted)]">{title}</div>
-        {children}
-      </div>
-    );
-  return (
-    <details className="rounded-lg border border-[var(--nx-line)] px-3 py-2">
-      <summary className="cursor-pointer text-[13px] font-semibold text-[var(--nx-muted)]">{title}</summary>
-      <div className="pt-2">{children}</div>
-    </details>
-  );
+// ---------------------------------------------------------------- small parts
+function Num({ n }: { n: number }) {
+  return <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[var(--nx-text)] text-[12px] font-semibold text-white">{n}</span>;
 }
-function PanelTitle({ id, letter, title, sub, bare }: { id: string; letter: string; title: string; sub: string; bare?: boolean }) {
+function ColTitle({ id, n, title, sub }: { id: string; n: number; title: string; sub: string }) {
   return (
-    <div className={bare ? "min-w-0" : "min-w-0 px-4 pb-3 pt-4"}>
-      <h2 id={id} className="flex items-center gap-2 text-[21px] font-semibold">
-        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--nx-panel-3)] text-[12px] font-bold text-[var(--nx-muted)]">{letter}</span>
-        {title}
+    <div className="min-w-0">
+      <h2 id={id} className="flex items-center gap-2 text-[17px] font-semibold leading-tight">
+        <Num n={n} /> {title}
       </h2>
-      <p className="mt-0.5 text-[15px] text-[var(--nx-muted)]">{sub}</p>
+      <p className="mt-0.5 truncate pl-[30px] text-[13px] text-[var(--nx-muted)]">{sub}</p>
     </div>
   );
 }
 
-function Banner({ tone, children }: { tone: "amber" | "red"; children: React.ReactNode }) {
-  return (
-    <div className={`mx-4 mb-3 flex items-start gap-2 rounded-lg border px-3 py-2 text-[14px] ${tone === "red" ? "border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]" : "border-[var(--nx-amber-line)] bg-[var(--nx-amber-soft)]"}`}>
-      <TriangleAlert size={16} className="mt-0.5 shrink-0" style={{ color: `var(--nx-${tone})` }} />
-      {children}
-    </div>
-  );
-}
-
+// ---------------------------------------------------------------- shared
 function Style() {
   return (
     <style>{`
-.nx{--nx-bg:#f4f6fa;--nx-panel:#ffffff;--nx-panel-2:#ffffff;--nx-panel-3:#eef2f8;--nx-line:#dde3ec;--nx-text:#0f1b33;--nx-muted:#4a5872;--nx-faint:#8592a8;
+.nx{--nx-bg:#eef1f6;--nx-panel:#ffffff;--nx-panel-2:#ffffff;--nx-panel-3:#f2f5f9;--nx-line:#dde3ec;--nx-text:#0f1b33;--nx-muted:#4a5872;--nx-faint:#8592a8;
 --nx-blue:#1f5fe0;--nx-blue-soft:#e8effd;--nx-blue-line:#a9c2f5;
 --nx-green:#15803d;--nx-green-soft:#e8f6ee;--nx-green-line:#86cfa3;
 --nx-red:#c8322f;--nx-red-soft:#fdeeee;--nx-red-line:#f0a9a7;
@@ -1254,6 +1120,20 @@ font-family:var(--font-sans);font-size:15px;color-scheme:light}
 .nx .nx-num{font-variant-numeric:tabular-nums}
 .nx .nx-panel{border:1px solid var(--nx-line);background:var(--nx-panel);border-radius:14px;box-shadow:0 1px 2px rgba(15,27,51,.04)}
 .nx .nx-room{border-color:#c9d6ec}
+.nx .nx-focus{box-shadow:0 0 0 2px var(--nx-blue),0 8px 28px rgba(31,95,224,.16);transition:box-shadow .3s}
+.nx .nx-seat{border:1px solid var(--nx-line);background:#fff;transition:border-color .25s,box-shadow .25s,transform .25s}
+.nx .nx-seat-on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 6px 16px -8px var(--c);transform:translateY(-2px)}
+.nx .nx-seat-orch{background:var(--nx-text);border-color:var(--nx-text);color:#fff}
+.nx .nx-seat-orch.nx-seat-on{box-shadow:0 0 0 2px var(--nx-blue),0 6px 18px -6px var(--nx-blue)}
+.nx .nx-plan{border-color:var(--nx-line);background:#fff;transition:border-color .15s,background .15s}
+.nx .nx-plan:hover:not(:disabled){border-color:var(--nx-blue-line)}
+.nx .nx-plan:disabled{cursor:not-allowed}
+.nx .nx-plan-on{border-color:var(--nx-blue);background:var(--nx-blue-soft)}
+.nx .nx-verdict{animation:nx-in .45s cubic-bezier(.2,.8,.2,1)}
+.nx .nx-mark{position:relative;display:grid;grid-template-columns:repeat(2,10px);gap:4px;padding:5px;border-radius:9px;background:var(--nx-text)}
+.nx .nx-mark i{width:10px;height:10px;border-radius:3px;background:rgba(255,255,255,.35)}
+.nx .nx-mark b{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--nx-blue);box-shadow:0 0 0 2px var(--nx-text)}
+.nx .nx-scroll::-webkit-scrollbar{width:6px}.nx .nx-scroll::-webkit-scrollbar-thumb{background:var(--nx-line);border-radius:3px}
 .nx .nx-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--nx-line);background:var(--nx-panel-2);color:var(--nx-text);border-radius:8px;padding:7px 12px;font-size:14px;font-weight:500;transition:background .15s,border-color .15s}
 .nx .nx-btn:hover:not(:disabled){background:var(--nx-panel-3)}
 .nx .nx-btn:disabled{opacity:.45;cursor:not-allowed}
