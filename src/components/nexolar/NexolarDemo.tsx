@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   Boxes,
   Check,
@@ -29,18 +29,23 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { baht, compute, DEFAULT_INPUTS, EVENTS, num, QC_DAYS, validate, type EventId, type Inputs, type Plan, type PlanId, type Result, type Risk } from "./engine";
+import { baht, compute, DEFAULT_INPUTS, EVENTS, num, QC_DAYS, riskLabel, tr, validate, type EventId, type Inputs, type Lang, type Plan, type PlanId, type Result, type Risk } from "./engine";
 import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./narrative";
 import { liveMeeting } from "./live";
 
+// ---------------------------------------------------------------- language
+const LangCtx = createContext<Lang>("th");
+const useLang = () => useContext(LangCtx);
+const useT = () => tr(useContext(LangCtx));
+
 // ---------------------------------------------------------------- tokens
-const AGENTS: Record<AgentId, { name: string; short: string; role: string; color: string; icon: React.ElementType }> = {
-  sales: { name: "Sales Agent", short: "Sales", role: "คำสั่งซื้อ กำหนดส่ง ลูกค้า", color: "#2563eb", icon: Handshake },
-  inventory: { name: "Inventory Agent", short: "Inventory", role: "วัตถุดิบ สต๊อก ผู้ขาย", color: "#c2680a", icon: Boxes },
-  production: { name: "Production Agent", short: "Production", role: "กำลังผลิต คิวเครื่อง", color: "#0f8a7e", icon: Factory },
-  finance: { name: "Finance Agent", short: "Finance", role: "ต้นทุน กำไร ความเสี่ยง", color: "#7c4dd6", icon: Wallet },
-  orchestrator: { name: "NEXOLAR Orchestrator", short: "Orchestrator", role: "ประสานทุกแผนก · สรุปให้ผู้บริหาร", color: "#1f5fe0", icon: Workflow },
-  engine: { name: "Constraint Engine", short: "Engine", role: "ตรวจความเป็นไปได้", color: "#4a5872", icon: Cpu },
+const AGENTS: Record<AgentId, { name: string; short: string; role: string; roleEn: string; color: string; icon: React.ElementType }> = {
+  sales: { name: "Sales Agent", short: "Sales", role: "คำสั่งซื้อ กำหนดส่ง ลูกค้า", roleEn: "Orders, due dates, customer", color: "#2563eb", icon: Handshake },
+  inventory: { name: "Inventory Agent", short: "Inventory", role: "วัตถุดิบ สต๊อก ผู้ขาย", roleEn: "Material, stock, suppliers", color: "#c2680a", icon: Boxes },
+  production: { name: "Production Agent", short: "Production", role: "กำลังผลิต คิวเครื่อง", roleEn: "Capacity, machine schedule", color: "#0f8a7e", icon: Factory },
+  finance: { name: "Finance Agent", short: "Finance", role: "ต้นทุน กำไร ความเสี่ยง", roleEn: "Cost, profit, risk", color: "#7c4dd6", icon: Wallet },
+  orchestrator: { name: "NEXOLAR Orchestrator", short: "Orchestrator", role: "ประสานทุกแผนก · สรุปให้ผู้บริหาร", roleEn: "Coordinates teams, briefs managers", color: "#1f5fe0", icon: Workflow },
+  engine: { name: "Constraint Engine", short: "Engine", role: "ตรวจความเป็นไปได้", roleEn: "Checks feasibility", color: "#4a5872", icon: Cpu },
 };
 const SEATS: AgentId[] = ["sales", "inventory", "orchestrator", "production", "finance"];
 const STATUS_COLOR: Record<Status | "Standby" | "Done", string> = {
@@ -58,38 +63,38 @@ type Form = Record<keyof Inputs, string>;
 const toForm = (i: Inputs): Form => Object.fromEntries(Object.entries(i).map(([k, v]) => [k, String(v)])) as Form;
 const fromForm = (f: Form): Inputs => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim() === "" ? NaN : Number(v)])) as Inputs;
 
-const FIELDS: { group: string; items: { key: keyof Inputs; label: string; unit: string; step?: number }[] }[] = [
+const FIELDS: { group: string; groupEn: string; items: { key: keyof Inputs; label: string; labelEn: string; unit: string; unitEn: string; step?: number }[] }[] = [
   {
-    group: "คำสั่งซื้อ",
+    group: "คำสั่งซื้อ", groupEn: "Order",
     items: [
-      { key: "qty", label: "จำนวนคำสั่งซื้อ", unit: "ชิ้น", step: 500 },
-      { key: "dueDay", label: "กำหนดส่ง", unit: "วันที่", step: 1 },
-      { key: "price", label: "ราคาขาย", unit: "บาท/ชิ้น", step: 1 },
-      { key: "latePenalty", label: "ค่าปรับส่งช้า", unit: "บาท", step: 1000 },
+      { key: "qty", label: "จำนวนคำสั่งซื้อ", labelEn: "Order quantity", unit: "ชิ้น", unitEn: "pcs", step: 500 },
+      { key: "dueDay", label: "กำหนดส่ง", labelEn: "Due date", unit: "วันที่", unitEn: "day", step: 1 },
+      { key: "price", label: "ราคาขาย", labelEn: "Selling price", unit: "บาท/ชิ้น", unitEn: "THB/pc", step: 1 },
+      { key: "latePenalty", label: "ค่าปรับส่งช้า", labelEn: "Late penalty", unit: "บาท", unitEn: "THB", step: 1000 },
     ],
   },
   {
-    group: "วัตถุดิบ",
+    group: "วัตถุดิบ", groupEn: "Material",
     items: [
-      { key: "stockKg", label: "วัตถุดิบพร้อมใช้", unit: "กก.", step: 100 },
-      { key: "kgPerUnit", label: "วัตถุดิบต่อชิ้น", unit: "กก.", step: 0.05 },
-      { key: "restockDay", label: "วัตถุดิบเพิ่มเติมมาถึง", unit: "วันที่", step: 1 },
-      { key: "materialPrice", label: "ราคาวัตถุดิบ", unit: "บาท/กก.", step: 1 },
+      { key: "stockKg", label: "วัตถุดิบพร้อมใช้", labelEn: "Material on hand", unit: "กก.", unitEn: "kg", step: 100 },
+      { key: "kgPerUnit", label: "วัตถุดิบต่อชิ้น", labelEn: "Material per piece", unit: "กก.", unitEn: "kg", step: 0.05 },
+      { key: "restockDay", label: "วัตถุดิบเพิ่มเติมมาถึง", labelEn: "Regular order arrives", unit: "วันที่", unitEn: "day", step: 1 },
+      { key: "materialPrice", label: "ราคาวัตถุดิบ", labelEn: "Material price", unit: "บาท/กก.", unitEn: "THB/kg", step: 1 },
     ],
   },
   {
-    group: "การผลิตและต้นทุน",
+    group: "การผลิตและต้นทุน", groupEn: "Production and cost",
     items: [
-      { key: "capacity", label: "กำลังผลิต", unit: "ชิ้น/วัน", step: 100 },
-      { key: "processCost", label: "ต้นทุนแปรรูป", unit: "บาท/ชิ้น", step: 1 },
-      { key: "expediteCost", label: "ค่าเร่งจัดซื้อ", unit: "บาท", step: 1000 },
+      { key: "capacity", label: "กำลังผลิต", labelEn: "Capacity", unit: "ชิ้น/วัน", unitEn: "pcs/day", step: 100 },
+      { key: "processCost", label: "ต้นทุนแปรรูป", labelEn: "Processing cost", unit: "บาท/ชิ้น", unitEn: "THB/pc", step: 1 },
+      { key: "expediteCost", label: "ค่าเร่งจัดซื้อ", labelEn: "Rush-order fee", unit: "บาท", unitEn: "THB", step: 1000 },
     ],
   },
   {
-    group: "สมมติฐานของแผน",
+    group: "สมมติฐานของแผน", groupEn: "Plan assumptions",
     items: [
-      { key: "expediteDay", label: "ของเร่งซื้อมาถึง", unit: "วันที่", step: 1 },
-      { key: "splitShipCost", label: "ค่าส่งรอบที่ 2", unit: "บาท", step: 500 },
+      { key: "expediteDay", label: "ของเร่งซื้อมาถึง", labelEn: "Rush order arrives", unit: "วันที่", unitEn: "day", step: 1 },
+      { key: "splitShipCost", label: "ค่าส่งรอบที่ 2", labelEn: "Second shipment cost", unit: "บาท", unitEn: "THB", step: 500 },
     ],
   },
 ];
@@ -122,7 +127,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode; onReset
         <Style />
         <div className="max-w-md rounded-xl border border-[var(--nx-line)] bg-[var(--nx-panel)] p-6">
           <div className="flex items-center gap-2 text-lg font-semibold">
-            <TriangleAlert size={20} className="text-[var(--nx-red)]" /> หน้าสาธิตหยุดทำงาน
+            <TriangleAlert size={20} className="text-[var(--nx-red)]" /> หน้าสาธิตหยุดทำงาน · Demo stopped
           </div>
           <p className="mt-2 text-[var(--nx-muted)]">{this.state.error.message}</p>
           <button onClick={this.props.onReset} className="nx-btn nx-btn-primary mt-4">
@@ -146,14 +151,28 @@ function Demo() {
   const [fullscreen, setFullscreen] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [lang, setLang] = useState<Lang>("th");
+  const T = tr(lang);
+  useEffect(() => {
+    // ?lang=en (for links and recordings) wins over the remembered choice
+    const fromUrl = new URLSearchParams(window.location.search).get("lang");
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem("nx-lang");
+    } catch {
+      /* storage blocked */
+    }
+    const l = fromUrl === "en" || fromUrl === "th" ? fromUrl : saved === "en" ? "en" : null;
+    if (l) setLang(l);
+  }, []);
 
   const meetingToken = useRef(0);
   const demoToken = useRef(0);
   const auditId = useRef(0);
 
   const inputs = useMemo(() => fromForm(form), [form]);
-  const errors = useMemo(() => validate(inputs), [inputs]);
-  const result = useMemo(() => (errors.length ? null : compute(inputs)), [inputs, errors]);
+  const errors = useMemo(() => validate(inputs, lang), [inputs, lang]);
+  const result = useMemo(() => (errors.length ? null : compute(inputs, lang)), [inputs, errors, lang]);
   const key = JSON.stringify(inputs);
   const stale = meeting.status === "done" && meeting.key !== key;
   const ready = meeting.status === "done" && !stale && meeting.result;
@@ -176,23 +195,23 @@ function Demo() {
   // ---------------------------------------------------------- meeting
   const runMeeting = useCallback(
     async (forInputs: Inputs) => {
-      const v = validate(forInputs);
+      const v = validate(forInputs, lang);
       if (v.length) {
-        setFlash("ข้อมูลไม่ถูกต้อง แก้ช่องที่มีกรอบแดงก่อนเริ่มประชุม");
+        setFlash(T("ข้อมูลไม่ถูกต้อง แก้ช่องที่มีกรอบแดงก่อนเริ่มประชุม", "Some inputs are invalid. Fix the fields outlined in red first"));
         return false;
       }
       const token = ++meetingToken.current;
-      const r = compute(forInputs);
+      const r = compute(forInputs, lang);
       const k = JSON.stringify(forInputs);
-      let msgs = buildMeeting(r);
+      let msgs = buildMeeting(r, lang);
       let liveNote: string | undefined;
       setSelected(null);
       if (live) {
         setMeeting({ status: "calling", msgs: [], stage: 0, result: null, key: k });
-        const out = await liveMeeting(r, msgs);
+        const out = await liveMeeting(r, msgs, lang);
         if (token !== meetingToken.current) return false;
         msgs = out.messages;
-        liveNote = out.error ? `${out.error} ใช้ข้อความ Simulation แทน` : `LLM เขียน ${out.used} ข้อความ${out.rejected ? ` · ตัด ${out.rejected} ข้อความที่อ้างตัวเลขนอกผลคำนวณ` : ""}`;
+        liveNote = out.error ? T(`${out.error} ใช้ข้อความ Simulation แทน`, `${out.error}. Using simulation text`) : T(`LLM เขียน ${out.used} ข้อความ`, `LLM wrote ${out.used} lines`) + (out.rejected ? T(` · ตัด ${out.rejected} ข้อความที่อ้างตัวเลขนอกผลคำนวณ`, ` · dropped ${out.rejected} that used numbers outside the results`) : "");
       }
       setMeeting({ status: "running", msgs: [], stage: 0, result: r, key: k, liveNote });
       for (const m of msgs) {
@@ -206,7 +225,7 @@ function Demo() {
       setSelected(r.recommended);
       return true;
     },
-    [live],
+    [live, lang, T],
   );
 
   const stopMeeting = () => {
@@ -229,12 +248,12 @@ function Demo() {
   const applyEvent = useCallback(
     (id: EventId, current: Form, meetingActive: boolean) => {
       const cur = fromForm(current);
-      if (validate(cur).length) {
-        setFlash("ข้อมูลไม่ถูกต้อง แก้ก่อนจำลองเหตุการณ์");
+      if (validate(cur, lang).length) {
+        setFlash(T("ข้อมูลไม่ถูกต้อง แก้ก่อนจำลองเหตุการณ์", "Fix the invalid inputs before running an event"));
         return null;
       }
       const ev = EVENTS.find((e) => e.id === id)!;
-      const r0 = compute(cur);
+      const r0 = compute(cur, lang);
       const next = ev.apply(cur);
       setBefore({ result: r0, rec: r0.recommended, label: ev.title });
       setEvents((e) => [...e, id]);
@@ -242,7 +261,7 @@ function Demo() {
       if (meetingActive) return runMeeting(next);
       return Promise.resolve(true);
     },
-    [runMeeting],
+    [runMeeting, lang, T],
   );
 
   // ---------------------------------------------------------- approval
@@ -252,8 +271,8 @@ function Demo() {
     if (!plan || !plan.feasible) return;
     const summary =
       action === "approved"
-        ? `อนุมัติ ${plan.nameEn} (${plan.name}): ${plan.deliveryNote} · กำไรประมาณ ${plan.profit === null ? "-" : baht(plan.profit)} · ความเสี่ยง${plan.risk}`
-        : `ไม่อนุมัติ ${plan.nameEn} (${plan.name}) ให้เลือกแผนอื่นหรือคำนวณใหม่`;
+        ? T(`อนุมัติ ${plan.nameEn} (${plan.name}): ${plan.deliveryNote} · กำไรประมาณ ${plan.profit === null ? "-" : baht(plan.profit)} · ความเสี่ยง${plan.risk}`, `Approved ${plan.nameEn} (${plan.name}): ${plan.deliveryNote} · profit about ${plan.profit === null ? "-" : baht(plan.profit)} · ${riskLabel(plan.risk, "en")} risk`)
+        : T(`ไม่อนุมัติ ${plan.nameEn} (${plan.name}) ให้เลือกแผนอื่นหรือคำนวณใหม่`, `Rejected ${plan.nameEn} (${plan.name}); pick another plan or recalculate`);
     setAudit((a) => [{ id: ++auditId.current, action, plan, inputs: decided.inputs, events: [...events], summary, at: new Date(), by: "Demo Factory Manager", needsCustomer: plan.needsCustomer }, ...a]);
   };
 
@@ -303,7 +322,7 @@ function Demo() {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      setFlash("เบราว์เซอร์นี้ไม่อนุญาตโหมดเต็มจอ กด F11 แทนได้");
+      setFlash(T("เบราว์เซอร์นี้ไม่อนุญาตโหมดเต็มจอ กด F11 แทนได้", "This browser blocked full screen. Press F11 instead"));
     }
   };
 
@@ -318,11 +337,29 @@ function Demo() {
   const speaking = meeting.status === "running" ? meeting.msgs[meeting.msgs.length - 1]?.agent : undefined;
 
   const busy = meeting.status === "running" || meeting.status === "calling";
+  // switching language rebuilds what is already on screen in the new language
+  const switchLang = (l: Lang) => {
+    if (l === lang || busy) return;
+    setLang(l);
+    try {
+      localStorage.setItem("nx-lang", l);
+    } catch {
+      /* storage blocked */
+    }
+    setMeeting((s) => {
+      if (s.status !== "done" || !s.result) return s;
+      const r = compute(s.result.inputs, l);
+      return { ...s, result: r, msgs: buildMeeting(r, l), liveNote: undefined };
+    });
+    setBefore((b) => b && { ...b, result: compute(b.result.inputs, l) });
+    setAudit((a) => a.map((x) => ({ ...x, plan: compute(x.inputs, l).plans.find((p) => p.id === x.plan.id) ?? x.plan })));
+  };
   // which area the presenter should look at during DEMO MODE
   const focus = !demo.running ? "" : demo.step <= 1 ? "kpi" : demo.step <= 3 || demo.step === 6 ? "room" : demo.step <= 5 ? "whatif" : "decide";
 
   return (
-    <div className="nx flex min-h-screen flex-col bg-[var(--nx-bg)] text-[var(--nx-text)] xl:h-screen xl:overflow-hidden">
+    <LangCtx.Provider value={lang}>
+    <div lang={lang} className="nx flex min-h-screen flex-col bg-[var(--nx-bg)] text-[var(--nx-text)] xl:h-screen xl:overflow-hidden">
       <Style />
       <Header
         live={live}
@@ -336,6 +373,8 @@ function Demo() {
         onReset={resetAll}
         fullscreen={fullscreen}
         onFullscreen={toggleFullscreen}
+        onLang={switchLang}
+        langLocked={busy || demo.running}
       />
       {(demo.running || demo.step === 8) && <DemoStrip step={demo.step} running={demo.running} onStop={stopDemo} onClose={() => setDemo({ running: false, step: 0 })} />}
       {flash && (
@@ -393,18 +432,21 @@ function Demo() {
 
         <footer className="flex flex-wrap items-center gap-x-6 gap-y-1 text-[12.5px] text-[var(--nx-faint)]">
           <span className="flex items-center gap-1.5">
-            <Info size={13} /> ข้อมูลโรงงานเป็นข้อมูลจำลองสำหรับสาธิต
+            <Info size={13} /> {T("ข้อมูลโรงงานเป็นข้อมูลจำลองสำหรับสาธิต", "All factory data on this page is simulated for the demo")}
           </span>
-          <span>{live ? "Live AI: LLM เรียบเรียงข้อความผ่านเซิร์ฟเวอร์ ตัวเลขและการเลือกแผนมาจากระบบคำนวณ" : "Simulation Mode: ข้อความสร้างจากผลคำนวณ ไม่ได้เรียก LLM"}</span>
+          <span>{live ? T("Live AI: LLM เรียบเรียงข้อความผ่านเซิร์ฟเวอร์ ตัวเลขและการเลือกแผนมาจากระบบคำนวณ", "Live AI: an LLM words the messages on the server; numbers and the plan choice come from the calculation engine") : T("Simulation Mode: ข้อความสร้างจากผลคำนวณ ไม่ได้เรียก LLM", "Simulation Mode: messages are generated from the results, no LLM call")}</span>
           <span className="ml-auto">MIT Media Lab × Bangkok Bank · Visionaries Pitching 2026</span>
         </footer>
       </div>
     </div>
+    </LangCtx.Provider>
   );
 }
 
 // ---------------------------------------------------------------- header
-function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () => void; demoRunning: boolean; onReset: () => void; fullscreen: boolean; onFullscreen: () => void }) {
+function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () => void; demoRunning: boolean; onReset: () => void; fullscreen: boolean; onFullscreen: () => void; onLang: (l: Lang) => void; langLocked: boolean }) {
+  const t = useT();
+  const lang = useLang();
   return (
     <header className="nx-enter border-b border-[var(--nx-line)] bg-white" style={{ ["--d" as string]: "0ms" }}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 xl:px-5">
@@ -424,9 +466,16 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
           </div>
         </div>
         <h1 className="hidden min-w-0 flex-1 truncate border-l border-[var(--nx-line)] pl-6 text-[19px] font-semibold leading-tight lg:block">
-          AI 4 แผนกประชุมวางแผนรับคำสั่งซื้อในไม่กี่วินาที <span className="font-normal text-[var(--nx-muted)]">แล้วให้ผู้บริหารเป็นคนอนุมัติ</span>
+          {t("AI 4 แผนกประชุมวางแผนรับคำสั่งซื้อในไม่กี่วินาที", "Four AI departments plan a new order in seconds")} <span className="font-normal text-[var(--nx-muted)]">{t("แล้วให้ผู้บริหารเป็นคนอนุมัติ", "and a manager makes the call")}</span>
         </h1>
         <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg bg-[var(--nx-panel-3)] p-0.5 text-[13px]" role="radiogroup" aria-label="Language">
+            {(["th", "en"] as const).map((l) => (
+              <button key={l} role="radio" aria-checked={lang === l} disabled={p.langLocked && lang !== l} onClick={() => p.onLang(l)} className={`rounded-md px-2.5 py-1.5 disabled:opacity-40 ${lang === l ? "bg-white font-semibold shadow-sm" : "text-[var(--nx-muted)]"}`}>
+                {l === "th" ? "ไทย" : "EN"}
+              </button>
+            ))}
+          </div>
           <div className="flex rounded-lg bg-[var(--nx-panel-3)] p-0.5 text-[13px]" role="radiogroup" aria-label="AI mode">
             <button role="radio" aria-checked={!p.live} onClick={() => p.setLive(false)} className={`rounded-md px-3 py-1.5 ${!p.live ? "bg-white font-semibold shadow-sm" : "text-[var(--nx-muted)]"}`}>
               Simulation
@@ -437,12 +486,12 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
           </div>
           <button onClick={p.onDemo} className="nx-btn nx-btn-primary">
             {p.demoRunning ? <Square size={15} /> : <Presentation size={16} />}
-            {p.demoRunning ? "หยุด Demo" : "DEMO MODE"}
+            {p.demoRunning ? t("หยุด Demo", "Stop demo") : "DEMO MODE"}
           </button>
           <button onClick={p.onReset} className="nx-btn">
             <RotateCcw size={15} /> Reset
           </button>
-          <button onClick={p.onFullscreen} className="nx-btn" aria-label={p.fullscreen ? "ออกจากเต็มจอ" : "เต็มจอ"}>
+          <button onClick={p.onFullscreen} className="nx-btn" aria-label={p.fullscreen ? t("ออกจากเต็มจอ", "Exit full screen") : t("เต็มจอ", "Full screen")}>
             {p.fullscreen ? <Minimize size={15} /> : <Maximize size={15} />}
           </button>
         </div>
@@ -451,14 +500,19 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
   );
 }
 
-const DEMO_STEPS = ["คำสั่งซื้อ 10,000 ชิ้น", "เริ่มประชุม AI", "AI วิเคราะห์และเสนอแผน", "Supplier Delay +2 วัน", "ระบบเห็นความเสี่ยงใหม่", "AI ปรับแผน", "ผู้บริหารอนุมัติ", "บันทึกการตัดสินใจ"];
+const DEMO_STEPS: Record<Lang, string[]> = {
+  th: ["คำสั่งซื้อ 10,000 ชิ้น", "เริ่มประชุม AI", "AI วิเคราะห์และเสนอแผน", "Supplier Delay +2 วัน", "ระบบเห็นความเสี่ยงใหม่", "AI ปรับแผน", "ผู้บริหารอนุมัติ", "บันทึกการตัดสินใจ"],
+  en: ["Order: 10,000 pcs", "Start AI meeting", "AI analyses and proposes", "Supplier delay +2 days", "New risk detected", "AI re-plans", "Manager approves", "Decision recorded"],
+};
 function DemoStrip({ step, running, onStop, onClose }: { step: number; running: boolean; onStop: () => void; onClose: () => void }) {
+  const t = useT();
+  const lang = useLang();
   return (
     <div className="border-b border-[var(--nx-blue-line)] bg-[var(--nx-blue-soft)]">
       <div className="flex items-center gap-3 overflow-x-auto px-4 py-1.5 xl:px-5">
         <span className="shrink-0 text-[13px] font-semibold text-[var(--nx-blue)]">DEMO</span>
         <ol className="flex items-center gap-0.5">
-          {DEMO_STEPS.map((s, i) => {
+          {DEMO_STEPS[lang].map((s, i) => {
             const n = i + 1;
             const state = n < step || (!running && n === step) ? "done" : n === step ? "now" : "next";
             return (
@@ -472,7 +526,7 @@ function DemoStrip({ step, running, onStop, onClose }: { step: number; running: 
           })}
         </ol>
         <button onClick={running ? onStop : onClose} className="nx-btn ml-auto shrink-0 py-0.5 text-[13px]">
-          {running ? <Square size={12} /> : <X size={12} />} {running ? "หยุด" : "ปิด"}
+          {running ? <Square size={12} /> : <X size={12} />} {running ? t("หยุด", "Stop") : t("ปิด", "Close")}
         </button>
       </div>
     </div>
@@ -481,27 +535,29 @@ function DemoStrip({ step, running, onStop, onClose }: { step: number; running: 
 
 // ---------------------------------------------------------------- 1 · order + KPIs
 function KpiRow({ result: r, errors, events, onEdit, focus, editDisabled }: { result: Result | null; errors: number; events: EventId[]; onEdit: () => void; focus: boolean; editDisabled: boolean }) {
+  const t = useT();
+  const lang = useLang();
   const i = r?.inputs;
   const late = r ? r.bufferDays === null || r.bufferDays < 0 : false;
   const baseline = r?.plans.find((p) => p.id === "BASE");
   const items = [
-    { label: "จำนวนสั่งซื้อ", n: r ? i!.qty : undefined, f: num, value: r ? num(i!.qty) : "—", unit: "ชิ้น", sub: r ? `มูลค่า ${baht(r.revenue)}` : "", tone: "" },
-    { label: "วัตถุดิบขาด", n: r ? r.shortageKg : undefined, f: num, value: r ? num(r.shortageKg) : "—", unit: "กก.", sub: r ? `ต้องใช้ ${num(r.requiredKg)} มีในคลัง ${num(i!.stockKg)}` : "", tone: r && r.shortageKg > 0 ? "red" : "green" },
-    { label: "ผลิตเสร็จส่งได้", n: undefined as number | undefined, f: num, value: r ? (r.leadTime === null ? "ไม่ครบ" : String(r.leadTime)) : "—", unit: r && r.leadTime !== null ? "วัน" : "", sub: r && r.baseline.finishDay !== null ? `ผลิตเสร็จวันที่ ${r.baseline.finishDay} + QC ${QC_DAYS} วัน` : "", tone: late ? "red" : "" },
-    { label: "ความเสี่ยงส่งช้า", n: undefined as number | undefined, f: num, value: r ? r.deliveryRisk : "—", unit: "", sub: r ? (r.leadTime === null ? "ส่งไม่ได้" : `ส่งได้วันที่ ${r.leadTime} กำหนดวันที่ ${i!.dueDay}`) : "", tone: r ? (r.deliveryRisk === "สูง" ? "red" : r.deliveryRisk === "ต่ำ" ? "green" : "amber") : "" },
-    { label: "กำไรแผนปกติ", n: baseline?.profit ?? undefined, f: baht, value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? `หักค่าปรับส่งช้า ${baht(baseline.penalty)}` : "ถ้าผลิตตามแผนปกติ") : "", tone: baseline?.penalty ? "red" : "" },
+    { label: t("จำนวนสั่งซื้อ", "Order quantity"), n: r ? i!.qty : undefined, f: num, value: r ? num(i!.qty) : "—", unit: t("ชิ้น", "pcs"), sub: r ? t(`มูลค่า ${baht(r.revenue)}`, `Worth ${baht(r.revenue)}`) : "", tone: "" },
+    { label: t("วัตถุดิบขาด", "Material short"), n: r ? r.shortageKg : undefined, f: num, value: r ? num(r.shortageKg) : "—", unit: t("กก.", "kg"), sub: r ? t(`ต้องใช้ ${num(r.requiredKg)} มีในคลัง ${num(i!.stockKg)}`, `Need ${num(r.requiredKg)}, have ${num(i!.stockKg)}`) : "", tone: r && r.shortageKg > 0 ? "red" : "green" },
+    { label: t("ผลิตเสร็จส่งได้", "Ready to ship in"), n: undefined as number | undefined, f: num, value: r ? (r.leadTime === null ? t("ไม่ครบ", "Never") : String(r.leadTime)) : "—", unit: r && r.leadTime !== null ? t("วัน", "days") : "", sub: r && r.baseline.finishDay !== null ? t(`ผลิตเสร็จวันที่ ${r.baseline.finishDay} + QC ${QC_DAYS} วัน`, `Done on day ${r.baseline.finishDay} + ${QC_DAYS} day QC`) : "", tone: late ? "red" : "" },
+    { label: t("ความเสี่ยงส่งช้า", "Late delivery risk"), n: undefined as number | undefined, f: num, value: r ? riskLabel(r.deliveryRisk, lang) : "—", unit: "", sub: r ? (r.leadTime === null ? t("ส่งไม่ได้", "Cannot ship") : t(`ส่งได้วันที่ ${r.leadTime} กำหนดวันที่ ${i!.dueDay}`, `Ships day ${r.leadTime}, due day ${i!.dueDay}`)) : "", tone: r ? (r.deliveryRisk === "สูง" ? "red" : r.deliveryRisk === "ต่ำ" ? "green" : "amber") : "" },
+    { label: t("กำไรแผนปกติ", "Profit if nothing changes"), n: baseline?.profit ?? undefined, f: baht, value: baseline?.profit != null ? baht(baseline.profit) : "—", unit: "", sub: r ? (baseline?.penalty ? t(`หักค่าปรับส่งช้า ${baht(baseline.penalty)}`, `After a ${baht(baseline.penalty)} late penalty`) : t("ถ้าผลิตตามแผนปกติ", "With the normal schedule")) : "", tone: baseline?.penalty ? "red" : "" },
   ];
   return (
     <section aria-labelledby="sec-a" className={`nx-enter nx-panel flex flex-wrap items-stretch gap-0 ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "90ms" }}>
       <div className="flex w-full flex-col justify-center gap-2 border-b border-[var(--nx-line)] px-4 py-3 sm:w-auto sm:border-b-0 sm:border-r xl:w-[220px]">
         <h2 id="sec-a" className="flex items-center gap-2 text-[17px] font-semibold">
-          <Num n={1} /> คำสั่งซื้อใหม่
+          <Num n={1} /> {t("คำสั่งซื้อใหม่", "New order")}
         </h2>
         <button onClick={onEdit} disabled={editDisabled} className="nx-btn self-start py-1 text-[13px]">
-          <SlidersHorizontal size={14} /> แก้ไขข้อมูล
+          <SlidersHorizontal size={14} /> {t("แก้ไขข้อมูล", "Edit inputs")}
         </button>
-        {errors > 0 && <span className="text-[12.5px] text-[var(--nx-red)]">ข้อมูลไม่ถูกต้อง {errors} ช่อง</span>}
-        {events.length > 0 && <span className="text-[12.5px] text-[var(--nx-amber)]">มีเหตุการณ์ {events.length} ครั้ง</span>}
+        {errors > 0 && <span className="text-[12.5px] text-[var(--nx-red)]">{t(`ข้อมูลไม่ถูกต้อง ${errors} ช่อง`, `${errors} invalid field(s)`)}</span>}
+        {events.length > 0 && <span className="text-[12.5px] text-[var(--nx-amber)]">{t(`มีเหตุการณ์ ${events.length} ครั้ง`, `${events.length} event(s) applied`)}</span>}
       </div>
       <div className="grid flex-1 grid-cols-2 md:grid-cols-5">
         {items.map((k, idx) => (
@@ -522,6 +578,7 @@ function KpiRow({ result: r, errors, events, onEdit, focus, editDisabled }: { re
 }
 
 function ScenarioEditor({ form, setForm, errors, disabled, onClose, onReset }: { form: Form; setForm: React.Dispatch<React.SetStateAction<Form>>; errors: ReturnType<typeof validate>; disabled: boolean; onClose: () => void; onReset: () => void }) {
+  const t = useT();
   const errOf = (k: keyof Inputs) => errors.find((e) => e.field === k)?.message;
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -534,24 +591,24 @@ function ScenarioEditor({ form, setForm, errors, disabled, onClose, onReset }: {
         <div className="flex items-start gap-3">
           <div>
             <h2 id="nx-edit" className="text-[20px] font-semibold">
-              แก้ไขข้อมูลคำสั่งซื้อ
+              {t("แก้ไขข้อมูลคำสั่งซื้อ", "Edit the order")}
             </h2>
-            <p className="mt-0.5 text-[14px] text-[var(--nx-muted)]">ข้อมูลจำลอง ตัวเลขทั้งหน้าคำนวณใหม่ทันทีที่แก้</p>
+            <p className="mt-0.5 text-[14px] text-[var(--nx-muted)]">{t("ข้อมูลจำลอง ตัวเลขทั้งหน้าคำนวณใหม่ทันทีที่แก้", "Simulated data. Every number on the page updates as you type")}</p>
           </div>
-          <button onClick={onClose} className="nx-btn ml-auto" aria-label="ปิด">
+          <button onClick={onClose} className="nx-btn ml-auto" aria-label={t("ปิด", "Close")}>
             <X size={16} />
           </button>
         </div>
         <div className="mt-5 space-y-5">
           {FIELDS.map((g) => (
             <fieldset key={g.group} disabled={disabled}>
-              <legend className="mb-2 text-[13px] font-semibold text-[var(--nx-muted)]">{g.group}</legend>
+              <legend className="mb-2 text-[13px] font-semibold text-[var(--nx-muted)]">{t(g.group, g.groupEn)}</legend>
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 {g.items.map((f) => {
                   const err = errOf(f.key);
                   return (
                     <label key={f.key} className="block">
-                      <span className="block truncate text-[13px] text-[var(--nx-muted)]">{f.label}</span>
+                      <span className="block truncate text-[13px] text-[var(--nx-muted)]">{t(f.label, f.labelEn)}</span>
                       <div className={`mt-1 flex items-center rounded-lg border bg-white focus-within:border-[var(--nx-blue)] ${err ? "border-[var(--nx-red)]" : "border-[var(--nx-line)]"}`}>
                         <input
                           type="number"
@@ -563,7 +620,7 @@ function ScenarioEditor({ form, setForm, errors, disabled, onClose, onReset }: {
                           aria-invalid={!!err}
                           className="nx-num w-full min-w-0 bg-transparent px-2.5 py-2 text-[16px] font-medium outline-none disabled:opacity-60"
                         />
-                        <span className="shrink-0 pr-2.5 text-[12px] text-[var(--nx-faint)]">{f.unit}</span>
+                        <span className="shrink-0 pr-2.5 text-[12px] text-[var(--nx-faint)]">{t(f.unit, f.unitEn)}</span>
                       </div>
                       {err && <span className="mt-0.5 block text-[12px] text-[var(--nx-red)]">{err}</span>}
                     </label>
@@ -572,14 +629,14 @@ function ScenarioEditor({ form, setForm, errors, disabled, onClose, onReset }: {
               </div>
             </fieldset>
           ))}
-          <p className="text-[12.5px] leading-relaxed text-[var(--nx-faint)]">สมมติ: ใบสั่งซื้อปกติเท่ากับปริมาณที่ขาด วัตถุดิบเข้าต้นวัน QC และเตรียมส่ง {QC_DAYS} วัน ค่าปรับคิดเมื่อส่งครบช้ากว่ากำหนด</p>
+          <p className="text-[12.5px] leading-relaxed text-[var(--nx-faint)]">{t(`สมมติ: ใบสั่งซื้อปกติเท่ากับปริมาณที่ขาด วัตถุดิบเข้าต้นวัน QC และเตรียมส่ง ${QC_DAYS} วัน ค่าปรับคิดเมื่อส่งครบช้ากว่ากำหนด`, `Assumptions: the regular order equals the shortage, material arrives at the start of the day, QC and packing take ${QC_DAYS} day, and the penalty applies when the full order ships late`)}</p>
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <button onClick={onReset} disabled={disabled} className="nx-btn">
-            <RotateCcw size={14} /> ค่าเริ่มต้น
+            <RotateCcw size={14} /> {t("ค่าเริ่มต้น", "Defaults")}
           </button>
           <button onClick={onClose} className="nx-btn nx-btn-primary">
-            เสร็จ
+            {t("เสร็จ", "Done")}
           </button>
         </div>
       </div>
@@ -609,6 +666,8 @@ function DecisionRoom({
   onStart: () => void;
   onStop: () => void;
 }) {
+  const t = useT();
+  const lang = useLang();
   const feed = useRef<HTMLDivElement>(null);
   useEffect(() => {
     feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" });
@@ -618,15 +677,15 @@ function DecisionRoom({
   return (
     <section className={`nx-enter nx-panel nx-room flex min-h-[560px] flex-col xl:min-h-0 ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "180ms" }} aria-labelledby="sec-b">
       <div className="flex items-center gap-3 px-4 pt-3.5">
-        <ColTitle id="sec-b" n={2} title="AI ประชุม" sub={live ? "Live AI เรียบเรียงข้อความ ตัวเลขจากระบบคำนวณ" : "Simulation Mode ไม่ได้เรียก LLM จริง"} />
+        <ColTitle id="sec-b" n={2} title={t("AI ประชุม", "AI meeting")} sub={live ? t("Live AI เรียบเรียงข้อความ ตัวเลขจากระบบคำนวณ", "Live AI words it; numbers come from the engine") : t("Simulation Mode ไม่ได้เรียก LLM จริง", "Simulation Mode, no real LLM call")} />
         <div className="ml-auto">
           {busy ? (
             <button onClick={onStop} className="nx-btn">
-              <Square size={14} /> หยุด
+              <Square size={14} /> {t("หยุด", "Stop")}
             </button>
           ) : (
             <button onClick={onStart} disabled={!canStart} className="nx-btn nx-btn-primary nx-btn-lg">
-              <Play size={17} /> {meeting.status === "done" ? "ประชุมอีกครั้ง" : "START AI MEETING"}
+              <Play size={17} /> {meeting.status === "done" ? t("ประชุมอีกครั้ง", "Meet again") : "START AI MEETING"}
             </button>
           )}
         </div>
@@ -644,7 +703,7 @@ function DecisionRoom({
               key={a}
               className={`nx-seat relative rounded-xl px-2.5 py-2 ${orch ? "nx-seat-orch" : ""} ${on ? "nx-seat-on" : ""}`}
               style={{ ["--c" as string]: A.color }}
-              title={A.role}
+              title={t(A.role, A.roleEn)}
             >
               {on && <span className="nx-ring" aria-hidden />}
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -664,9 +723,9 @@ function DecisionRoom({
         })}
       </div>
 
-      <div className="flex items-center gap-3 px-4 pt-2.5" aria-label="ขั้นตอนการประชุม">
+      <div className="flex items-center gap-3 px-4 pt-2.5" aria-label={t("ขั้นตอนการประชุม", "Meeting stages")}>
         <div className="flex flex-1 gap-1">
-          {STAGES.map((s, i) => {
+          {STAGES[lang].map((s, i) => {
             const n = i + 1;
             const ok = meeting.status === "done" || n < meeting.stage;
             const now = busy && n === meeting.stage;
@@ -677,12 +736,12 @@ function DecisionRoom({
             );
           })}
         </div>
-        <span className="shrink-0 text-[12.5px] text-[var(--nx-muted)]">{meeting.status === "done" ? "ครบ 8 ขั้น" : busy && meeting.stage ? `${meeting.stage}/8 ${STAGES[meeting.stage - 1]}` : "8 ขั้น"}</span>
+        <span className="shrink-0 text-[12.5px] text-[var(--nx-muted)]">{meeting.status === "done" ? t("ครบ 8 ขั้น", "All 8 stages done") : busy && meeting.stage ? `${meeting.stage}/8 ${STAGES[lang][meeting.stage - 1]}` : t("8 ขั้น", "8 stages")}</span>
       </div>
 
       {stale && (
         <div className="mx-4 mt-2 flex items-center gap-1.5 rounded-md bg-[var(--nx-amber-soft)] px-2.5 py-1 text-[13px] text-[var(--nx-amber)]">
-          <TriangleAlert size={14} /> ข้อมูลเปลี่ยนหลังประชุม กดประชุมอีกครั้ง
+          <TriangleAlert size={14} /> {t("ข้อมูลเปลี่ยนหลังประชุม กดประชุมอีกครั้ง", "Inputs changed after the meeting. Meet again")}
         </div>
       )}
       {meeting.liveNote && <div className="px-4 pt-1.5 text-[12.5px] text-[var(--nx-muted)]">Live AI: {meeting.liveNote}</div>}
@@ -692,13 +751,13 @@ function DecisionRoom({
         {meeting.status === "idle" && (
           <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
             <Workflow size={34} className="text-[var(--nx-blue-line)]" />
-            <p className="mt-3 max-w-sm text-[16px] text-[var(--nx-muted)]">กด START AI MEETING ให้ทั้ง 5 Agent วิเคราะห์คำสั่งซื้อนี้ แล้วเสนอแผนให้ผู้บริหารอนุมัติ</p>
-            {!canStart && <p className="mt-2 text-[14px] text-[var(--nx-red)]">แก้ข้อมูลคำสั่งซื้อให้ถูกต้องก่อน</p>}
+            <p className="mt-3 max-w-sm text-[16px] text-[var(--nx-muted)]">{t("กด START AI MEETING ให้ทั้ง 5 Agent วิเคราะห์คำสั่งซื้อนี้ แล้วเสนอแผนให้ผู้บริหารอนุมัติ", "Press START AI MEETING and the 5 agents analyse this order, then propose a plan for a manager to approve")}</p>
+            {!canStart && <p className="mt-2 text-[14px] text-[var(--nx-red)]">{t("แก้ข้อมูลคำสั่งซื้อให้ถูกต้องก่อน", "Fix the order inputs first")}</p>}
           </div>
         )}
         {meeting.status === "calling" && (
           <div className="flex h-full min-h-[200px] items-center justify-center gap-2 text-[16px] text-[var(--nx-muted)]">
-            <RefreshCw size={18} className="animate-spin" /> กำลังส่งผลคำนวณให้ Live AI…
+            <RefreshCw size={18} className="animate-spin" /> {t("กำลังส่งผลคำนวณให้ Live AI…", "Sending the results to Live AI…")}
           </div>
         )}
         {meeting.msgs.map((m, idx) => (
@@ -711,7 +770,7 @@ function DecisionRoom({
               <i />
               <i />
             </span>
-            กำลังวิเคราะห์
+            {t("กำลังวิเคราะห์", "Analysing")}
           </div>
         )}
       </div>
@@ -720,6 +779,7 @@ function DecisionRoom({
 }
 
 function Message({ m, result: r, latest }: { m: Msg; result: Result | null; latest: boolean }) {
+  const t = useT();
   const A = AGENTS[m.agent];
   const isRec = m.kind === "recommendation";
   const open = latest || isRec;
@@ -747,7 +807,7 @@ function Message({ m, result: r, latest }: { m: Msg; result: Result | null; late
       )}
       {m.proposal && open && (
         <p className="mt-1 text-[14px]">
-          <span className="text-[var(--nx-faint)]">{isRec ? "สถานะ" : "ข้อเสนอ"}: </span>
+          <span className="text-[var(--nx-faint)]">{isRec ? t("สถานะ", "Status") : t("ข้อเสนอ", "Proposal")}: </span>
           {m.proposal}
         </p>
       )}
@@ -756,15 +816,16 @@ function Message({ m, result: r, latest }: { m: Msg; result: Result | null; late
 }
 
 function RoomVerdict({ r }: { r: Result }) {
+  const t = useT();
   const p = r.recommended ? r.plans.find((x) => x.id === r.recommended) ?? null : null;
   return (
     <div className={`nx-verdict relative overflow-hidden mx-4 mt-2.5 flex items-center gap-4 rounded-xl px-4 py-3 ${p ? "bg-[var(--nx-green)] text-white" : "border border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
       {p ? <CircleCheck size={30} className="shrink-0" /> : <TriangleAlert size={28} className="shrink-0 text-[var(--nx-red)]" />}
       <div className="min-w-0">
-        <div className={`text-[13px] font-medium ${p ? "text-white/80" : "text-[var(--nx-red)]"}`}>NEXOLAR แนะนำ</div>
-        <div className="text-[22px] font-semibold leading-tight">{p ? `${p.nameEn}: ${p.name}` : "ไม่มีแผนที่เป็นไปได้"}</div>
+        <div className={`text-[13px] font-medium ${p ? "text-white/80" : "text-[var(--nx-red)]"}`}>{t("NEXOLAR แนะนำ", "NEXOLAR recommends")}</div>
+        <div className="text-[22px] font-semibold leading-tight">{p ? `${p.nameEn}: ${p.name}` : t("ไม่มีแผนที่เป็นไปได้", "No workable plan")}</div>
         <div className={`text-[14.5px] ${p ? "text-white/85" : "text-[var(--nx-muted)]"}`}>
-          {p ? `${p.deliveryNote}${p.profit !== null ? ` · กำไร ${baht(p.profit)}` : ""}${p.needsCustomer ? " · ต้องให้ลูกค้ายืนยันก่อน" : ""}` : "ปรับข้อมูลคำสั่งซื้อ วัตถุดิบ หรือกำลังผลิต แล้วประชุมใหม่"}
+          {p ? `${p.deliveryNote}${p.profit !== null ? ` · ${t("กำไร", "profit")} ${baht(p.profit)}` : ""}${p.needsCustomer ? ` · ${t("ต้องให้ลูกค้ายืนยันก่อน", "needs the customer's OK first")}` : ""}` : t("ปรับข้อมูลคำสั่งซื้อ วัตถุดิบ หรือกำลังผลิต แล้วประชุมใหม่", "Change the order, material or capacity, then meet again")}
         </div>
       </div>
     </div>
@@ -772,6 +833,7 @@ function RoomVerdict({ r }: { r: Result }) {
 }
 
 function ChecksTable({ result: r }: { result: Result }) {
+  const t = useT();
   return (
     <div className="mt-1.5 overflow-x-auto">
       <table className="w-full text-[13px]">
@@ -784,12 +846,12 @@ function ChecksTable({ result: r }: { result: Result }) {
                   {p.checks.map((c) => (
                     <span key={c.label} className="flex items-center gap-1" style={{ color: c.pending ? "var(--nx-amber)" : c.ok ? "var(--nx-green)" : "var(--nx-red)" }}>
                       {c.pending ? <CircleDashed size={12} /> : c.ok ? <CircleCheck size={12} /> : <CircleX size={12} />}
-                      <span className="text-[var(--nx-muted)]">{c.pending ? `${c.label} (รอ)` : c.label}</span>
+                      <span className="text-[var(--nx-muted)]">{c.pending ? `${c.label} (${t("รอ", "pending")})` : c.label}</span>
                     </span>
                   ))}
                 </div>
               </td>
-              <td className="whitespace-nowrap py-1 pl-3 text-right">{p.feasible ? (p.meetsDue ? <span className="text-[var(--nx-green)]">ผ่าน</span> : p.needsCustomer ? <span className="text-[var(--nx-amber)]">มีเงื่อนไข</span> : <span className="text-[var(--nx-red)]">ส่งไม่ทัน</span>) : <span className="text-[var(--nx-faint)]">ไม่ใช้</span>}</td>
+              <td className="whitespace-nowrap py-1 pl-3 text-right">{p.feasible ? (p.meetsDue ? <span className="text-[var(--nx-green)]">{t("ผ่าน", "Pass")}</span> : p.needsCustomer ? <span className="text-[var(--nx-amber)]">{t("มีเงื่อนไข", "Conditional")}</span> : <span className="text-[var(--nx-red)]">{t("ส่งไม่ทัน", "Late")}</span>) : <span className="text-[var(--nx-faint)]">{t("ไม่ใช้", "N/A")}</span>}</td>
             </tr>
           ))}
         </tbody>
@@ -820,23 +882,25 @@ function WhatIfPanel({
   chartResult: Result | null;
   chartPlan: PlanId;
 }) {
-  const planName = (r: Result, id: PlanId | null) => (id ? r.plans.find((p) => p.id === id)!.nameEn : "ไม่มีแผน");
+  const t = useT();
+  const lang = useLang();
+  const planName = (r: Result, id: PlanId | null) => (id ? r.plans.find((p) => p.id === id)!.nameEn : t("ไม่มีแผน", "None"));
   const rows =
     before && after
       ? [
-          { label: "ส่งครบได้วันที่", b: before.result.leadTime ?? "ไม่ได้", a: after.leadTime ?? "ไม่ได้", worse: (after.leadTime ?? 999) > (before.result.leadTime ?? 999), better: (after.leadTime ?? 999) < (before.result.leadTime ?? 999) },
-          { label: "กำหนดส่ง", b: `วันที่ ${before.result.inputs.dueDay}`, a: `วันที่ ${after.inputs.dueDay}`, worse: false, better: false },
-          { label: "วัตถุดิบขาด", b: `${num(before.result.shortageKg)} กก.`, a: `${num(after.shortageKg)} กก.`, worse: after.shortageKg > before.result.shortageKg, better: after.shortageKg < before.result.shortageKg },
-          { label: "ความเสี่ยงส่งช้า", b: before.result.deliveryRisk, a: after.deliveryRisk, worse: rank(after.deliveryRisk) > rank(before.result.deliveryRisk), better: rank(after.deliveryRisk) < rank(before.result.deliveryRisk) },
-          { label: "กำไรแผนปกติ", b: baseProfit(before.result), a: baseProfit(after), worse: (after.plans[0].profit ?? -Infinity) < (before.result.plans[0].profit ?? -Infinity), better: (after.plans[0].profit ?? -Infinity) > (before.result.plans[0].profit ?? -Infinity) },
-          { label: "AI แนะนำ", b: planName(before.result, before.rec), a: afterRec === undefined ? "รอประชุม" : planName(after, afterRec), worse: false, better: false, changed: afterRec !== undefined && afterRec !== before.rec },
+          { label: t("ส่งครบได้วันที่", "Full order ships on day"), b: before.result.leadTime ?? t("ไม่ได้", "never"), a: after.leadTime ?? t("ไม่ได้", "never"), worse: (after.leadTime ?? 999) > (before.result.leadTime ?? 999), better: (after.leadTime ?? 999) < (before.result.leadTime ?? 999) },
+          { label: t("กำหนดส่ง", "Due"), b: t(`วันที่ ${before.result.inputs.dueDay}`, `day ${before.result.inputs.dueDay}`), a: t(`วันที่ ${after.inputs.dueDay}`, `day ${after.inputs.dueDay}`), worse: false, better: false },
+          { label: t("วัตถุดิบขาด", "Material short"), b: `${num(before.result.shortageKg)} ${t("กก.", "kg")}`, a: `${num(after.shortageKg)} ${t("กก.", "kg")}`, worse: after.shortageKg > before.result.shortageKg, better: after.shortageKg < before.result.shortageKg },
+          { label: t("ความเสี่ยงส่งช้า", "Late delivery risk"), b: riskLabel(before.result.deliveryRisk, lang), a: riskLabel(after.deliveryRisk, lang), worse: rank(after.deliveryRisk) > rank(before.result.deliveryRisk), better: rank(after.deliveryRisk) < rank(before.result.deliveryRisk) },
+          { label: t("กำไรแผนปกติ", "Profit if nothing changes"), b: baseProfit(before.result), a: baseProfit(after), worse: (after.plans[0].profit ?? -Infinity) < (before.result.plans[0].profit ?? -Infinity), better: (after.plans[0].profit ?? -Infinity) > (before.result.plans[0].profit ?? -Infinity) },
+          { label: t("AI แนะนำ", "AI recommends"), b: planName(before.result, before.rec), a: afterRec === undefined ? t("รอประชุม", "meeting…") : planName(after, afterRec), worse: false, better: false, changed: afterRec !== undefined && afterRec !== before.rec },
         ]
       : [];
   const plan = chartResult?.plans.find((p) => p.id === chartPlan) ?? chartResult?.plans[0];
   return (
     <section className={`nx-enter nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "260ms" }} aria-labelledby="sec-c">
       <div className="px-4 pt-3.5">
-        <ColTitle id="sec-c" n={3} title="ถ้าเกิดเหตุฉุกเฉิน" sub="กดเหตุการณ์ ข้อมูลเปลี่ยนแล้ว AI ประชุมใหม่" />
+        <ColTitle id="sec-c" n={3} title={t("ถ้าเกิดเหตุฉุกเฉิน", "What if something goes wrong?")} sub={t("กดเหตุการณ์ ข้อมูลเปลี่ยนแล้ว AI ประชุมใหม่", "Press an event: the inputs change and the AI meets again")} />
       </div>
       <div className="nx-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-3.5">
         <div className="mt-3 grid grid-cols-1 gap-1.5 2xl:grid-cols-2 2xl:gap-2">
@@ -850,7 +914,7 @@ function WhatIfPanel({
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[14.5px] font-semibold leading-tight">{e.title}</span>
-                  <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--nx-muted)]">{e.detail}</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--nx-muted)]">{t(e.detail, e.detailEn)}</span>
                 </span>
                 {count > 0 && <span className="absolute right-2 top-2 rounded bg-[var(--nx-amber-soft)] px-1 text-[11px] text-[var(--nx-amber)]">×{count}</span>}
               </button>
@@ -859,7 +923,7 @@ function WhatIfPanel({
         </div>
 
         <div className="mt-3.5 flex items-baseline justify-between">
-          <h3 className="text-[14px] font-semibold">ก่อน และ หลังเกิดเหตุ</h3>
+          <h3 className="text-[14px] font-semibold">{t("ก่อน และ หลังเกิดเหตุ", "Before and after")}</h3>
           {before && <span className="truncate pl-2 text-[12px] text-[var(--nx-muted)]">{before.label}</span>}
         </div>
         {before && after ? (
@@ -867,8 +931,8 @@ function WhatIfPanel({
             <thead>
               <tr className="text-left text-[12px]">
                 <th className="pb-1 font-normal" />
-                <th className="pb-1 font-normal">ก่อน</th>
-                <th className="pb-1 font-normal">หลัง</th>
+                <th className="pb-1 font-normal">{t("ก่อน", "Before")}</th>
+                <th className="pb-1 font-normal">{t("หลัง", "After")}</th>
               </tr>
             </thead>
             <tbody>
@@ -886,7 +950,7 @@ function WhatIfPanel({
             </tbody>
           </table>
         ) : (
-          <p className="mt-1 rounded-lg border border-dashed border-[var(--nx-line)] px-3 py-4 text-center text-[13.5px] text-[var(--nx-faint)]">กดเหตุการณ์ด้านบนเพื่อดูผลกระทบ</p>
+          <p className="mt-1 rounded-lg border border-dashed border-[var(--nx-line)] px-3 py-4 text-center text-[13.5px] text-[var(--nx-faint)]">{t("กดเหตุการณ์ด้านบนเพื่อดูผลกระทบ", "Press an event above to see its impact")}</p>
         )}
 
         {chartResult && plan && <ScheduleChart plan={plan} result={chartResult} />}
@@ -898,6 +962,7 @@ const rank = (r: Risk) => ["ต่ำ", "ปานกลาง", "สูง"].in
 const baseProfit = (r: Result) => (r.plans[0].profit === null ? "-" : baht(r.plans[0].profit));
 
 function ScheduleChart({ plan, result: r }: { plan: Plan; result: Result }) {
+  const t = useT();
   const i = r.inputs;
   const s = plan.schedule;
   const lastDay = Math.min(14, Math.max(s.shipDay ?? s.rows.length, i.dueDay) + 1);
@@ -910,18 +975,18 @@ function ScheduleChart({ plan, result: r }: { plan: Plan; result: Result }) {
   return (
     <div className="mt-3.5">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12.5px]">
-        <h3 className="text-[14px] font-semibold">ผลิตสะสมรายวัน</h3>
+        <h3 className="text-[14px] font-semibold">{t("ผลิตสะสมรายวัน", "Cumulative output by day")}</h3>
         <span className="text-[var(--nx-muted)]">{plan.nameEn}</span>
         <span className="ml-auto flex items-center gap-3">
-          <Legend color="var(--nx-blue)" label="ผลิตวันนั้น" />
-          <Legend color="#b9cdf6" label="สะสม" />
-          <Legend color="var(--nx-red)" label="รอวัตถุดิบ" hollow />
+          <Legend color="var(--nx-blue)" label={t("ผลิตวันนั้น", "Made that day")} />
+          <Legend color="#b9cdf6" label={t("สะสม", "So far")} />
+          <Legend color="var(--nx-red)" label={t("รอวัตถุดิบ", "Waiting for material")} hollow />
         </span>
       </div>
       <div key={animKey} className="relative mt-2 pl-0">
         {/* target line: the full order */}
         <div className="pointer-events-none absolute inset-x-0 top-[18px] z-0 border-t border-dashed border-[var(--nx-faint)]">
-          <span className="absolute -top-[17px] left-0 bg-white pr-1 text-[11px] text-[var(--nx-muted)]">ครบ {num(i.qty)} ชิ้น</span>
+          <span className="absolute -top-[17px] left-0 bg-white pr-1 text-[11px] text-[var(--nx-muted)]">{t(`ครบ ${num(i.qty)} ชิ้น`, `Full order ${num(i.qty)} pcs`)}</span>
         </div>
         <div className="relative z-[1] flex h-[150px] items-end gap-1.5 pt-[18px]">
           {days.map((d, idx) => {
@@ -934,11 +999,11 @@ function ScheduleChart({ plan, result: r }: { plan: Plan; result: Result }) {
             const delay = `${idx * 70}ms`;
             const after = s.shipDay !== null && d > s.shipDay;
             return (
-              <div key={d} className="relative flex h-full min-w-0 flex-1 flex-col justify-end" title={row ? `วันที่ ${d}: ผลิต ${num(row.produced)} ชิ้น สะสม ${num(cum)} ชิ้น` : `วันที่ ${d}`}>
+              <div key={d} className="relative flex h-full min-w-0 flex-1 flex-col justify-end" title={row ? t(`วันที่ ${d}: ผลิต ${num(row.produced)} ชิ้น สะสม ${num(cum)} ชิ้น`, `Day ${d}: made ${num(row.produced)}, total ${num(cum)} pcs`) : t(`วันที่ ${d}`, `Day ${d}`)}>
                 {d === i.dueDay && <span className="absolute -right-[4px] bottom-0 top-0 z-10 border-r-2 border-dashed border-[var(--nx-red)]" />}
                 {row && row.arrivalKg > 0 && !after && (
                   <span className="nx-pop absolute bottom-[6px] left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded bg-[var(--nx-amber-soft)] px-1 text-[10px] font-medium text-[var(--nx-amber)] ring-1 ring-[var(--nx-amber-line)]" style={{ animationDelay: `calc(${delay} + 350ms)` }}>
-                    +{num(row.arrivalKg)} กก.
+                    +{num(row.arrivalKg)} {t("กก.", "kg")}
                   </span>
                 )}
                 {cum > 0 && !ship && !qc && !after && (
@@ -948,7 +1013,7 @@ function ScheduleChart({ plan, result: r }: { plan: Plan; result: Result }) {
                 )}
                 <div className="nx-grow flex w-full flex-col justify-end overflow-hidden rounded-t-[5px]" style={{ height: after ? 0 : `${pct(ship || qc ? i.qty : cum)}%`, animationDelay: delay }}>
                   {ship ? (
-                    <div className="flex h-full items-start justify-center bg-[var(--nx-green)] pt-1 text-[11px] font-semibold text-white">ส่ง</div>
+                    <div className="flex h-full items-start justify-center bg-[var(--nx-green)] pt-1 text-[11px] font-semibold text-white">{t("ส่ง", "Ship")}</div>
                   ) : qc ? (
                     <div className="flex h-full items-start justify-center bg-[#dfe6f1] pt-1 text-[10.5px] font-medium text-[var(--nx-muted)]">QC</div>
                   ) : (
@@ -971,7 +1036,7 @@ function ScheduleChart({ plan, result: r }: { plan: Plan; result: Result }) {
           ))}
         </div>
       </div>
-      <div className="mt-0.5 text-[11.5px] text-[var(--nx-faint)]">วันที่ · เส้นแดงคือกำหนดส่งวันที่ {i.dueDay} · ผลิตได้สูงสุด {num(i.capacity)} ชิ้น/วัน</div>
+      <div className="mt-0.5 text-[11.5px] text-[var(--nx-faint)]">{t(`วันที่ · เส้นแดงคือกำหนดส่งวันที่ ${i.dueDay} · ผลิตได้สูงสุด ${num(i.capacity)} ชิ้น/วัน`, `Day · red line is the due date (day ${i.dueDay}) · capacity ${num(i.capacity)} pcs/day`)}</div>
     </div>
   );
 }
@@ -1039,22 +1104,24 @@ function DecisionPanel({
   canRecalc: boolean;
   focus: boolean;
 }) {
+  const t = useT();
+  const lang = useLang();
   const busy = meetingStatus === "running" || meetingStatus === "calling";
   const rec = decided?.recommended ?? null;
   const plan = decided?.plans.find((p) => p.id === selected) ?? null;
   const approvedHere = lastDecision?.action === "approved" && lastDecision.plan.id === selected;
-  const why = busy ? "AI กำลังประชุม" : stale ? "ข้อมูลเปลี่ยนแล้ว กด Recalculate ก่อน" : !decided ? "เริ่มประชุม AI ก่อน" : !plan ? "เลือกแผนด้านบนก่อน" : !plan.feasible ? "แผนนี้ใช้ไม่ได้" : approvedHere ? "อนุมัติแผนนี้แล้ว" : "";
+  const why = busy ? t("AI กำลังประชุม", "The AI is meeting") : stale ? t("ข้อมูลเปลี่ยนแล้ว กด Recalculate ก่อน", "Inputs changed. Press Recalculate first") : !decided ? t("เริ่มประชุม AI ก่อน", "Start the AI meeting first") : !plan ? t("เลือกแผนด้านบนก่อน", "Pick a plan above first") : !plan.feasible ? t("แผนนี้ใช้ไม่ได้", "This plan is not workable") : approvedHere ? t("อนุมัติแผนนี้แล้ว", "Already approved") : "";
   const latest = audit[0];
-  const status = (p: Plan) => (!p.feasible ? { t: "ใช้ไม่ได้", c: "var(--nx-faint)" } : p.meetsDue ? { t: "ส่งทัน", c: "var(--nx-green)" } : p.needsCustomer ? { t: "ต้องให้ลูกค้ายืนยัน", c: "var(--nx-amber)" } : { t: "ส่งไม่ทัน", c: "var(--nx-red)" });
+  const status = (p: Plan) => (!p.feasible ? { t: t("ใช้ไม่ได้", "Not workable"), c: "var(--nx-faint)" } : p.meetsDue ? { t: t("ส่งทัน", "On time"), c: "var(--nx-green)" } : p.needsCustomer ? { t: t("ต้องให้ลูกค้ายืนยัน", "Needs customer OK"), c: "var(--nx-amber)" } : { t: t("ส่งไม่ทัน", "Late"), c: "var(--nx-red)" });
   return (
     <section className={`nx-enter nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "340ms" }} aria-labelledby="sec-d">
       <div className="px-4 pt-3.5">
-        <ColTitle id="sec-d" n={4} title="แผนที่ AI เสนอ" sub={decided ? "กดเลือกแผน แล้วอนุมัติด้านล่าง" : busy ? "AI กำลังเปรียบเทียบแผน" : !result ? "แก้ข้อมูลให้ถูกต้องก่อน" : "จะแสดงเมื่อประชุมเสร็จ"} />
+        <ColTitle id="sec-d" n={4} title={t("แผนที่ AI เสนอ", "Plans the AI proposes")} sub={decided ? t("กดเลือกแผน แล้วอนุมัติด้านล่าง", "Pick a plan, then approve below") : busy ? t("AI กำลังเปรียบเทียบแผน", "The AI is comparing plans") : !result ? t("แก้ข้อมูลให้ถูกต้องก่อน", "Fix the inputs first") : t("จะแสดงเมื่อประชุมเสร็จ", "Shown when the meeting ends")} />
       </div>
       <div className="nx-scroll min-h-0 flex-1 overflow-y-auto px-4 pb-3.5">
         {decided ? (
-          <div className="mt-3 space-y-1.5" role="radiogroup" aria-label="เลือกแผน">
-            {decided.noOnTimePlan && !decided.noFeasiblePlan && <p className="rounded-lg bg-[var(--nx-amber-soft)] px-3 py-1.5 text-[13px] text-[var(--nx-amber)]">ไม่มีแผนที่ส่งทันได้เอง แผนที่เหลือต้องให้ลูกค้ายืนยัน</p>}
+          <div className="mt-3 space-y-1.5" role="radiogroup" aria-label={t("เลือกแผน", "Choose a plan")}>
+            {decided.noOnTimePlan && !decided.noFeasiblePlan && <p className="rounded-lg bg-[var(--nx-amber-soft)] px-3 py-1.5 text-[13px] text-[var(--nx-amber)]">{t("ไม่มีแผนที่ส่งทันได้เอง แผนที่เหลือต้องให้ลูกค้ายืนยัน", "No plan is on time by itself; the rest need the customer's OK")}</p>}
             {decided.plans.map((p, pi) => {
               const st = status(p);
               const on = selected === p.id;
@@ -1072,13 +1139,13 @@ function DecisionPanel({
                     <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${on ? "border-[var(--nx-blue)] bg-[var(--nx-blue)]" : "border-[var(--nx-faint)]"}`}>{on && <span className="h-1.5 w-1.5 rounded-full bg-white" />}</span>
                     <span className="text-[15px] font-semibold">{p.nameEn}</span>
                     <span className="truncate text-[13px] text-[var(--nx-muted)]">{p.name}</span>
-                    {rec === p.id && <span className="ml-auto shrink-0 rounded bg-[var(--nx-green)] px-1.5 py-px text-[11px] font-semibold text-white">AI แนะนำ</span>}
+                    {rec === p.id && <span className="ml-auto shrink-0 rounded bg-[var(--nx-green)] px-1.5 py-px text-[11px] font-semibold text-white">{t("AI แนะนำ", "AI pick")}</span>}
                   </div>
                   <div className="nx-num mt-0.5 flex flex-wrap gap-x-4 pl-6 text-[13.5px]">
-                    <span className="font-semibold" style={{ color: p.feasible && p.deliveryDay !== null ? (p.deliveryDay <= decided.inputs.dueDay ? "var(--nx-green)" : "var(--nx-red)") : undefined }}>{!p.feasible ? "—" : p.deliveryDay === null ? "ผลิตไม่ครบ" : `ส่งวันที่ ${p.deliveryDay}`}</span>
-                    <span>{p.feasible && p.profit !== null ? `กำไร ${baht(p.profit)}` : ""}</span>
+                    <span className="font-semibold" style={{ color: p.feasible && p.deliveryDay !== null ? (p.deliveryDay <= decided.inputs.dueDay ? "var(--nx-green)" : "var(--nx-red)") : undefined }}>{!p.feasible ? "—" : p.deliveryDay === null ? t("ผลิตไม่ครบ", "Cannot finish") : t(`ส่งวันที่ ${p.deliveryDay}`, `Ships day ${p.deliveryDay}`)}</span>
+                    <span>{p.feasible && p.profit !== null ? `${t("กำไร", "Profit")} ${baht(p.profit)}` : ""}</span>
                     <span style={{ color: st.c }}>{st.t}</span>
-                    {p.feasible && <span className="text-[var(--nx-muted)]">เสี่ยง{p.risk}</span>}
+                    {p.feasible && <span className="text-[var(--nx-muted)]">{t(`เสี่ยง${p.risk}`, `${riskLabel(p.risk, lang)} risk`)}</span>}
                   </div>
                 </button>
               );
@@ -1087,22 +1154,22 @@ function DecisionPanel({
         ) : (
           <div className="mt-3 flex h-[150px] flex-col items-center justify-center rounded-xl border border-dashed border-[var(--nx-line)] text-center text-[14px] text-[var(--nx-faint)]">
             {busy ? <RefreshCw size={20} className="mb-2 animate-spin" /> : <ListChecks size={22} className="mb-2" />}
-            {busy ? "AI กำลังประชุม" : "กด START AI MEETING แล้วแผนจะแสดงที่นี่"}
+            {busy ? t("AI กำลังประชุม", "The AI is meeting") : t("กด START AI MEETING แล้วแผนจะแสดงที่นี่", "Press START AI MEETING and the plans appear here")}
           </div>
         )}
 
         <div className="mt-3 border-t border-[var(--nx-line)] pt-3" aria-labelledby="sec-e">
           <h2 id="sec-e" className="flex items-center gap-2 text-[17px] font-semibold">
-            <Num n={5} /> ผู้บริหารอนุมัติ
+            <Num n={5} /> {t("ผู้บริหารอนุมัติ", "Manager approves")}
           </h2>
-          <div className="mt-1.5 text-[18px] font-semibold leading-tight">{plan ? `${plan.nameEn}: ${plan.name}` : "ยังไม่ได้เลือกแผน"}</div>
+          <div className="mt-1.5 text-[18px] font-semibold leading-tight">{plan ? `${plan.nameEn}: ${plan.name}` : t("ยังไม่ได้เลือกแผน", "No plan selected")}</div>
           {plan && (
             <div className="mt-1 space-y-0.5 text-[13.5px] text-[var(--nx-muted)]">
               <p>{plan.reason}</p>
               <p className="nx-num">
-                ต้นทุนรวม {baht(plan.cost)} · {plan.tradeoffs.join(" · ")}
+                {t("ต้นทุนรวม", "Total cost")} {baht(plan.cost)} · {plan.tradeoffs.join(" · ")}
               </p>
-              {plan.needsCustomer && <p className="text-[var(--nx-amber)]">ต้องได้รับการยืนยันจากลูกค้าก่อนดำเนินการ</p>}
+              {plan.needsCustomer && <p className="text-[var(--nx-amber)]">{t("ต้องได้รับการยืนยันจากลูกค้าก่อนดำเนินการ", "Needs the customer's confirmation before going ahead")}</p>}
             </div>
           )}
           <div className="mt-2.5 flex flex-wrap gap-2">
@@ -1116,7 +1183,7 @@ function DecisionPanel({
               <RefreshCw size={16} /> Recalculate
             </button>
           </div>
-          <p className="mt-1.5 text-[12.5px] text-[var(--nx-faint)]">{why && !latest ? `${why} · ` : ""}AI เสนอได้ แต่คนเป็นผู้อนุมัติ</p>
+          <p className="mt-1.5 text-[12.5px] text-[var(--nx-faint)]">{why && !latest ? `${why} · ` : ""}{t("AI เสนอได้ แต่คนเป็นผู้อนุมัติ", "The AI proposes; a person decides")}</p>
         </div>
 
         <div className="mt-3">
@@ -1130,7 +1197,7 @@ function DecisionPanel({
                   {latest.action === "approved" ? <CircleCheck size={14} /> : <CircleX size={14} />}
                   {latest.action === "approved" ? "APPROVED" : "REJECTED"}
                 </span>
-                <span className="text-[var(--nx-muted)]">{latest.at.toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "medium" })}</span>
+                <span className="text-[var(--nx-muted)]">{latest.at.toLocaleString(lang === "en" ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "medium" })}</span>
               </div>
               <dl className="mt-1 grid grid-cols-[112px_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[12.5px]">
                 <dt className="text-[var(--nx-faint)]">Selected Plan</dt>
@@ -1138,23 +1205,23 @@ function DecisionPanel({
                 <dt className="text-[var(--nx-faint)]">Decision Summary</dt>
                 <dd className="truncate" title={latest.summary}>
                   {latest.plan.deliveryNote}
-                  {latest.plan.profit !== null ? ` · กำไร ${baht(latest.plan.profit)}` : ""}
+                  {latest.plan.profit !== null ? ` · ${t("กำไร", "profit")} ${baht(latest.plan.profit)}` : ""}
                 </dd>
                 <dt className="text-[var(--nx-faint)]">Input Data</dt>
-                <dd className="nx-num truncate text-[var(--nx-muted)]" title={`วัตถุดิบ ${num(latest.inputs.stockKg)} กก. · กำลังผลิต ${num(latest.inputs.capacity)}/วัน`}>
-                  {num(latest.inputs.qty)} ชิ้น · ส่งวันที่ {latest.inputs.dueDay} · วัตถุดิบ {num(latest.inputs.stockKg)} กก.
+                <dd className="nx-num truncate text-[var(--nx-muted)]" title={t(`วัตถุดิบ ${num(latest.inputs.stockKg)} กก. · กำลังผลิต ${num(latest.inputs.capacity)}/วัน`, `Material ${num(latest.inputs.stockKg)} kg · capacity ${num(latest.inputs.capacity)}/day`)}>
+                  {t(`${num(latest.inputs.qty)} ชิ้น · ส่งวันที่ ${latest.inputs.dueDay} · วัตถุดิบ ${num(latest.inputs.stockKg)} กก.`, `${num(latest.inputs.qty)} pcs · due day ${latest.inputs.dueDay} · material ${num(latest.inputs.stockKg)} kg`)}
                 </dd>
                 <dt className="text-[var(--nx-faint)]">Events</dt>
-                <dd className="truncate text-[var(--nx-muted)]">{latest.events.length ? latest.events.map((e) => EVENTS.find((x) => x.id === e)!.title).join(", ") : "ไม่มี"}</dd>
+                <dd className="truncate text-[var(--nx-muted)]">{latest.events.length ? latest.events.map((e) => EVENTS.find((x) => x.id === e)!.title).join(", ") : t("ไม่มี", "None")}</dd>
                 <dt className="text-[var(--nx-faint)]">Timestamp</dt>
                 <dd className="nx-num">{latest.at.toISOString()}</dd>
                 <dt className="text-[var(--nx-faint)]">Approved By</dt>
                 <dd>{latest.action === "approved" ? latest.by : "—"}</dd>
               </dl>
-              {audit.length > 1 && <div className="mt-1 text-[12px] text-[var(--nx-muted)]">ก่อนหน้า: {audit.slice(1, 4).map((a) => `${a.action === "approved" ? "อนุมัติ" : "ไม่อนุมัติ"} ${a.plan.nameEn}`).join(", ")}</div>}
+              {audit.length > 1 && <div className="mt-1 text-[12px] text-[var(--nx-muted)]">{t("ก่อนหน้า", "Earlier")}: {audit.slice(1, 4).map((a) => `${a.action === "approved" ? t("อนุมัติ", "approved") : t("ไม่อนุมัติ", "rejected")} ${a.plan.nameEn}`).join(", ")}</div>}
             </div>
           ) : (
-            <p className="mt-1 text-[13px] text-[var(--nx-faint)]">ยังไม่มีการตัดสินใจ ระบบจะบันทึกไว้ที่นี่</p>
+            <p className="mt-1 text-[13px] text-[var(--nx-faint)]">{t("ยังไม่มีการตัดสินใจ ระบบจะบันทึกไว้ที่นี่", "No decision yet. Every decision is recorded here")}</p>
           )}
         </div>
       </div>

@@ -2,7 +2,7 @@
 // The LLM receives each agent's verified facts (built from the calculation tools' results) and answers as JSON;
 // the plans, numbers and the recommended plan always come from the deterministic engine.
 import { askJSON } from "@/lib/ai-client";
-import type { Result } from "./engine";
+import type { Lang, Result } from "./engine";
 import type { Msg } from "./narrative";
 
 const SLOTS = ["sales", "inventory", "production", "finance", "sales_debate", "inventory_debate", "production_debate", "finance_debate", "orchestrator"] as const;
@@ -36,10 +36,17 @@ const numbersIn = (t: string) => (t.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((x) 
  * The LLM rephrases each agent's verified facts into natural spoken Thai. It may not add facts, and every number it
  * writes must already be in that agent's own facts; otherwise the simulated message is kept.
  */
-export async function liveMeeting(r: Result, sim: Msg[]): Promise<LiveOutcome> {
+export async function liveMeeting(r: Result, sim: Msg[], lang: Lang = "th"): Promise<LiveOutcome> {
   const slots = sim.filter((m) => (SLOTS as readonly string[]).includes(m.key));
-  const facts = Object.fromEntries(slots.map((m) => [m.key, [m.finding, ...m.evidence, ...(m.proposal ? [`ข้อเสนอ: ${m.proposal}`] : [])]]));
-  const task = [
+  const facts = Object.fromEntries(slots.map((m) => [m.key, [m.finding, ...m.evidence, ...(m.proposal ? [`${lang === "en" ? "Proposal" : "ข้อเสนอ"}: ${m.proposal}`] : [])]]));
+  const taskEn = [
+    "This is not a chat with the user. Write what each department's AI agent says in the NEXOLAR AI meeting room.",
+    "Each agent has a list of verified facts. Rephrase them as one natural spoken English sentence of at most 25 words that anyone can follow.",
+    "Do not add any fact, number or opinion that is not in that agent's facts, do not change the meaning, and do not argue against the proposal in the facts.",
+    "\"Day 5\" means a calendar day, not a number of days. Use \"pieces\" and \"material\". Write in English only.",
+    `Answer as a JSON object with the same keys as facts: {${slots.map((m) => `"${m.key}": "..."`).join(", ")}}`,
+  ].join("\n");
+  const taskTh = [
     "งานนี้ไม่ใช่การคุยกับผู้ใช้ ให้เขียนบทพูดของ AI Agent แต่ละแผนกในห้องประชุมของ NEXOLAR AI ไม่ต้องใช้คำลงท้าย ค่ะ/คะ/ครับ",
     "แต่ละ agent มีรายการข้อเท็จจริงที่ตรวจแล้ว (facts) ให้เรียบเรียงเป็นภาษาไทยที่พูดเป็นธรรมชาติ 1 ประโยค ไม่เกิน 25 คำ คนทั่วไปฟังเข้าใจ",
     "ห้ามเพิ่มข้อเท็จจริง ตัวเลข หรือความเห็นที่ไม่มีใน facts ของ agent นั้น ห้ามเปลี่ยนความหมาย ห้ามใช้ศัพท์เทคนิคเช่น buffer, bottleneck ให้ใช้คำไทยแทน",
@@ -47,8 +54,12 @@ export async function liveMeeting(r: Result, sim: Msg[]): Promise<LiveOutcome> {
     `ตอบเป็น JSON object ที่มี key เดียวกับ facts: {${slots.map((m) => `"${m.key}": "..."`).join(", ")}}`,
   ].join("\n");
   try {
-    const reply = await askJSON<Partial<Record<Slot, unknown>>>({ task, prompt: "เรียบเรียงบทพูดของแต่ละ agent จาก facts", context: JSON.stringify({ facts }), company: "Demo Factory (ข้อมูลจำลอง)" }, 15000);
-    if (!reply) return { messages: sim, used: 0, rejected: 0, error: "Live AI ไม่ตอบ (ไม่มี backend หรือหมดเวลา)" };
+    const en = lang === "en";
+    const reply = await askJSON<Partial<Record<Slot, unknown>>>(
+      { task: en ? taskEn : taskTh, prompt: en ? "Rephrase each agent's line from its facts" : "เรียบเรียงบทพูดของแต่ละ agent จาก facts", context: JSON.stringify({ facts }), company: en ? "Demo Factory (simulated data)" : "Demo Factory (ข้อมูลจำลอง)" },
+      15000,
+    );
+    if (!reply) return { messages: sim, used: 0, rejected: 0, error: en ? "Live AI did not answer (no backend or timed out)" : "Live AI ไม่ตอบ (ไม่มี backend หรือหมดเวลา)" };
     let used = 0;
     let rejected = 0;
     const messages = sim.map((msg) => {
