@@ -387,7 +387,7 @@ function Demo() {
       <div role="main" className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-2 pt-3 xl:px-5">
         <KpiRow result={result} errors={errors.length} events={events} onEdit={() => setEditing(true)} focus={focus === "kpi"} editDisabled={busy} />
 
-        <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <DecisionRoom
             meeting={meeting}
             stale={stale}
@@ -549,7 +549,7 @@ function KpiRow({ result: r, errors, events, onEdit, focus, editDisabled }: { re
   ];
   return (
     <section aria-labelledby="sec-a" className={`nx-enter nx-panel flex flex-wrap items-stretch gap-0 ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "90ms" }}>
-      <div className="flex w-full flex-col justify-center gap-2 border-b border-[var(--nx-line)] px-4 py-3 sm:w-auto sm:border-b-0 sm:border-r xl:w-[220px]">
+      <div className="flex w-full flex-col justify-center gap-2 border-b border-[var(--nx-line)] px-4 py-3 lg:w-auto lg:border-b-0 lg:border-r xl:w-[220px]">
         <h2 id="sec-a" className="flex items-center gap-2 text-[17px] font-semibold">
           <Num n={1} /> {t("คำสั่งซื้อใหม่", "New order")}
         </h2>
@@ -559,12 +559,12 @@ function KpiRow({ result: r, errors, events, onEdit, focus, editDisabled }: { re
         {errors > 0 && <span className="text-[12.5px] text-[var(--nx-red)]">{t(`ข้อมูลไม่ถูกต้อง ${errors} ช่อง`, `${errors} invalid field(s)`)}</span>}
         {events.length > 0 && <span className="text-[12.5px] text-[var(--nx-amber)]">{t(`มีเหตุการณ์ ${events.length} ครั้ง`, `${events.length} event(s) applied`)}</span>}
       </div>
-      <div className="grid flex-1 grid-cols-2 md:grid-cols-5">
+      <div className="grid min-w-0 flex-1 basis-full grid-cols-2 sm:grid-cols-3 lg:basis-0 lg:grid-cols-5">
         {items.map((k, idx) => (
-          <div key={k.label} className={`px-5 py-3 ${idx ? "md:border-l md:border-[var(--nx-line)]" : ""}`}>
+          <div key={k.label} className={`min-w-0 px-4 py-3 sm:px-5 ${idx ? "lg:border-l lg:border-[var(--nx-line)]" : ""}`}>
             <div className="text-[14px] font-medium text-[var(--nx-muted)]">{k.label}</div>
             <div className="mt-1 flex items-baseline gap-1.5">
-              <span key={k.n !== undefined ? k.label : k.value} className="nx-num nx-flip text-[32px] font-semibold leading-none tracking-tight" style={{ color: k.tone ? `var(--nx-${k.tone})` : undefined }}>
+              <span key={k.n !== undefined ? k.label : k.value} className="nx-num nx-flip text-[26px] font-semibold leading-none tracking-tight sm:text-[32px]" style={{ color: k.tone ? `var(--nx-${k.tone})` : undefined }}>
                 {k.n !== undefined ? <CountUp value={k.n} format={k.f} /> : k.value}
               </span>
               {k.unit && <span className="text-[14px] text-[var(--nx-muted)]">{k.unit}</span>}
@@ -692,7 +692,7 @@ function DecisionRoom({
       </div>
 
       {/* the table: four departments around the orchestrator */}
-      <div className="grid grid-cols-5 gap-1.5 px-4 pt-3">
+      <div className="grid grid-cols-3 gap-1.5 px-4 pt-3 sm:grid-cols-5">
         {SEATS.map((a) => {
           const A = AGENTS[a];
           const s = agentStatus(a);
@@ -1257,6 +1257,8 @@ font-family:var(--font-sans);font-size:15px;color-scheme:light}
 .nx table thead th{background:transparent;color:var(--nx-faint);font-weight:400}
 .nx .nx-wordmark{font-family:var(--font-display);font-weight:700;letter-spacing:.06em}
 .nx .nx-num{font-variant-numeric:tabular-nums}
+html,body{color-scheme:only light;background:#fff}
+.nx{color-scheme:only light}
 .nx .nx-panel{border:1px solid var(--nx-line);background:var(--nx-panel);border-radius:14px;box-shadow:0 1px 2px rgba(15,27,51,.04)}
 .nx .nx-room{border-color:#c9d6ec}
 .nx .nx-focus{box-shadow:0 0 0 2px var(--nx-blue),0 8px 28px rgba(31,95,224,.16);transition:box-shadow .3s}
