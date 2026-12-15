@@ -1,6 +1,6 @@
 // Turns engine results into the meeting transcript. Messages state findings, evidence and proposals only —
 // every number is read from the Result, so the meeting changes whenever the scenario changes.
-import { baht, num, pct, QC_DAYS, tr, type Lang, type PlanId, type Result } from "./engine";
+import { baht, num, pct, pl, QC_DAYS, tr, type Lang, type PlanId, type Result } from "./engine";
 
 export type AgentId = "sales" | "inventory" | "production" | "finance" | "orchestrator" | "engine";
 export type Status = "Analyzing" | "Conflict Detected" | "Negotiating" | "Validating" | "Recommendation Ready";
@@ -84,11 +84,11 @@ export function buildMeeting(r: Result, lang: Lang = "th"): Msg[] {
         b.shipDay === null
           ? T("ผลิตไม่ครบ วัตถุดิบไม่พอแม้รอของเข้าแล้ว", "Cannot finish: not enough material even after deliveries")
           : late
-            ? T(`ผลิตเสร็จวันที่ ${b.finishDay} + QC/เตรียมส่ง ${QC_DAYS} วัน ส่งได้วันที่ ${b.shipDay} ช้ากว่ากำหนด ${b.shipDay - i.dueDay} วัน`, `Finishes on day ${b.finishDay} + ${QC_DAYS} day QC, ships on day ${b.shipDay}: ${b.shipDay - i.dueDay} day(s) late`)
-            : T(`ผลิตเสร็จวันที่ ${b.finishDay} + QC/เตรียมส่ง ${QC_DAYS} วัน ส่งได้วันที่ ${b.shipDay} เหลือเวลาสำรอง ${r.bufferDays} วัน`, `Finishes on day ${b.finishDay} + ${QC_DAYS} day QC, ships on day ${b.shipDay} with ${r.bufferDays} day(s) to spare`),
+            ? T(`ผลิตเสร็จวันที่ ${b.finishDay} + QC/เตรียมส่ง ${QC_DAYS} วัน ส่งได้วันที่ ${b.shipDay} ช้ากว่ากำหนด ${b.shipDay - i.dueDay} วัน`, `Finishes on day ${b.finishDay} + ${QC_DAYS} day QC, ships on day ${b.shipDay}: ${b.shipDay - i.dueDay} day${pl(b.shipDay - i.dueDay)} late`)
+            : T(`ผลิตเสร็จวันที่ ${b.finishDay} + QC/เตรียมส่ง ${QC_DAYS} วัน ส่งได้วันที่ ${b.shipDay} เหลือเวลาสำรอง ${r.bufferDays} วัน`, `Finishes on day ${b.finishDay} + ${QC_DAYS} day QC, ships on day ${b.shipDay} with ${r.bufferDays} day${pl(r.bufferDays)} to spare`),
       evidence: [
         T(`กำลังผลิต ${num(i.capacity)} ชิ้น/วัน ต้องใช้อย่างน้อย ${productionDays} วันผลิต`, `Capacity ${num(i.capacity)} pieces/day, so at least ${productionDays} production days`),
-        idleDays > 0 ? T(`เครื่องเดินไม่เต็มกำลัง ${idleDays} วัน เพราะรอวัตถุดิบ`, `Machines run below capacity for ${idleDays} day(s) waiting for material`) : T("เครื่องเดินเต็มกำลังทุกวัน", "Machines run at full capacity every day"),
+        idleDays > 0 ? T(`เครื่องเดินไม่เต็มกำลัง ${idleDays} วัน เพราะรอวัตถุดิบ`, `Machines run below capacity for ${idleDays} day${pl(idleDays)} waiting for material`) : T("เครื่องเดินเต็มกำลังทุกวัน", "Machines run at full capacity every day"),
         T(`ผลิตได้ ${num(byDue)} ชิ้นก่อนวันเตรียมส่ง (วันที่ ${i.dueDay - QC_DAYS})`, `${num(byDue)} pieces are ready before the packing day (day ${i.dueDay - QC_DAYS})`),
       ],
       proposal:
@@ -120,7 +120,7 @@ export function buildMeeting(r: Result, lang: Lang = "th"): Msg[] {
       status: "Negotiating",
       finding: late
         ? T(`ไม่ควรเลื่อนวันส่งถ้าเลี่ยงได้ ลูกค้าต้องการของวันที่ ${i.dueDay}`, `Avoid moving the date if we can: the customer needs it on day ${i.dueDay}`)
-        : T(`ส่งได้ก่อนกำหนด ${r.bufferDays} วัน ยืนยันวันส่งกับลูกค้าได้`, `We ship ${r.bufferDays} day(s) early, so the date can be confirmed`),
+        : T(`ส่งได้ก่อนกำหนด ${r.bufferDays} วัน ยืนยันวันส่งกับลูกค้าได้`, `We ship ${r.bufferDays} day${pl(r.bufferDays)} early, so the date can be confirmed`),
       evidence: late ? [T("การขอเลื่อนหรือแบ่งส่งต้องให้ลูกค้ายืนยันก่อน", "Moving the date or splitting needs the customer's confirmation")] : [],
     }),
   );
@@ -148,7 +148,7 @@ export function buildMeeting(r: Result, lang: Lang = "th"): Msg[] {
         r.bottleneck === "capacity"
           ? T(`ต่อให้วัตถุดิบมาเร็ว เครื่องทำได้สูงสุด ${num(capByDue)} ชิ้นก่อนวันเตรียมส่ง จาก ${num(i.qty)} ชิ้น`, `Even with early material, machines make at most ${num(capByDue)} of ${num(i.qty)} pieces before packing day`)
           : idleDays > 0
-            ? T(`ถ้าวัตถุดิบมาเร็วขึ้น เครื่องไม่ต้องหยุดรอ ${idleDays} วัน`, `Earlier material means the machines stop waiting for ${idleDays} day(s)`)
+            ? T(`ถ้าวัตถุดิบมาเร็วขึ้น เครื่องไม่ต้องหยุดรอ ${idleDays} วัน`, `Earlier material means the machines stop waiting for ${idleDays} day${pl(idleDays)}`)
             : T("กำลังผลิตไม่ใช่ข้อจำกัด", "Capacity is not the limit"),
       evidence: [],
     }),

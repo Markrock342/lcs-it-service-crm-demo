@@ -695,9 +695,16 @@ function DecisionRoom({
   const t = useT();
   const lang = useLang();
   const feed = useRef<HTMLDivElement>(null);
+  const feedInner = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: "smooth" });
-  }, [meeting.msgs.length]);
+    // follow the conversation: keep the newest line in view while bubbles type and grow
+    const f = feed.current, inner = feedInner.current;
+    if (!f || !inner) return;
+    const ro = new ResizeObserver(() => f.scrollTo({ top: f.scrollHeight, behavior: "smooth" }));
+    ro.observe(inner);
+    ro.observe(f);
+    return () => ro.disconnect();
+  }, []);
   const busy = meeting.status === "running" || meeting.status === "calling";
   const done = meeting.status === "done" && meeting.result && !stale;
   return (
@@ -718,30 +725,46 @@ function DecisionRoom({
       </div>
 
       {/* the table: four departments around the orchestrator */}
-      <div className="grid grid-cols-3 gap-1.5 px-4 pt-3 sm:grid-cols-5">
+      <div className="grid grid-cols-3 gap-2 px-4 pt-3 sm:grid-cols-5">
         {SEATS.map((a) => {
           const A = AGENTS[a];
           const s = agentStatus(a);
           const on = speaking === a;
           const orch = a === "orchestrator";
+          const finished = s === "Done" || (meeting.status === "done" && s !== "Standby");
+          const thinking = orch && busy && !on;
           return (
             <div
               key={a}
-              className={`nx-seat relative rounded-xl px-2.5 py-2 ${orch ? "nx-seat-orch" : ""} ${on ? "nx-seat-on" : ""}`}
+              className={`nx-seat relative rounded-xl px-2.5 py-2.5 ${orch ? "nx-seat-orch" : ""} ${on ? "nx-seat-on" : ""} ${thinking ? "nx-orch-live" : ""}`}
               style={{ ["--c" as string]: A.color }}
               title={t(A.role, A.roleEn)}
             >
               {on && <span className="nx-ring" aria-hidden />}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg" style={{ background: orch ? "rgba(255,255,255,.18)" : `${A.color}1a`, color: orch ? "#fff" : A.color }}>
+              <div className="relative z-[1] flex items-center gap-2">
+                <span className={`nx-ava relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${on ? "nx-ava-on" : ""}`} style={{ background: orch ? "linear-gradient(135deg,#3b7bff,#1f5fe0)" : on || finished ? A.color : `${A.color}1f`, color: orch || on || finished ? "#fff" : A.color }}>
                   <A.icon size={16} />
+                  {finished && !orch && (
+                    <span className="nx-done absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--nx-green)] ring-2 ring-white">
+                      <Check size={9} strokeWidth={3.5} className="text-white" />
+                    </span>
+                  )}
                 </span>
-                <span className="text-[14px] font-semibold leading-tight">{A.short}</span>
+                <span className="min-w-0 truncate text-[14px] font-semibold leading-tight">{A.short}</span>
               </div>
-              <div className="mt-1.5 flex items-center gap-1.5 text-[12px]">
-                <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${on ? "nx-pulse" : ""}`} style={{ background: orch ? "#fff" : STATUS_COLOR[s] }} />
-                <span className="truncate" style={{ color: orch ? "rgba(255,255,255,.85)" : s === "Standby" ? "var(--nx-faint)" : STATUS_COLOR[s] }}>
-                  {s === "Recommendation Ready" ? "Ready" : s}
+              <div className="relative z-[1] mt-1.5 flex h-4 items-center gap-1.5 text-[12px]">
+                {on ? (
+                  <span className="nx-wave" aria-hidden style={{ color: orch ? "#9fbcff" : A.color }}>
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                ) : (
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: orch ? (thinking ? "#9fbcff" : "#fff") : STATUS_COLOR[s] }} />
+                )}
+                <span key={s + on} className="nx-flip truncate" style={{ color: orch ? "rgba(255,255,255,.85)" : s === "Standby" ? "var(--nx-faint)" : STATUS_COLOR[s] }}>
+                  {on ? t("กำลังพูด", "Speaking") : thinking ? t("กำลังฟัง", "Listening") : s === "Recommendation Ready" ? "Ready" : s}
                 </span>
               </div>
             </div>
@@ -749,20 +772,31 @@ function DecisionRoom({
         })}
       </div>
 
-      <div className="flex items-center gap-3 px-4 pt-2.5" aria-label={t("ขั้นตอนการประชุม", "Meeting stages")}>
+      <div className="flex items-center gap-3 px-4 pt-3" aria-label={t("ขั้นตอนการประชุม", "Meeting stages")}>
         <div className="flex flex-1 gap-1">
           {STAGES[lang].map((s, i) => {
             const n = i + 1;
             const ok = meeting.status === "done" || n < meeting.stage;
             const now = busy && n === meeting.stage;
             return (
-              <div key={s} title={s} className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--nx-line)]">
-                <div className={`nx-seg h-full rounded-full ${ok ? "w-full bg-[var(--nx-green)]" : now ? "nx-seg-now w-full bg-[var(--nx-blue)]" : "w-0 bg-[var(--nx-blue)]"}`} />
+              <div key={s} title={s} className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--nx-line)]">
+                <div className={`nx-seg h-full rounded-full ${ok ? "w-full bg-[var(--nx-green)]" : now ? "w-full bg-[var(--nx-blue)]" : "w-0 bg-[var(--nx-blue)]"}`} />
+                {now && <span className="nx-shine" aria-hidden />}
               </div>
             );
           })}
         </div>
-        <span className="shrink-0 text-[12.5px] text-[var(--nx-muted)]">{meeting.status === "done" ? t("ครบ 8 ขั้น", "All 8 stages done") : busy && meeting.stage ? `${meeting.stage}/8 ${STAGES[lang][meeting.stage - 1]}` : t("8 ขั้น", "8 stages")}</span>
+        <span key={meeting.status + meeting.stage} className="nx-flip shrink-0 text-[12.5px] font-medium text-[var(--nx-muted)]">
+          {meeting.status === "done" ? (
+            <span className="text-[var(--nx-green)]">{t("ครบ 8 ขั้น", "All 8 stages done")}</span>
+          ) : busy && meeting.stage ? (
+            <>
+              <span className="text-[var(--nx-blue)]">{meeting.stage}/8</span> {STAGES[lang][meeting.stage - 1]}
+            </>
+          ) : (
+            t("8 ขั้น", "8 stages")
+          )}
+        </span>
       </div>
 
       {stale && (
@@ -773,7 +807,7 @@ function DecisionRoom({
       {meeting.liveNote && <div className="px-4 pt-1.5 text-[12.5px] text-[var(--nx-muted)]">Live AI: {meeting.liveNote}</div>}
       {done && <RoomVerdict r={meeting.result!} />}
 
-      <div ref={feed} className="nx-feed mt-2.5 min-h-0 flex-1 space-y-2 overflow-y-auto border-t border-[var(--nx-line)] px-4 py-3" aria-live="polite">
+      <div ref={feed} className="nx-feed mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto border-t border-[var(--nx-line)] px-4 py-3.5" aria-live="polite">
         {meeting.status === "idle" && (
           <div className="flex h-full min-h-[200px] flex-col items-center justify-center text-center">
             <Workflow size={34} className="text-[var(--nx-blue-line)]" />
@@ -786,21 +820,65 @@ function DecisionRoom({
             <RefreshCw size={18} className="animate-spin" /> {t("กำลังส่งผลคำนวณให้ Live AI…", "Sending the results to Live AI…")}
           </div>
         )}
+        <div ref={feedInner} className="space-y-2.5">
         {meeting.msgs.map((m, idx) => (
           <Message key={m.key} m={m} result={meeting.result} latest={idx === meeting.msgs.length - 1} />
         ))}
         {meeting.status === "running" && meeting.msgs.length < 11 && (
-          <div className="flex items-center gap-2 pl-1 text-[13px] text-[var(--nx-faint)]">
-            <span className="nx-dots" aria-hidden>
-              <i />
-              <i />
-              <i />
+          <div className="nx-typing flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[var(--nx-blue)] shadow-sm ring-1 ring-[var(--nx-line)]">
+              <Workflow size={15} />
             </span>
-            {t("กำลังวิเคราะห์", "Analysing")}
+            <span className="flex items-center gap-2 rounded-2xl rounded-tl-md bg-white px-3.5 py-2.5 text-[13px] text-[var(--nx-faint)] shadow-sm ring-1 ring-[var(--nx-line)]">
+              <span className="nx-dots" aria-hidden>
+                <i />
+                <i />
+                <i />
+              </span>
+              {t("Agent กำลังคิด", "Agents are thinking")}
+            </span>
           </div>
         )}
+        </div>
       </div>
     </section>
+  );
+}
+
+// bold the numbers so the eye lands on them
+function Figures({ text }: { text: string }) {
+  const parts = text.split(/(฿?\d(?:[\d,]*\d)?(?:\.\d+)?%?(?:\s?(?:kg|pcs|กก\.|ชิ้น))?)/);
+  return (
+    <>
+      {parts.map((x, i) => (i % 2 ? <b key={i} className="nx-num font-semibold text-[var(--nx-text)]">{x}</b> : x))}
+    </>
+  );
+}
+
+// the newest line "types" itself out, then settles into the highlighted text
+function Typed({ text, on, onDone }: { text: string; on: boolean; onDone?: () => void }) {
+  const chars = useMemo(() => {
+    const Seg = (Intl as unknown as { Segmenter?: new (l: string, o: { granularity: string }) => { segment: (s: string) => Iterable<{ segment: string }> } }).Segmenter;
+    return Seg ? Array.from(new Seg("th", { granularity: "grapheme" }).segment(text), (x) => x.segment) : Array.from(text);
+  }, [text]);
+  const [n, setN] = useState(on ? 0 : chars.length);
+  useEffect(() => {
+    if (!on || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setN(chars.length);
+    setN(0);
+    const step = Math.max(1, Math.ceil(chars.length / 26));
+    const id = setInterval(() => setN((v) => (v + step >= chars.length ? (clearInterval(id), chars.length) : v + step)), 18);
+    return () => clearInterval(id);
+  }, [on, chars]);
+  const finished = n >= chars.length;
+  useEffect(() => {
+    if (finished) onDone?.();
+  }, [finished, onDone]);
+  if (finished) return <Figures text={text} />;
+  return (
+    <>
+      {chars.slice(0, n).join("")}
+      <span className="nx-caret" aria-hidden />
+    </>
   );
 }
 
@@ -808,35 +886,49 @@ function Message({ m, result: r, latest }: { m: Msg; result: Result | null; late
   const t = useT();
   const A = AGENTS[m.agent];
   const isRec = m.kind === "recommendation";
-  const open = latest || isRec;
+  const conflict = m.status === "Conflict Detected";
+  const [typed, setTyped] = useState(!latest);
+  const onDone = useCallback(() => setTyped(true), []);
+  const open = (latest || isRec) && typed;
+  const c = isRec ? "#15803d" : A.color;
   return (
-    <article className="nx-msg rounded-lg bg-[var(--nx-panel-3)] px-3.5 py-2.5" style={{ boxShadow: `inset 3px 0 0 ${isRec ? "var(--nx-green)" : A.color}` }}>
-      <header className="flex flex-wrap items-center gap-2">
-        <A.icon size={15} style={{ color: A.color }} />
-        <span className="text-[13.5px] font-semibold">{A.name}</span>
-        <span className="rounded px-1.5 py-px text-[11.5px] font-medium" style={{ color: STATUS_COLOR[m.status], background: `${STATUS_COLOR[m.status]}1a` }}>
-          {m.status}
-        </span>
-        {m.source === "llm" && <span className="rounded border border-[var(--nx-blue-line)] px-1.5 py-px text-[11px] text-[var(--nx-blue)]">LLM</span>}
-      </header>
-      <p className={`mt-1 leading-snug ${isRec ? "text-[18px] font-semibold text-[var(--nx-green)]" : "text-[16px]"}`}>{m.finding}</p>
-      {m.kind === "checks" && r && <ChecksTable result={r} />}
-      {m.evidence.length > 0 && open && (
-        <ul className="mt-1 space-y-0.5 text-[14px] text-[var(--nx-muted)]">
-          {m.evidence.map((e, i) => (
-            <li key={i} className="flex gap-2">
-              <span className="mt-[9px] h-1 w-1 shrink-0 rounded-full bg-[var(--nx-faint)]" />
-              {e}
-            </li>
-          ))}
-        </ul>
-      )}
-      {m.proposal && open && (
-        <p className="mt-1 text-[14px]">
-          <span className="text-[var(--nx-faint)]">{isRec ? t("สถานะ", "Status") : t("ข้อเสนอ", "Proposal")}: </span>
-          {m.proposal}
+    <article className="nx-chat flex gap-2.5" style={{ ["--c" as string]: c }}>
+      <span className="nx-ava-pop flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white shadow-sm" style={{ background: m.agent === "orchestrator" ? "linear-gradient(135deg,#3b7bff,#1f5fe0)" : c }}>
+        {isRec ? <Check size={16} strokeWidth={3} /> : <A.icon size={15} />}
+      </span>
+      <div className={`nx-bubble min-w-0 flex-1 rounded-2xl rounded-tl-md px-3.5 py-2.5 ${latest ? "nx-bubble-now" : ""} ${isRec ? "nx-bubble-rec" : conflict ? "nx-bubble-alert" : ""}`}>
+        <header className="flex flex-wrap items-center gap-2">
+          <span className="text-[13.5px] font-semibold" style={{ color: isRec ? "var(--nx-green)" : undefined }}>{A.name}</span>
+          <span className="rounded-full px-2 py-px text-[11.5px] font-medium" style={{ color: STATUS_COLOR[m.status], background: `${STATUS_COLOR[m.status]}17` }}>
+            {m.status}
+          </span>
+          {m.source === "llm" && <span className="rounded-full border border-[var(--nx-blue-line)] px-1.5 py-px text-[11px] text-[var(--nx-blue)]">LLM</span>}
+        </header>
+        <p className={`mt-1 leading-snug ${isRec ? "text-[18px] font-semibold text-[var(--nx-green)]" : "text-[15.5px] text-[#2a3650]"}`}>
+          <Typed text={m.finding} on={latest} onDone={onDone} />
         </p>
-      )}
+        {m.kind === "checks" && r && <ChecksTable result={r} />}
+        {m.evidence.length > 0 && open && (
+          <ul className="nx-evid mt-1.5 space-y-0.5 text-[13.5px] text-[var(--nx-muted)]">
+            {m.evidence.map((e, i) => (
+              <li key={i} className="flex gap-2" style={{ animationDelay: `${i * 90}ms` }}>
+                <span className="mt-[8px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: c, opacity: 0.55 }} />
+                <span>
+                  <Figures text={e} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {m.proposal && open && (
+          <p className="nx-evid mt-1.5 text-[13.5px]">
+            <span style={{ animationDelay: `${m.evidence.length * 90}ms` }} className="inline-block">
+              <span className="text-[var(--nx-faint)]">{isRec ? t("สถานะ", "Status") : t("ข้อเสนอ", "Proposal")}: </span>
+              {m.proposal}
+            </span>
+          </p>
+        )}
+      </div>
     </article>
   );
 }
@@ -1365,6 +1457,31 @@ html,body{color-scheme:only light;background:#fff}
 .nx .nx-dots{display:inline-flex;gap:3px}.nx .nx-dots i{width:5px;height:5px;border-radius:50%;background:var(--nx-faint);animation:nx-pulse 1s infinite}
 .nx .nx-dots i:nth-child(2){animation-delay:.2s}.nx .nx-dots i:nth-child(3){animation-delay:.4s}
 .nx input[type=number]::-webkit-inner-spin-button{opacity:.4}
+.nx .nx-feed{background-color:#f7f9fc;background-image:radial-gradient(circle,#e3e8f1 1px,transparent 1.3px);background-size:18px 18px}
+.nx .nx-seat-on:not(.nx-seat-orch){background:color-mix(in srgb,var(--c) 7%,#fff)}
+.nx .nx-ava{transition:background-color .35s,color .35s,transform .35s}
+.nx .nx-ava-on{transform:scale(1.08);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.nx .nx-done{animation:nx-stamp .45s cubic-bezier(.3,1.6,.5,1) both}
+.nx .nx-wave{display:inline-flex;align-items:center;gap:2px;height:12px}
+.nx .nx-wave i{width:3px;height:100%;border-radius:2px;background:currentColor;transform-origin:center;animation:nx-wave .9s ease-in-out infinite}
+.nx .nx-wave i:nth-child(2){animation-delay:-.6s}.nx .nx-wave i:nth-child(3){animation-delay:-.3s}.nx .nx-wave i:nth-child(4){animation-delay:-.75s}
+@keyframes nx-wave{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.nx .nx-orch-live{overflow:hidden}
+.nx .nx-orch-live::before{content:"";position:absolute;left:50%;top:50%;width:160%;aspect-ratio:1;background:conic-gradient(from 0deg,transparent 0 68%,#6ea0ff 86%,#c9dbff 92%,transparent 100%);animation:nx-spin 2.2s linear infinite}
+.nx .nx-orch-live::after{content:"";position:absolute;inset:2px;border-radius:10px;background:var(--nx-text)}
+@keyframes nx-spin{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.nx .nx-shine{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);animation:nx-seg 1.1s ease-in-out infinite}
+.nx .nx-chat{animation:nx-chat .5s cubic-bezier(.22,1,.36,1) both}
+@keyframes nx-chat{from{opacity:0;transform:translateY(12px) scale(.98);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+.nx .nx-ava-pop{animation:nx-ava .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes nx-ava{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.nx .nx-bubble{background:#fff;border:1px solid var(--nx-line);box-shadow:0 1px 2px rgba(15,27,51,.04);transition:border-color .5s,box-shadow .5s}
+.nx .nx-bubble-now{border-color:color-mix(in srgb,var(--c) 45%,#fff);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 10%,transparent),0 8px 22px -12px var(--c)}
+.nx .nx-bubble-alert{background:#fffafa;border-color:var(--nx-red-line)}
+.nx .nx-bubble-rec{background:var(--nx-green-soft);border-color:var(--nx-green-line)}
+.nx .nx-caret{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--c);animation:nx-pulse .7s steps(2) infinite}
+.nx .nx-evid>li,.nx .nx-evid>span{animation:nx-in .4s cubic-bezier(.2,.8,.2,1) both}
+.nx .nx-typing{animation:nx-in .35s ease-out both}
 .nx .nx-feed::-webkit-scrollbar{width:8px}.nx .nx-feed::-webkit-scrollbar-thumb{background:var(--nx-line);border-radius:4px}
 .nx .nx-spot-dim{background:rgba(9,16,32,.62);backdrop-filter:blur(1.5px);animation:nx-fade .45s ease-out both;cursor:pointer}
 .nx .nx-spot-out{animation:nx-fade-out .45s ease-in both}

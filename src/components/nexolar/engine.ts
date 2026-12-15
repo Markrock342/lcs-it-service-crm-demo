@@ -178,9 +178,9 @@ export function compute(i: Inputs, lang: Lang = "th"): Result {
       tradeoffs: late
         ? baseline.shipDay === null
           ? [NOT_DONE]
-          : [T(`ส่งช้ากว่ากำหนด ${baseline.shipDay - i.dueDay} วัน`, `${baseline.shipDay - i.dueDay} day(s) late`), T(`เสียค่าปรับ ${baht(i.latePenalty)}`, `Pays a ${baht(i.latePenalty)} late penalty`)]
+          : [T(`ส่งช้ากว่ากำหนด ${baseline.shipDay - i.dueDay} วัน`, `${baseline.shipDay - i.dueDay} day${pl(baseline.shipDay - i.dueDay)} late`), T(`เสียค่าปรับ ${baht(i.latePenalty)}`, `Pays a ${baht(i.latePenalty)} late penalty`)]
         : shortageKg > 0
-          ? [T(`พึ่งวัตถุดิบที่เข้าวันที่ ${i.restockDay}`, `Relies on material arriving on day ${i.restockDay}`), T(`เหลือเวลาสำรอง ${bufferDays} วัน`, `${bufferDays} day(s) of slack`)]
+          ? [T(`พึ่งวัตถุดิบที่เข้าวันที่ ${i.restockDay}`, `Relies on material arriving on day ${i.restockDay}`), T(`เหลือเวลาสำรอง ${bufferDays} วัน`, `${bufferDays} day${pl(bufferDays)} of slack`)]
           : [T("วัตถุดิบในมือพอ ไม่ต้องสั่งเพิ่ม", "Material on hand is enough")],
       reason: "",
       schedule: baseline,
@@ -202,7 +202,7 @@ export function compute(i: Inputs, lang: Lang = "th"): Result {
     const tradeoffs: string[] = [];
     if (!useful) tradeoffs.push(shortageKg === 0 ? T("ไม่มีวัตถุดิบขาด เร่งซื้อไม่ช่วย", "No material is short, so rushing does not help") : T(`ของเร่งมาถึงวันที่ ${i.expediteDay} ไม่เร็วกว่าของปกติ`, `A rush order arrives on day ${i.expediteDay}, no sooner than the regular one`));
     else tradeoffs.push(T(`จ่ายค่าเร่งจัดซื้อ ${baht(i.expediteCost)}`, `Pays ${baht(i.expediteCost)} for the rush order`), T(`วัตถุดิบเข้าวันที่ ${i.expediteDay} แทนวันที่ ${i.restockDay}`, `Material arrives on day ${i.expediteDay} instead of day ${i.restockDay}`));
-    if (late && s.shipDay !== null) tradeoffs.push(T(`ยังช้า ${s.shipDay - i.dueDay} วัน เพราะกำลังผลิตไม่พอ`, `Still ${s.shipDay - i.dueDay} day(s) late: not enough capacity`));
+    if (late && s.shipDay !== null) tradeoffs.push(T(`ยังช้า ${s.shipDay - i.dueDay} วัน เพราะกำลังผลิตไม่พอ`, `Still ${s.shipDay - i.dueDay} day${pl(s.shipDay - i.dueDay)} late: not enough capacity`));
     plans.push({
       id: "A",
       name: T("เร่งจัดซื้อวัตถุดิบ", "Rush-order the missing material"),
@@ -281,7 +281,7 @@ export function compute(i: Inputs, lang: Lang = "th"): Result {
       feasible: useful,
       risk: useful && baseline.shipDay! - i.dueDay <= 2 ? "ปานกลาง" : "สูง",
       tradeoffs: useful
-        ? [T(`ลูกค้ารอเพิ่ม ${baseline.shipDay! - i.dueDay} วัน`, `Customer waits ${baseline.shipDay! - i.dueDay} more day(s)`), T("ต้องได้รับการยืนยันจากลูกค้าก่อน", "Needs the customer's confirmation first"), T("เสี่ยงต่อความสัมพันธ์กับลูกค้า", "Puts the customer relationship at risk")]
+        ? [T(`ลูกค้ารอเพิ่ม ${baseline.shipDay! - i.dueDay} วัน`, `Customer waits ${baseline.shipDay! - i.dueDay} more day${pl(baseline.shipDay! - i.dueDay)}`), T("ต้องได้รับการยืนยันจากลูกค้าก่อน", "Needs the customer's confirmation first"), T("เสี่ยงต่อความสัมพันธ์กับลูกค้า", "Puts the customer relationship at risk")]
         : [baseline.shipDay === null ? NOT_DONE : T("ส่งทันอยู่แล้ว ไม่ต้องเจรจา", "Already on time, nothing to negotiate")],
       reason: "",
       schedule: baseline,
@@ -353,6 +353,7 @@ const order = (id: PlanId) => ["BASE", "A", "B", "C"].indexOf(id);
 const round = (n: number) => Math.round(n * 1000) / 1000;
 export const num = (n: number) => n.toLocaleString("th-TH", { maximumFractionDigits: 2 });
 export const baht = (n: number) => `${n < 0 ? "-" : ""}฿${Math.abs(Math.round(n)).toLocaleString("th-TH")}`;
+export const pl = (n: number | null) => (n === 1 ? "" : "s");
 export const pct = (n: number) => `${Math.round(n * 100)}%`;
 export const riskLabel = (r: Risk, lang: Lang) => (lang === "en" ? { ต่ำ: "Low", ปานกลาง: "Medium", สูง: "High" }[r] : r);
 
