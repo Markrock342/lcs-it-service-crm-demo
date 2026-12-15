@@ -39,17 +39,18 @@ export const tr = (lang: Lang) => (th: string, en: string) => (lang === "en" ? e
 
 export const QC_DAYS = 1; // QC + shipping preparation after the last piece is made
 export const HORIZON = 120; // days simulated before declaring a schedule impossible
+export const LONG_HORIZON = 3650; // only for the counter-offer: when could the full order ever ship
 
 export type DayRow = { day: number; arrivalKg: number; materialStartKg: number; produced: number; cumulative: number; limitedBy: "capacity" | "material" | "done" };
 export type Schedule = { rows: DayRow[]; finishDay: number | null; shipDay: number | null; producedByDay: (d: number) => number };
 
 /** Day-by-day production. Material arrives at the start of its day; each day makes min(capacity, what the material allows, what is left). */
-export function simulate(qty: number, capacity: number, stockKg: number, kgPerUnit: number, arrivals: { day: number; kg: number }[]): Schedule {
+export function simulate(qty: number, capacity: number, stockKg: number, kgPerUnit: number, arrivals: { day: number; kg: number }[], horizon = HORIZON): Schedule {
   const rows: DayRow[] = [];
   let material = stockKg;
   let done = 0;
   let finishDay: number | null = null;
-  for (let day = 1; day <= HORIZON && done < qty; day++) {
+  for (let day = 1; day <= horizon && done < qty; day++) {
     const arrivalKg = arrivals.filter((a) => a.day === day).reduce((s, a) => s + a.kg, 0);
     material += arrivalKg;
     const byMaterial = kgPerUnit > 0 ? Math.floor(material / kgPerUnit + 1e-9) : Infinity;
@@ -106,6 +107,8 @@ export type Result = {
   recommended: PlanId | null;
   noFeasiblePlan: boolean; // nothing can be produced at all
   noOnTimePlan: boolean; // no plan ships the full order on time without customer agreement
+  // when no plan works: what the factory can honestly offer instead (all from the same simulation)
+  counter: { maxOnTime: number; fullShipDay: number | null; avgNeeded: number | null } | null;
   selectionRule: string;
 };
 
@@ -327,6 +330,14 @@ export function compute(i: Inputs, lang: Lang = "th"): Result {
     plans,
     recommended,
     noFeasiblePlan: recommended === null,
+    counter:
+      recommended === null
+        ? {
+            maxOnTime: Math.min(i.qty, i.dueDay > QC_DAYS ? baseline.producedByDay(i.dueDay - QC_DAYS) : 0),
+            fullShipDay: simulate(i.qty, i.capacity, i.stockKg, i.kgPerUnit, regular, LONG_HORIZON).shipDay,
+            avgNeeded: i.dueDay > QC_DAYS ? Math.ceil(i.qty / (i.dueDay - QC_DAYS)) : null,
+          }
+        : null,
     noOnTimePlan: unconditional.length === 0,
     selectionRule,
   };

@@ -1,6 +1,6 @@
 // Turns engine results into the meeting transcript. Messages state findings, evidence and proposals only —
 // every number is read from the Result, so the meeting changes whenever the scenario changes.
-import { baht, num, pct, pl, QC_DAYS, tr, type Lang, type PlanId, type Result } from "./engine";
+import { baht, HORIZON, LONG_HORIZON, num, pct, pl, QC_DAYS, tr, type Lang, type PlanId, type Result } from "./engine";
 
 export type AgentId = "sales" | "inventory" | "production" | "finance" | "orchestrator" | "engine";
 export type Status = "Analyzing" | "Conflict Detected" | "Negotiating" | "Validating" | "Recommendation Ready";
@@ -135,7 +135,7 @@ export function buildMeeting(r: Result, lang: Lang = "th"): Msg[] {
         : r.shortageKg === 0
           ? T("ไม่มีวัตถุดิบขาด เร่งซื้อไม่ช่วย", "No material is short, so rushing does not help")
           : T(`ของเร่งมาถึงวันที่ ${i.expediteDay} ไม่เร็วกว่าของปกติ`, `A rush order arrives on day ${i.expediteDay}, no sooner than the regular one`),
-      evidence: A.checks[0].ok ? [T(`เร่งซื้อแล้วส่งได้วันที่ ${A.deliveryDay ?? "-"}`, `With the rush order we ship on day ${A.deliveryDay ?? "-"}`)] : [],
+      evidence: A.checks[0].ok ? [T(A.deliveryDay === null ? `เร่งซื้อแล้วก็ยังผลิตไม่ครบภายใน ${HORIZON} วัน` : `เร่งซื้อแล้วส่งได้วันที่ ${A.deliveryDay}`, A.deliveryDay === null ? `Even with the rush order it cannot finish within ${HORIZON} days` : `With the rush order we ship on day ${A.deliveryDay}`)] : [],
     }),
   );
   out.push(
@@ -171,7 +171,7 @@ export function buildMeeting(r: Result, lang: Lang = "th"): Msg[] {
   );
   // 6 — Orchestrator gathers
   const conflicts: string[] = [];
-  if (late) conflicts.push(T(`Sales ต้องการส่งวันที่ ${i.dueDay} แต่ Production คำนวณว่าส่งได้วันที่ ${b.shipDay ?? "-"}`, `Sales needs day ${i.dueDay}, but Production can only ship on day ${b.shipDay ?? "-"}`));
+  if (late) conflicts.push(b.shipDay === null ? T(`Sales ต้องการส่งวันที่ ${i.dueDay} แต่ Production ผลิตครบไม่ได้ภายใน ${HORIZON} วัน`, `Sales needs day ${i.dueDay}, but Production cannot finish within ${HORIZON} days`) : T(`Sales ต้องการส่งวันที่ ${i.dueDay} แต่ Production คำนวณว่าส่งได้วันที่ ${b.shipDay}`, `Sales needs day ${i.dueDay}, but Production can only ship on day ${b.shipDay}`));
   if (r.shortageKg > 0 && late) conflicts.push(T(`Inventory ขาดวัตถุดิบ ${num(r.shortageKg)} กก. จนถึงวันที่ ${i.restockDay}`, `Inventory is short ${num(r.shortageKg)} kg until day ${i.restockDay}`));
   if (late && A.checks[0].ok) conflicts.push(T(`Finance ต้องเลือกระหว่างค่าเร่ง ${baht(i.expediteCost)} กับค่าปรับ ${baht(i.latePenalty)}`, `Finance must choose between a ${baht(i.expediteCost)} rush fee and a ${baht(i.latePenalty)} penalty`));
   out.push(
@@ -200,17 +200,25 @@ export function buildMeeting(r: Result, lang: Lang = "th"): Msg[] {
   );
   // 8 — Recommendation
   const rec = r.recommended ? plan(r.recommended) : null;
+  const co = r.counter;
+  const offers = co
+    ? [
+        ...(co.maxOnTime > 0 ? [T(`รับเท่าที่ทำทัน: ส่ง ${num(co.maxOnTime)} ชิ้นภายในวันที่ ${i.dueDay} (${pct(co.maxOnTime / i.qty)} ของคำสั่งซื้อ)`, `Take what we can make: ${num(co.maxOnTime)} pcs by day ${i.dueDay} (${pct(co.maxOnTime / i.qty)} of the order)`)] : []),
+        co.fullShipDay !== null ? T(`ขอเลื่อน: ส่งครบ ${num(i.qty)} ชิ้นได้วันที่ ${co.fullShipDay}`, `Move the date: all ${num(i.qty)} pcs can ship on day ${co.fullShipDay}`) : T(`ส่งครบไม่ได้แม้ภายใน ${LONG_HORIZON} วัน`, `The full order cannot ship even within ${LONG_HORIZON} days`),
+        ...(co.avgNeeded !== null ? [T(`ถ้าจะส่งครบตามกำหนด ต้องผลิตเฉลี่ยวันละ ${num(co.avgNeeded)} ชิ้น (ตอนนี้ ${num(i.capacity)})`, `To ship it all on time we would need ${num(co.avgNeeded)} pcs a day (today ${num(i.capacity)})`)] : []),
+      ]
+    : [];
   out.push(
     m({
       key: "recommendation",
       stage: 8,
       agent: "orchestrator",
       status: "Recommendation Ready",
-      finding: rec ? T(`แนะนำ ${rec.nameEn}: ${rec.name}`, `Recommend ${rec.nameEn}: ${rec.name}`) : T("ไม่มีแผนที่เป็นไปได้ภายใต้ข้อมูลนี้", "No workable plan with these numbers"),
+      finding: rec ? T(`แนะนำ ${rec.nameEn}: ${rec.name}`, `Recommend ${rec.nameEn}: ${rec.name}`) : T("รับเต็มจำนวนตามกำหนดไม่ได้ เสนอทางเลือกให้ลูกค้าแทน", "We cannot take the full order on time; offer the customer an alternative"),
       evidence: rec
         ? [rec.reason, r.selectionRule, ...(rec.needsCustomer ? [T("ต้องได้รับการยืนยันจากลูกค้าก่อน", "Needs the customer's confirmation first")] : [])]
-        : [T("ปรับข้อมูลคำสั่งซื้อ วัตถุดิบ หรือกำลังผลิต แล้วประชุมใหม่", "Change the order, material or capacity, then meet again")],
-      proposal: T("รอผู้บริหารอนุมัติ AI ไม่อนุมัติหรือแก้ข้อมูลจริงเอง", "Waiting for a manager to approve. The AI never approves or changes real data itself"),
+        : offers,
+      proposal: rec ? T("รอผู้บริหารอนุมัติ AI ไม่อนุมัติหรือแก้ข้อมูลจริงเอง", "Waiting for a manager to approve. The AI never approves or changes real data itself") : T("ผู้บริหารเลือกทางเลือกที่จะเสนอลูกค้า AI ไม่ตอบรับคำสั่งซื้อเอง", "A manager picks what to offer the customer. The AI never accepts orders itself"),
       kind: "recommendation",
     }),
   );
