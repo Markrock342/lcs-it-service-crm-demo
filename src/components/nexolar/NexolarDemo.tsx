@@ -2,6 +2,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   Boxes,
+  Sparkles,
   Check,
   CircleCheck,
   CircleDashed,
@@ -151,6 +152,8 @@ function Demo() {
   const [fullscreen, setFullscreen] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  // spotlight on panel 4 right after a meeting finishes: "in" = dimmed, "out" = fading away
+  const [spot, setSpot] = useState<"in" | "out" | null>(null);
   const [lang, setLang] = useState<Lang>("th");
   const T = tr(lang);
   useEffect(() => {
@@ -187,6 +190,24 @@ function Demo() {
   }, []);
   useEffect(() => () => void (meetingToken.current++, demoToken.current++), []);
   useEffect(() => {
+    if (spot !== "in") return;
+    const plans = document.getElementById("nx-plans");
+    if (plans) {
+      const b = plans.getBoundingClientRect();
+      if (b.top < 24 || b.bottom > window.innerHeight) window.scrollTo({ top: window.scrollY + b.top - (b.height + 48 > window.innerHeight ? 28 : (window.innerHeight - b.height) / 2), behavior: "smooth" });
+    }
+    const end = () => setSpot((v) => (v === "in" ? "out" : v));
+    const t = setTimeout(end, 2600);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && end();
+    window.addEventListener("keydown", key);
+    return () => (clearTimeout(t), window.removeEventListener("keydown", key));
+  }, [spot]);
+  useEffect(() => {
+    if (spot !== "out") return;
+    const t = setTimeout(() => setSpot(null), 450);
+    return () => clearTimeout(t);
+  }, [spot]);
+  useEffect(() => {
     if (!flash) return;
     const t = setTimeout(() => setFlash(null), 3200);
     return () => clearTimeout(t);
@@ -206,6 +227,7 @@ function Demo() {
       let msgs = buildMeeting(r, lang);
       let liveNote: string | undefined;
       setSelected(null);
+      setSpot(null);
       if (live) {
         setMeeting({ status: "calling", msgs: [], stage: 0, result: null, key: k });
         const out = await liveMeeting(r, msgs, lang);
@@ -223,6 +245,7 @@ function Demo() {
       if (token !== meetingToken.current) return false;
       setMeeting((s) => ({ ...s, status: "done" }));
       setSelected(r.recommended);
+      setSpot("in");
       return true;
     },
     [live, lang, T],
@@ -243,6 +266,7 @@ function Demo() {
     setAudit([]);
     setDemo({ running: false, step: 0 });
     setEditing(false);
+    setSpot(null);
   }, []);
 
   const applyEvent = useCallback(
@@ -294,7 +318,7 @@ function Demo() {
       const p1 = runMeeting(DEFAULT_INPUTS);
       await step(3);
       if (!(await p1) || !alive()) return;
-      await sleep(2600);
+      await sleep(3200);
       await step(4, 400);
       const p2 = applyEvent("supplierDelay", toForm(DEFAULT_INPUTS), true);
       await step(5, 2600);
@@ -382,6 +406,7 @@ function Demo() {
           {flash}
         </div>
       )}
+      {spot && <div aria-hidden className={`nx-spot-dim fixed inset-0 z-40 ${spot === "out" ? "nx-spot-out" : ""}`} onClick={() => setSpot("out")} />}
       {editing && <ScenarioEditor form={form} setForm={setForm} errors={errors} disabled={busy} onClose={() => setEditing(false)} onReset={() => setForm(toForm(DEFAULT_INPUTS))} />}
 
       <div role="main" className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-2 pt-3 xl:px-5">
@@ -427,6 +452,7 @@ function Demo() {
             onRecalculate={() => runMeeting(inputs)}
             canRecalc={!!result}
             focus={focus === "decide"}
+            spotlight={spot}
           />
         </div>
 
@@ -1089,6 +1115,7 @@ function DecisionPanel({
   onRecalculate,
   canRecalc,
   focus,
+  spotlight,
 }: {
   result: Result | null;
   decided: Result | null;
@@ -1103,6 +1130,7 @@ function DecisionPanel({
   onRecalculate: () => void;
   canRecalc: boolean;
   focus: boolean;
+  spotlight: "in" | "out" | null;
 }) {
   const t = useT();
   const lang = useLang();
@@ -1111,10 +1139,14 @@ function DecisionPanel({
   const plan = decided?.plans.find((p) => p.id === selected) ?? null;
   const approvedHere = lastDecision?.action === "approved" && lastDecision.plan.id === selected;
   const why = busy ? t("AI กำลังประชุม", "The AI is meeting") : stale ? t("ข้อมูลเปลี่ยนแล้ว กด Recalculate ก่อน", "Inputs changed. Press Recalculate first") : !decided ? t("เริ่มประชุม AI ก่อน", "Start the AI meeting first") : !plan ? t("เลือกแผนด้านบนก่อน", "Pick a plan above first") : !plan.feasible ? t("แผนนี้ใช้ไม่ได้", "This plan is not workable") : approvedHere ? t("อนุมัติแผนนี้แล้ว", "Already approved") : "";
-  const latest = audit[0];
   const status = (p: Plan) => (!p.feasible ? { t: t("ใช้ไม่ได้", "Not workable"), c: "var(--nx-faint)" } : p.meetsDue ? { t: t("ส่งทัน", "On time"), c: "var(--nx-green)" } : p.needsCustomer ? { t: t("ต้องให้ลูกค้ายืนยัน", "Needs customer OK"), c: "var(--nx-amber)" } : { t: t("ส่งไม่ทัน", "Late"), c: "var(--nx-red)" });
   return (
-    <section className={`nx-enter nx-panel flex min-h-0 flex-col ${focus ? "nx-focus" : ""}`} style={{ ["--d" as string]: "340ms" }} aria-labelledby="sec-d">
+    <section id="nx-plans" className={`nx-enter nx-panel relative flex min-h-0 flex-col ${focus ? "nx-focus" : ""} ${spotlight ? "nx-spot" : ""} ${spotlight === "out" ? "nx-spot-leave" : ""}`} style={{ ["--d" as string]: "340ms" }} aria-labelledby="sec-d">
+      {spotlight && decided && (
+        <span className="nx-spot-tag pointer-events-none absolute -top-3.5 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--nx-blue)] px-3 py-1 text-[12.5px] font-semibold text-white shadow-lg">
+          <Sparkles size={13} /> {t("ผลสรุปจาก AI", "The AI's answer")}
+        </span>
+      )}
       <div className="px-4 pt-3.5">
         <ColTitle id="sec-d" n={4} title={t("แผนที่ AI เสนอ", "Plans the AI proposes")} sub={decided ? t("กดเลือกแผน แล้วอนุมัติด้านล่าง", "Pick a plan, then approve below") : busy ? t("AI กำลังเปรียบเทียบแผน", "The AI is comparing plans") : !result ? t("แก้ข้อมูลให้ถูกต้องก่อน", "Fix the inputs first") : t("จะแสดงเมื่อประชุมเสร็จ", "Shown when the meeting ends")} />
       </div>
@@ -1162,66 +1194,75 @@ function DecisionPanel({
           <h2 id="sec-e" className="flex items-center gap-2 text-[17px] font-semibold">
             <Num n={5} /> {t("ผู้บริหารอนุมัติ", "Manager approves")}
           </h2>
-          <div className="mt-1.5 text-[18px] font-semibold leading-tight">{plan ? `${plan.nameEn}: ${plan.name}` : t("ยังไม่ได้เลือกแผน", "No plan selected")}</div>
-          {plan && (
-            <div className="mt-1 space-y-0.5 text-[13.5px] text-[var(--nx-muted)]">
-              <p>{plan.reason}</p>
-              <p className="nx-num">
-                {t("ต้นทุนรวม", "Total cost")} {baht(plan.cost)} · {plan.tradeoffs.join(" · ")}
-              </p>
-              {plan.needsCustomer && <p className="text-[var(--nx-amber)]">{t("ต้องได้รับการยืนยันจากลูกค้าก่อนดำเนินการ", "Needs the customer's confirmation before going ahead")}</p>}
-            </div>
-          )}
-          <div className="mt-2.5 flex flex-wrap gap-2">
-            <button id="nx-approve" onClick={onApprove} disabled={!!why} className="nx-btn nx-btn-green nx-btn-lg">
-              <CircleCheck size={17} /> Approve
-            </button>
-            <button onClick={onReject} disabled={!!why} className="nx-btn nx-btn-red nx-btn-lg">
-              <CircleX size={17} /> Reject
-            </button>
-            <button onClick={onRecalculate} disabled={busy || !canRecalc} className="nx-btn nx-btn-lg">
-              <RefreshCw size={16} /> Recalculate
-            </button>
-          </div>
-          <p className="mt-1.5 text-[12.5px] text-[var(--nx-faint)]">{why && !latest ? `${why} · ` : ""}{t("AI เสนอได้ แต่คนเป็นผู้อนุมัติ", "The AI proposes; a person decides")}</p>
-        </div>
-
-        <div className="mt-3">
-          <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--nx-muted)]">
-            <History size={14} /> Decision Audit Trail
-          </div>
-          {latest ? (
-            <div key={latest.id} className={`nx-msg mt-1.5 rounded-xl border px-3 py-2.5 ${latest.action === "approved" ? "border-[var(--nx-green-line)] bg-[var(--nx-green-soft)]" : "border-[var(--nx-red-line)] bg-[var(--nx-red-soft)]"}`}>
-              <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                <span className="nx-stamp flex items-center gap-1 font-semibold" style={{ color: latest.action === "approved" ? "var(--nx-green)" : "var(--nx-red)" }}>
-                  {latest.action === "approved" ? <CircleCheck size={14} /> : <CircleX size={14} />}
-                  {latest.action === "approved" ? "APPROVED" : "REJECTED"}
-                </span>
-                <span className="text-[var(--nx-muted)]">{latest.at.toLocaleString(lang === "en" ? "en-GB" : "th-TH", { dateStyle: "medium", timeStyle: "medium" })}</span>
+          {plan ? (
+            <div className="mt-1.5">
+              <div className="text-[18px] font-semibold leading-tight">
+                {plan.nameEn} <span className="text-[15px] font-normal text-[var(--nx-muted)]">{plan.name}</span>
               </div>
-              <dl className="mt-1 grid grid-cols-[112px_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-[12.5px]">
-                <dt className="text-[var(--nx-faint)]">Selected Plan</dt>
-                <dd>{latest.plan.nameEn}</dd>
-                <dt className="text-[var(--nx-faint)]">Decision Summary</dt>
-                <dd className="truncate" title={latest.summary}>
-                  {latest.plan.deliveryNote}
-                  {latest.plan.profit !== null ? ` · ${t("กำไร", "profit")} ${baht(latest.plan.profit)}` : ""}
-                </dd>
-                <dt className="text-[var(--nx-faint)]">Input Data</dt>
-                <dd className="nx-num truncate text-[var(--nx-muted)]" title={t(`วัตถุดิบ ${num(latest.inputs.stockKg)} กก. · กำลังผลิต ${num(latest.inputs.capacity)}/วัน`, `Material ${num(latest.inputs.stockKg)} kg · capacity ${num(latest.inputs.capacity)}/day`)}>
-                  {t(`${num(latest.inputs.qty)} ชิ้น · ส่งวันที่ ${latest.inputs.dueDay} · วัตถุดิบ ${num(latest.inputs.stockKg)} กก.`, `${num(latest.inputs.qty)} pcs · due day ${latest.inputs.dueDay} · material ${num(latest.inputs.stockKg)} kg`)}
-                </dd>
-                <dt className="text-[var(--nx-faint)]">Events</dt>
-                <dd className="truncate text-[var(--nx-muted)]">{latest.events.length ? latest.events.map((e) => EVENTS.find((x) => x.id === e)!.title).join(", ") : t("ไม่มี", "None")}</dd>
-                <dt className="text-[var(--nx-faint)]">Timestamp</dt>
-                <dd className="nx-num">{latest.at.toISOString()}</dd>
-                <dt className="text-[var(--nx-faint)]">Approved By</dt>
-                <dd>{latest.action === "approved" ? latest.by : "—"}</dd>
-              </dl>
-              {audit.length > 1 && <div className="mt-1 text-[12px] text-[var(--nx-muted)]">{t("ก่อนหน้า", "Earlier")}: {audit.slice(1, 4).map((a) => `${a.action === "approved" ? t("อนุมัติ", "approved") : t("ไม่อนุมัติ", "rejected")} ${a.plan.nameEn}`).join(", ")}</div>}
+              <div className="nx-num mt-1.5 flex flex-wrap gap-1.5 text-[13px]">
+                {plan.feasible && plan.deliveryDay !== null && (
+                  <span className="rounded-md px-2 py-0.5 font-semibold" style={{ background: plan.meetsDue ? "var(--nx-green-soft)" : "var(--nx-red-soft)", color: plan.meetsDue ? "var(--nx-green)" : "var(--nx-red)" }}>
+                    {t(`ส่งวันที่ ${plan.deliveryDay}`, `Ships day ${plan.deliveryDay}`)}
+                  </span>
+                )}
+                {plan.profit !== null && <span className="rounded-md bg-[var(--nx-panel-3)] px-2 py-0.5 font-semibold">{t("กำไร", "Profit")} {baht(plan.profit)}</span>}
+                {plan.feasible && <span className="rounded-md bg-[var(--nx-panel-3)] px-2 py-0.5 text-[var(--nx-muted)]">{t(`เสี่ยง${plan.risk}`, `${riskLabel(plan.risk, lang)} risk`)}</span>}
+              </div>
+              <p className="mt-1 text-[13.5px] text-[var(--nx-muted)]" title={`${t("ต้นทุนรวม", "Total cost")} ${baht(plan.cost)} · ${plan.tradeoffs.join(" · ")}`}>{plan.reason}</p>
+              {plan.needsCustomer && <p className="mt-0.5 text-[13px] font-medium text-[var(--nx-amber)]">{t("ต้องให้ลูกค้ายืนยันก่อนดำเนินการ", "Needs the customer's OK before going ahead")}</p>}
             </div>
           ) : (
-            <p className="mt-1 text-[13px] text-[var(--nx-faint)]">{t("ยังไม่มีการตัดสินใจ ระบบจะบันทึกไว้ที่นี่", "No decision yet. Every decision is recorded here")}</p>
+            <div className="mt-1.5 text-[15px] text-[var(--nx-faint)]">{why || t("ยังไม่ได้เลือกแผน", "No plan selected")}</div>
+          )}
+
+          {approvedHere && lastDecision ? (
+            <div key={lastDecision.id} className="nx-stamp mt-2.5 flex items-center gap-3 rounded-xl bg-[var(--nx-green)] px-4 py-3 text-white" role="status">
+              <CircleCheck size={30} strokeWidth={2.2} className="shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[19px] font-bold leading-tight">{t("อนุมัติแล้ว", "Approved")}</div>
+                <div className="nx-num text-[13px] opacity-90">
+                  {t("โดย", "by")} {lastDecision.by} · {lastDecision.at.toLocaleTimeString(lang === "en" ? "en-GB" : "th-TH", { hour: "2-digit", minute: "2-digit" })}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-2.5 flex gap-2">
+              <button id="nx-approve" onClick={onApprove} disabled={!!why} className="nx-btn nx-btn-green nx-btn-lg flex-1 justify-center">
+                <CircleCheck size={18} /> {t("อนุมัติแผนนี้", "Approve this plan")}
+              </button>
+              <button onClick={onReject} disabled={!!why} className="nx-btn nx-btn-red nx-btn-lg">
+                <CircleX size={17} /> {t("ไม่อนุมัติ", "Reject")}
+              </button>
+            </div>
+          )}
+          {lastDecision?.action === "rejected" && lastDecision.plan.id === selected && !approvedHere && (
+            <p className="mt-1.5 text-[13px] font-medium text-[var(--nx-red)]">{t("ไม่อนุมัติแผนนี้แล้ว เลือกแผนอื่นด้านบน หรือคำนวณใหม่", "Rejected. Pick another plan above or recalculate")}</p>
+          )}
+          <div className="mt-1.5 flex items-center justify-between gap-2 text-[12.5px] text-[var(--nx-faint)]">
+            <span>{approvedHere ? t("ระบบไม่สั่งงานเอง ผู้จัดการเป็นคนดำเนินการต่อ", "Nothing runs automatically; the manager takes it from here") : t("AI แค่เสนอ คนเป็นผู้ตัดสินใจ", "The AI only proposes; a person decides")}</span>
+            <button onClick={onRecalculate} disabled={busy || !canRecalc} className="flex shrink-0 items-center gap-1 rounded px-1 font-medium text-[var(--nx-blue)] hover:underline disabled:opacity-40 disabled:no-underline">
+              <RefreshCw size={13} /> {t("คำนวณใหม่", "Recalculate")}
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-3 border-t border-[var(--nx-line)] pt-2.5">
+          <div className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--nx-muted)]">
+            <History size={14} /> {t("ประวัติการตัดสินใจ", "Decision log")}
+          </div>
+          {audit.length ? (
+            <ul className="mt-1 space-y-0.5 text-[13px]">
+              {audit.slice(0, 3).map((a) => (
+                <li key={a.id} className="nx-msg nx-num flex items-center gap-2" title={a.summary}>
+                  {a.action === "approved" ? <CircleCheck size={14} className="shrink-0 text-[var(--nx-green)]" /> : <CircleX size={14} className="shrink-0 text-[var(--nx-red)]" />}
+                  <span className="font-medium" style={{ color: a.action === "approved" ? "var(--nx-green)" : "var(--nx-red)" }}>{a.action === "approved" ? t("อนุมัติ", "Approved") : t("ไม่อนุมัติ", "Rejected")}</span>
+                  <span className="truncate">{a.plan.nameEn}</span>
+                  <span className="ml-auto shrink-0 text-[var(--nx-faint)]">{a.at.toLocaleTimeString(lang === "en" ? "en-GB" : "th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 text-[13px] text-[var(--nx-faint)]">{t("ยังไม่มีการตัดสินใจ ทุกครั้งจะบันทึกไว้ที่นี่", "No decision yet. Each one is recorded here")}</p>
           )}
         </div>
       </div>
@@ -1325,6 +1366,18 @@ html,body{color-scheme:only light;background:#fff}
 .nx .nx-dots i:nth-child(2){animation-delay:.2s}.nx .nx-dots i:nth-child(3){animation-delay:.4s}
 .nx input[type=number]::-webkit-inner-spin-button{opacity:.4}
 .nx .nx-feed::-webkit-scrollbar{width:8px}.nx .nx-feed::-webkit-scrollbar-thumb{background:var(--nx-line);border-radius:4px}
+.nx .nx-spot-dim{background:rgba(9,16,32,.62);backdrop-filter:blur(1.5px);animation:nx-fade .45s ease-out both;cursor:pointer}
+.nx .nx-spot-out{animation:nx-fade-out .45s ease-in both}
+@keyframes nx-fade-out{from{opacity:1}to{opacity:0}}
+.nx .nx-enter.nx-spot{z-index:45;animation:nx-enter .7s cubic-bezier(.22,1,.36,1) both,nx-spot .7s cubic-bezier(.22,1,.36,1) both;animation-delay:var(--d,0ms),0ms;box-shadow:0 0 0 3px var(--nx-blue),0 0 0 9px rgba(31,95,224,.22),0 24px 70px rgba(0,0,0,.35)}
+@keyframes nx-spot{0%{transform:scale(1)}45%{transform:scale(1.025)}100%{transform:scale(1.012)}}
+.nx .nx-enter.nx-spot.nx-spot-leave{animation:nx-enter .7s cubic-bezier(.22,1,.36,1) both,nx-spot-leave .45s ease-in both;animation-delay:var(--d,0ms),0ms}
+@keyframes nx-spot-leave{from{transform:scale(1.012)}to{transform:none;box-shadow:0 1px 2px rgba(15,27,51,.04)}}
+.nx .nx-spot-tag{animation:nx-tag .5s .15s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes nx-tag{from{opacity:0;transform:translate(-50%,8px) scale(.9)}to{opacity:1;transform:translate(-50%,0)}}
+.nx .nx-spot-leave .nx-spot-tag{animation:nx-fade-out .3s ease-in both}
+.nx .nx-spot .nx-plan-on{animation:nx-deal .5s cubic-bezier(.22,1,.36,1) both,nx-pick 1.1s ease-out 2}
+@keyframes nx-pick{0%{box-shadow:0 0 0 0 rgba(31,95,224,.55)}100%{box-shadow:0 0 0 12px rgba(31,95,224,0)}}
 @media (prefers-reduced-motion:reduce){.nx *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 `}</style>
   );
