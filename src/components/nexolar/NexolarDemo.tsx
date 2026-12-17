@@ -670,13 +670,7 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
     <header className="nx-enter border-b border-[var(--nx-line)] bg-white" style={{ ["--d" as string]: "0ms" }}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 xl:px-5">
         <div className="flex items-center gap-3">
-          <span className="nx-mark" aria-hidden>
-            <i />
-            <i />
-            <i />
-            <i />
-            <b />
-          </span>
+          <BunnyMark size={40} />
           <div>
             <div className="nx-wordmark text-[22px] leading-none">
               NEXORA<span className="text-[var(--nx-blue)]"> AI</span>
@@ -759,14 +753,42 @@ const DEMO_STEPS: Record<Lang, string[]> = {
   th: ["คำสั่งซื้อ 10,000 ชิ้น", "เริ่มประชุม AI", "AI วิเคราะห์และเสนอแผน", "Supplier Delay +2 วัน", "ระบบเห็นความเสี่ยงใหม่", "AI ปรับแผน", "ผู้บริหารอนุมัติ", "บันทึกการตัดสินใจ"],
   en: ["Order: 10,000 pcs", "Start AI meeting", "AI analyses and proposes", "Supplier delay +2 days", "New risk detected", "AI re-plans", "Manager approves", "Decision recorded"],
 };
+/** Team mascot: the ByteBunny rabbit */
+function BunnyMark({ size = 40 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="nx-bunny shrink-0">
+      <rect width="40" height="40" rx="10" fill="#0f1b33" />
+      <g className="nx-ear-l">
+        <g transform="rotate(-14 15.5 20)">
+          <rect x="12" y="3.5" width="7" height="18" rx="3.5" fill="#fff" />
+          <rect x="14.3" y="6.8" width="2.4" height="10.5" rx="1.2" fill="#3b7bff" />
+        </g>
+      </g>
+      <g className="nx-ear-r">
+        <g transform="rotate(12 24.5 20)">
+          <rect x="21" y="3.5" width="7" height="18" rx="3.5" fill="#fff" />
+          <rect x="23.3" y="6.8" width="2.4" height="10.5" rx="1.2" fill="#3b7bff" />
+        </g>
+      </g>
+      <ellipse cx="20" cy="26" rx="10" ry="8.8" fill="#fff" />
+      <circle cx="16.4" cy="25" r="1.35" fill="#0f1b33" />
+      <circle cx="23.6" cy="25" r="1.35" fill="#0f1b33" />
+      <path d="M18.8 28h2.4l-1.2 1.3z" fill="#3b7bff" />
+      <circle cx="13.6" cy="28.2" r="1.3" fill="#3b7bff" opacity=".25" />
+      <circle cx="26.4" cy="28.2" r="1.3" fill="#3b7bff" opacity=".25" />
+    </svg>
+  );
+}
+
 function BoothStart({ onStart }: { onStart: () => void }) {
   const t = useT();
   return (
     <button onClick={onStart} className="nx-card-in fixed inset-0 z-[70] flex flex-col items-center justify-center gap-5 text-center" style={{ background: "radial-gradient(circle at 50% 40%, #ffffff 0%, #f3f6fb 100%)" }}>
+      <BunnyMark size={132} />
       <span className="nx-wordmark text-[64px] leading-none">
         NEXORA<span className="text-[var(--nx-blue)]"> AI</span>
       </span>
-      <span className="text-[26px] text-[var(--nx-muted)]">Booth Mode</span>
+      <span className="text-[26px] text-[var(--nx-muted)]">by BYTEBUNNY · Booth Mode</span>
       <span className="mt-4 rounded-full bg-[var(--nx-blue)] px-8 py-4 text-[22px] font-semibold text-white shadow-xl">{t("คลิกเพื่อเริ่ม (เปิดเสียงและเต็มจอ)", "Click to start (sound + full screen)")}</span>
       <span className="text-[15px] text-[var(--nx-faint)]">{t("เล่นวนอัตโนมัติ · คนลองกดเองได้ · ไม่มีใครแตะ 30 วินาทีจะกลับมาเล่นเอง", "Loops on its own · visitors can try it · returns to auto-play after 30 s untouched")}</span>
     </button>
@@ -778,8 +800,11 @@ function RoundCard({ ev }: { ev: EventId }) {
   const lang = useLang();
   return (
     <div className="nx-card-in fixed inset-0 z-[60] flex flex-col items-center justify-center px-8 text-center" style={{ background: "radial-gradient(circle at 50% 40%, #ffffff 0%, #f3f6fb 100%)" }} aria-live="polite">
-      <span className="nx-wordmark text-[40px] leading-none">
-        NEXORA<span className="text-[var(--nx-blue)]"> AI</span>
+      <span className="flex items-center gap-4">
+        <BunnyMark size={64} />
+        <span className="nx-wordmark text-[40px] leading-none">
+          NEXORA<span className="text-[var(--nx-blue)]"> AI</span>
+        </span>
       </span>
       <h2 className="mt-6 max-w-[1100px] text-[54px] font-bold leading-[1.15] text-[var(--nx-text)]">{t("ERP ที่คิดก่อน เตือนก่อน และให้คนตัดสินใจ", "The ERP that thinks ahead, speaks up first, and lets people decide")}</h2>
       <div className="mt-8 flex items-center gap-3 rounded-full border border-[var(--nx-amber-line)] bg-[var(--nx-amber-soft)] px-6 py-3 text-[24px] text-[var(--nx-amber)]">
@@ -1881,6 +1906,9 @@ html,body{color-scheme:only light;background:#fff}
 .nx .nx-alert-big .text-\[12\.5px\]{font-size:16px}
 .nx .nx-card-in{animation:nx-fade .5s ease-out both}
 .nx .nx-visit{animation:nx-in .35s ease-out both}
+.nx .nx-bunny .nx-ear-l,.nx .nx-bunny .nx-ear-r{transform-box:fill-box;transform-origin:50% 100%}
+.nx .nx-bunny .nx-ear-r{animation:nx-ear 5s ease-in-out infinite}
+@keyframes nx-ear{0%,86%,100%{transform:none}90%{transform:rotate(14deg)}94%{transform:rotate(-4deg)}}
 .nx .nx-card{border-color:var(--nx-line);background:#fff;box-shadow:0 1px 3px rgba(15,27,51,.05);transition:border-color .4s,background-color .4s,box-shadow .4s}
 .nx .nx-card-ok{border-color:var(--nx-green-line);background:linear-gradient(180deg,#f2fbf5,#fff 70%);box-shadow:0 10px 26px -16px rgba(21,128,61,.55)}
 .nx .nx-card-no{border-color:var(--nx-red-line);background:linear-gradient(180deg,#fff6f6,#fff 70%)}
