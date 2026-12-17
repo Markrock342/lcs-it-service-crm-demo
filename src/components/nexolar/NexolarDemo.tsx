@@ -36,6 +36,8 @@ import {
 import { baht, compute, DEFAULT_INPUTS, EVENTS, HORIZON, num, pct, pl, QC_DAYS, riskLabel, tr, validate, type EventId, type Inputs, type Lang, type Plan, type PlanId, type Result, type Risk } from "./engine";
 import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./narrative";
 import { asset } from "@/lib/asset";
+import { BunnyMark } from "./bunny";
+import { CRISES, GameAiBar, GameAttract, GameGuess, GameReveal, GameThanks } from "./game";
 import { confetti, shake } from "./fx";
 import { liveMeeting } from "./live";
 import { alertText, speak, stopVoice, summaryText, type VoiceSource } from "./voice";
@@ -209,6 +211,22 @@ function Demo() {
 
   // ---------------------------------------------------------- booth mode
   const [booth, setBooth] = useState<"off" | "arm" | "on">("off");
+  type Game = { phase: "attract" } | { phase: "guess"; ev: EventId } | { phase: "ai"; ev: EventId; guess: PlanId | null } | { phase: "reveal"; ev: EventId; guess: PlanId | null; r: Result } | { phase: "thanks" };
+  const [game, setGame] = useState<Game | null>(null);
+  const gameRef = useRef<Game | null>(null);
+  gameRef.current = game;
+  const gameTok = useRef(0);
+  const gameTouch = useRef(0);
+  const autoIdx = useRef(0);
+  const [stats, setStats] = useState({ played: 0, same: 0 });
+  useEffect(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("nx-game-" + new Date().toDateString()) || "null");
+      if (v && typeof v.played === "number") setStats(v);
+    } catch {
+      /* storage blocked */
+    }
+  }, []);
   const [visiting, setVisiting] = useState(false);
   const [card, setCard] = useState<EventId | null>(null);
   const [cardOut, setCardOut] = useState(false);
@@ -522,6 +540,10 @@ function Demo() {
   useEffect(() => {
     if (booth !== "on") return;
     const touch = () => {
+      if (gameRef.current) {
+        gameTouch.current = Date.now(); // the game handles its own idle timer
+        return;
+      }
       lastTouch.current = Date.now();
       setNow(Date.now());
       if (runningRef.current) {
@@ -563,11 +585,73 @@ function Demo() {
     } catch {
       /* full screen not allowed */
     }
-    boothRef.current = true; // the loop reads it before the next render
     setBooth("on");
     setVisiting(false);
-    void startDemo();
+    gameTouch.current = Date.now();
+    setGame({ phase: "attract" });
   };
+
+  // ---------------------------------------------------------- booth game: "guess the AI"
+  const toAttract = () => {
+    gameTok.current++;
+    resetScene();
+    gameTouch.current = Date.now();
+    setGame({ phase: "attract" });
+  };
+  const playRound = async (ev: EventId, guess: PlanId | null) => {
+    const tok = ++gameTok.current;
+    resetScene();
+    setGame({ phase: "ai", ev, guess });
+    await sleep(700);
+    if (tok !== gameTok.current) return;
+    await applyEvent(ev, toForm(DEFAULT_INPUTS)); // the real thing: voice alert, agents meet, AI recommends
+    if (tok !== gameTok.current) return;
+    const r = compute(EVENTS.find((e) => e.id === ev)!.apply(DEFAULT_INPUTS), lang);
+    gameTouch.current = Date.now();
+    setGame({ phase: "reveal", ev, guess, r });
+    if (guess) {
+      const same = guess === r.recommended;
+      setStats((s) => {
+        const n = { played: s.played + 1, same: s.same + (same ? 1 : 0) };
+        try {
+          localStorage.setItem("nx-game-" + new Date().toDateString(), JSON.stringify(n));
+        } catch {
+          /* storage blocked */
+        }
+        return n;
+      });
+      if (same) setTimeout(() => confetti(window.innerWidth / 2, window.innerHeight * 0.22, 220), 250);
+    } else
+      setTimeout(() => {
+        if (tok === gameTok.current && gameRef.current?.phase === "reveal") toAttract();
+      }, 14000);
+  };
+  const approveGame = () => {
+    const b = document.getElementById("nx-game-approve")?.getBoundingClientRect();
+    if (b) confetti(b.left + b.width / 2, b.top + b.height / 2, 220);
+    const tok = ++gameTok.current;
+    gameTouch.current = Date.now();
+    setGame({ phase: "thanks" });
+    setTimeout(() => {
+      if (tok === gameTok.current) toAttract();
+    }, 9000);
+  };
+  // nobody around: the AI plays a round on its own to keep the screen alive; abandoned screens go back to the start
+  useEffect(() => {
+    if (booth !== "on" || !game) return;
+    const id = setInterval(() => {
+      const g = gameRef.current;
+      if (!g) return;
+      const idle = Date.now() - gameTouch.current;
+      if (g.phase === "attract" && idle > 40000) {
+        gameTouch.current = Date.now();
+        void playRound(CRISES[autoIdx.current++ % CRISES.length].id, null);
+      } else if ((g.phase === "guess" || g.phase === "reveal" || g.phase === "thanks") && idle > 45000) toAttract();
+    }, 1000);
+    return () => clearInterval(id);
+    // the interval reads the latest state through refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booth, !!game]);
   const leftSec = Math.max(0, Math.ceil((IDLE_MS - (now - lastTouch.current)) / 1000));
 
   return (
@@ -595,7 +679,38 @@ function Demo() {
       {booth === "arm" && <BoothStart onStart={startBooth} />}
       {card && <RoundCard ev={card} out={cardOut} />}
       {scan > 0 && <div key={scan} className="nx-scan" aria-hidden />}
-      {booth === "on" && <BoothQr />}
+      {booth === "on" && !game && <BoothQr />}
+      {game?.phase === "attract" && (
+        <GameAttract
+          t={T}
+          lang={lang}
+          stats={stats}
+          onPick={(ev) => {
+            gameTouch.current = Date.now();
+            setGame({ phase: "guess", ev });
+          }}
+          onExit={() => {
+            gameTok.current++;
+            setGame(null);
+            setBooth("off");
+            resetScene();
+          }}
+        />
+      )}
+      {game?.phase === "guess" &&
+        (() => {
+          const next = EVENTS.find((e) => e.id === game.ev)!.apply(DEFAULT_INPUTS);
+          const r = compute(next, lang);
+          const headline = alertText(game.ev, next, r, lang)
+            .replace(/^แจ้งเตือนครับ\s*/, "")
+            .replace(/\s*ผมเรียกทีมมาประชุมแล้วครับ$/, "")
+            .replace(/^Heads up:\s*/, "")
+            .replace(/\s*I have called the team together\.$/, "");
+          return <GameGuess t={T} lang={lang} ev={game.ev} headline={headline} plans={r.plans.map((p) => p.id)} onGuess={(g) => void playRound(game.ev, g)} onBack={toAttract} />;
+        })()}
+      {game?.phase === "ai" && <GameAiBar t={T} lang={lang} guess={game.guess} onPlay={toAttract} />}
+      {game?.phase === "reveal" && <GameReveal t={T} lang={lang} r={game.r} guess={game.guess} onApprove={approveGame} />}
+      {game?.phase === "thanks" && <GameThanks t={T} />}
       {booth === "on" && visiting && (
         <div className="nx-visit fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[var(--nx-blue-line)] bg-white py-2 pl-4 pr-2 text-[15px] shadow-xl">
           <span className="h-2 w-2 rounded-full bg-[var(--nx-blue)] nx-pulse" />
@@ -770,32 +885,6 @@ const DEMO_STEPS: Record<Lang, string[]> = {
   th: ["คำสั่งซื้อ 10,000 ชิ้น", "เริ่มประชุม AI", "AI วิเคราะห์และเสนอแผน", "Supplier Delay +2 วัน", "ระบบเห็นความเสี่ยงใหม่", "AI ปรับแผน", "ผู้บริหารอนุมัติ", "บันทึกการตัดสินใจ"],
   en: ["Order: 10,000 pcs", "Start AI meeting", "AI analyses and proposes", "Supplier delay +2 days", "New risk detected", "AI re-plans", "Manager approves", "Decision recorded"],
 };
-/** Team mascot: the ByteBunny rabbit */
-function BunnyMark({ size = 40 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden className="nx-bunny shrink-0">
-      <rect width="40" height="40" rx="10" fill="#0f1b33" />
-      <g className="nx-ear-l">
-        <g transform="rotate(-14 15.5 20)">
-          <rect x="12" y="3.5" width="7" height="18" rx="3.5" fill="#fff" />
-          <rect x="14.3" y="6.8" width="2.4" height="10.5" rx="1.2" fill="#3b7bff" />
-        </g>
-      </g>
-      <g className="nx-ear-r">
-        <g transform="rotate(12 24.5 20)">
-          <rect x="21" y="3.5" width="7" height="18" rx="3.5" fill="#fff" />
-          <rect x="23.3" y="6.8" width="2.4" height="10.5" rx="1.2" fill="#3b7bff" />
-        </g>
-      </g>
-      <ellipse cx="20" cy="26" rx="10" ry="8.8" fill="#fff" />
-      <circle cx="16.4" cy="25" r="1.35" fill="#0f1b33" />
-      <circle cx="23.6" cy="25" r="1.35" fill="#0f1b33" />
-      <path d="M18.8 28h2.4l-1.2 1.3z" fill="#3b7bff" />
-      <circle cx="13.6" cy="28.2" r="1.3" fill="#3b7bff" opacity=".25" />
-      <circle cx="26.4" cy="28.2" r="1.3" fill="#3b7bff" opacity=".25" />
-    </svg>
-  );
-}
 
 function BoothStart({ onStart }: { onStart: () => void }) {
   const t = useT();
@@ -1967,6 +2056,14 @@ html,body{color-scheme:only light;background:#fff}
 @keyframes nx-scan-life{0%,92%{opacity:1}100%{opacity:0}}
 /* the AI has an answer: light sweeps across the plan it picked */
 .nx .nx-spot .nx-plan-on::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.85) 50%,transparent 70%);transform:translateX(-110%);animation:nx-sweep 1.2s .4s ease-in-out 2;pointer-events:none}
+/* booth game */
+.nx .nx-game .nx-rc-h::after{display:none}
+.nx .nx-game{background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef3fb 100%);animation:nx-fade .35s ease-out both}
+.nx .nx-crisis{border-color:color-mix(in srgb,var(--c) 30%,#fff);animation:nx-deal .6s cubic-bezier(.22,1,.36,1) both,nx-float 4s ease-in-out infinite;transition:transform .2s,box-shadow .2s,border-color .2s}
+.nx .nx-crisis:hover{border-color:var(--c);box-shadow:0 24px 50px -18px var(--c)}
+@keyframes nx-float{0%,100%{translate:0 0}50%{translate:0 -10px}}
+.nx .nx-pulse-btn{animation:nx-pbtn 1.6s ease-in-out infinite}
+@keyframes nx-pbtn{0%,100%{box-shadow:0 0 0 0 rgba(21,128,61,.45)}50%{box-shadow:0 0 0 18px rgba(21,128,61,0)}}
 .nx .nx-card{border-color:var(--nx-line);background:#fff;box-shadow:0 1px 3px rgba(15,27,51,.05);transition:border-color .4s,background-color .4s,box-shadow .4s}
 .nx .nx-card-ok{border-color:var(--nx-green-line);background:linear-gradient(180deg,#f2fbf5,#fff 70%);box-shadow:0 10px 26px -16px rgba(21,128,61,.55)}
 .nx .nx-card-no{border-color:var(--nx-red-line);background:linear-gradient(180deg,#fff6f6,#fff 70%)}
