@@ -36,6 +36,7 @@ import {
 import { baht, compute, DEFAULT_INPUTS, EVENTS, HORIZON, num, pct, pl, QC_DAYS, riskLabel, tr, validate, type EventId, type Inputs, type Lang, type Plan, type PlanId, type Result, type Risk } from "./engine";
 import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./narrative";
 import { asset } from "@/lib/asset";
+import { confetti, shake } from "./fx";
 import { liveMeeting } from "./live";
 import { alertText, primeVoices, speak, stopVoice, summaryText, type VoiceSource } from "./voice";
 
@@ -211,6 +212,13 @@ function Demo() {
   const [booth, setBooth] = useState<"off" | "arm" | "on">("off");
   const [visiting, setVisiting] = useState(false);
   const [card, setCard] = useState<EventId | null>(null);
+  const [cardOut, setCardOut] = useState(false);
+  const [scan, setScan] = useState(0); // a radar sweep across the screen when the AI notices an event
+  useEffect(() => {
+    if (!scan) return;
+    const t = setTimeout(() => setScan(0), 2700);
+    return () => clearTimeout(t);
+  }, [scan]);
   const [now, setNow] = useState(0);
   const lastTouch = useRef(0);
   const boothRef = useRef(false);
@@ -380,6 +388,7 @@ function Demo() {
       setEvents((e) => [...e, id]);
       setForm(toForm(next));
       const tok = ++alertToken.current;
+      setScan(Date.now());
       const r1 = validate(next, lang).length ? null : compute(next, lang);
       const said = r1 ? announce(alertText(id, next, r1, lang), tok) : Promise.resolve();
       return said.then(() => (alertToken.current === tok ? runMeeting(next) : false));
@@ -392,6 +401,11 @@ function Demo() {
     if (!decided) return;
     const plan = decided.plans.find((p) => p.id === selected);
     if (!plan || !plan.feasible) return;
+    if (action === "approved") {
+      const b = document.getElementById("nx-approve")?.getBoundingClientRect();
+      if (b) confetti(b.left + b.width / 2, b.top + b.height / 2);
+      shake(document.getElementById("nx-plans"));
+    }
     const summary =
       action === "approved"
         ? T(`อนุมัติ ${plan.nameEn} (${plan.name}): ${plan.deliveryNote} · กำไรประมาณ ${plan.profit === null ? "-" : baht(plan.profit)} · ความเสี่ยง${plan.risk}`, `Approved ${plan.nameEn} (${plan.name}): ${plan.deliveryNote} · profit about ${plan.profit === null ? "-" : baht(plan.profit)} · ${riskLabel(plan.risk, "en")} risk`)
@@ -418,8 +432,11 @@ function Demo() {
         const ev = ORDER[round % ORDER.length];
         if (boothRef.current) {
           setCard(ev);
-          await sleep(3800);
+          await sleep(3400);
+          setCardOut(true); // curtain up
+          await sleep(750);
           setCard(null);
+          setCardOut(false);
           if (!alive()) return;
         }
         await sleep(50);
@@ -577,7 +594,8 @@ function Demo() {
       />
       {alert && <VoiceAlert text={alert.text} src={alert.src} kind={alert.kind} big={booth === "on"} onClose={cancelAlert} />}
       {booth === "arm" && <BoothStart onStart={startBooth} />}
-      {card && <RoundCard ev={card} />}
+      {card && <RoundCard ev={card} out={cardOut} />}
+      {scan > 0 && <div key={scan} className="nx-scan" aria-hidden />}
       {booth === "on" && <BoothQr />}
       {booth === "on" && visiting && (
         <div className="nx-visit fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[var(--nx-blue-line)] bg-white py-2 pl-4 pr-2 text-[15px] shadow-xl">
@@ -795,23 +813,36 @@ function BoothStart({ onStart }: { onStart: () => void }) {
   );
 }
 
-function RoundCard({ ev }: { ev: EventId }) {
+function RoundCard({ ev, out }: { ev: EventId; out: boolean }) {
   const t = useT();
   const lang = useLang();
+  const words = t("ERP ที่คิดก่อน เตือนก่อน และให้คนตัดสินใจ", "The ERP that thinks ahead, speaks up first, and lets people decide").split(" ");
   return (
-    <div className="nx-card-in fixed inset-0 z-[60] flex flex-col items-center justify-center px-8 text-center" style={{ background: "radial-gradient(circle at 50% 40%, #ffffff 0%, #f3f6fb 100%)" }} aria-live="polite">
-      <span className="flex items-center gap-4">
-        <BunnyMark size={64} />
-        <span className="nx-wordmark text-[40px] leading-none">
+    <div className={`nx-rc fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden px-8 text-center ${out ? "nx-rc-out" : ""}`} aria-live="polite">
+      <div className="nx-rc-glow" aria-hidden />
+      <span className="relative flex items-center gap-4">
+        <span className="nx-rc-bunny">
+          <BunnyMark size={72} />
+        </span>
+        <span className="nx-wordmark nx-rc-word text-[42px] leading-none">
           NEXORA<span className="text-[var(--nx-blue)]"> AI</span>
         </span>
       </span>
-      <h2 className="mt-6 max-w-[1100px] text-[54px] font-bold leading-[1.15] text-[var(--nx-text)]">{t("ERP ที่คิดก่อน เตือนก่อน และให้คนตัดสินใจ", "The ERP that thinks ahead, speaks up first, and lets people decide")}</h2>
-      <div className="mt-8 flex items-center gap-3 rounded-full border border-[var(--nx-amber-line)] bg-[var(--nx-amber-soft)] px-6 py-3 text-[24px] text-[var(--nx-amber)]">
-        <TriangleAlert size={24} /> {t("รอบนี้", "This round")}: <b>{EV_LABEL[ev][lang === "en" ? 1 : 0]}</b>
+      <h2 className="nx-rc-h relative mt-7 max-w-[1180px] text-[58px] font-bold leading-[1.15] text-[var(--nx-text)]">
+        {words.map((w, i) => (
+          <span key={i} className="nx-rc-wd" style={{ animationDelay: `${380 + i * 110}ms` }}>
+            {w}{" "}
+          </span>
+        ))}
+      </h2>
+      <div className="nx-rc-pill relative mt-9 flex items-center gap-3 rounded-full border border-[var(--nx-amber-line)] bg-[var(--nx-amber-soft)] px-7 py-3.5 text-[26px] text-[var(--nx-amber)]" style={{ animationDelay: `${520 + words.length * 110}ms` }}>
+        <span className="nx-rc-wave" aria-hidden style={{ animationDelay: `${640 + words.length * 110}ms` }} />
+        <TriangleAlert size={26} /> {t("รอบนี้", "This round")}: <b>{EV_LABEL[ev][lang === "en" ? 1 : 0]}</b>
       </div>
-      <p className="mt-5 text-[22px] text-[var(--nx-muted)]">{t("ดู AI ตรวจพบ พูดเตือน ประชุมทุกแผนก และเสนอแผนให้คนอนุมัติ", "Watch the AI notice it, speak up, gather every department and propose a plan for a person to approve")}</p>
-      <p className="mt-10 text-[15px] text-[var(--nx-faint)]">{t("ข้อมูลโรงงานในเดโมเป็นข้อมูลจำลอง", "All factory data in this demo is simulated")}</p>
+      <p className="nx-rc-sub relative mt-6 text-[22px] text-[var(--nx-muted)]" style={{ animationDelay: `${820 + words.length * 110}ms` }}>
+        {t("ดู AI ตรวจพบ พูดเตือน ประชุมทุกแผนก และเสนอแผนให้คนอนุมัติ", "Watch the AI notice it, speak up, gather every department and propose a plan for a person to approve")}
+      </p>
+      <p className="relative mt-10 text-[15px] text-[var(--nx-faint)]">{t("ข้อมูลโรงงานในเดโมเป็นข้อมูลจำลอง", "All factory data in this demo is simulated")}</p>
     </div>
   );
 }
@@ -1574,7 +1605,7 @@ function DecisionPanel({
                   aria-checked={on}
                   disabled={!p.feasible}
                   onClick={() => onSelect(p.id)}
-                  className={`nx-plan nx-deal w-full rounded-xl border px-3 py-2 text-left ${on ? "nx-plan-on" : ""} ${!p.feasible ? "opacity-55" : ""}`}
+                  className={`nx-plan nx-deal relative w-full overflow-hidden rounded-xl border px-3 py-2 text-left ${on ? "nx-plan-on" : ""} ${!p.feasible ? "opacity-55" : ""}`}
                   style={{ animationDelay: `${pi * 80}ms` }}
                 >
                   <div className="flex items-center gap-2">
@@ -1909,6 +1940,34 @@ html,body{color-scheme:only light;background:#fff}
 .nx .nx-bunny .nx-ear-l,.nx .nx-bunny .nx-ear-r{transform-box:fill-box;transform-origin:50% 100%}
 .nx .nx-bunny .nx-ear-r{animation:nx-ear 5s ease-in-out infinite}
 @keyframes nx-ear{0%,86%,100%{transform:none}90%{transform:rotate(14deg)}94%{transform:rotate(-4deg)}}
+/* round card: cinematic intro, curtain-up exit */
+.nx .nx-rc{background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef3fb 100%);animation:nx-fade .35s ease-out both}
+.nx .nx-rc-out{animation:nx-rc-up .75s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes nx-rc-up{to{transform:translateY(-100%);opacity:.6}}
+.nx .nx-rc-glow{position:absolute;left:50%;top:44%;width:1100px;height:1100px;margin:-550px 0 0 -550px;border-radius:50%;background:conic-gradient(from 0deg,rgba(59,123,255,.10),rgba(34,163,90,.08),rgba(245,158,11,.08),rgba(59,123,255,.10));filter:blur(60px);animation:nx-spin2 14s linear infinite}
+@keyframes nx-spin2{to{transform:rotate(360deg)}}
+.nx .nx-rc-bunny{display:inline-block;animation:nx-rc-drop .9s cubic-bezier(.3,1.6,.45,1) both}
+@keyframes nx-rc-drop{0%{opacity:0;transform:translateY(-160px) scale(.6) rotate(-18deg)}60%{opacity:1}100%{transform:none}}
+.nx .nx-rc-word{animation:nx-rc-track .9s .15s cubic-bezier(.22,1,.36,1) both}
+@keyframes nx-rc-track{from{opacity:0;letter-spacing:.5em;filter:blur(8px)}to{opacity:1;letter-spacing:.06em;filter:none}}
+.nx .nx-rc-wd{display:inline-block;white-space:pre;animation:nx-rc-wd .7s cubic-bezier(.22,1,.36,1) both}
+@keyframes nx-rc-wd{from{opacity:0;transform:translateY(46px) rotateX(55deg);filter:blur(14px)}to{opacity:1;transform:none;filter:none}}
+.nx .nx-rc-h{perspective:800px}
+.nx .nx-rc-h::after{content:"";position:absolute;inset:-10px -40px;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.9) 50%,transparent 60%);transform:translateX(-120%);animation:nx-sweep 1.3s 1.25s ease-in-out forwards;pointer-events:none}
+.nx .nx-rc-pill{animation:nx-rc-slam .55s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes nx-rc-slam{0%{opacity:0;transform:scale(2.2)}55%{opacity:1;transform:scale(.94)}75%{transform:scale(1.03) rotate(-1deg)}100%{transform:none}}
+.nx .nx-rc-wave{position:absolute;inset:-2px;border-radius:999px;border:3px solid #f59e0b;opacity:0;animation:nx-rc-wave 1.1s ease-out both}
+@keyframes nx-rc-wave{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.6,2.4)}}
+.nx .nx-rc-sub{animation:nx-in .6s ease-out both}
+/* the AI notices an event: radar sweep + amber edge pulse */
+.nx .nx-scan{position:fixed;inset:0;z-index:44;pointer-events:none;animation:nx-scan-life 2.6s linear forwards}
+.nx .nx-scan::before{content:"";position:absolute;left:0;right:0;top:-160px;height:160px;background:linear-gradient(180deg,transparent,rgba(245,158,11,.10) 70%,rgba(245,158,11,.55) 98%,rgba(255,255,255,.9));box-shadow:0 2px 24px rgba(245,158,11,.6);animation:nx-scan-move 1.5s cubic-bezier(.45,0,.2,1) forwards}
+.nx .nx-scan::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 4px rgba(245,158,11,.9),inset 0 0 120px rgba(245,158,11,.35);animation:nx-edge .65s ease-in-out 3 alternate}
+@keyframes nx-scan-move{to{transform:translateY(calc(100vh + 160px))}}
+@keyframes nx-edge{from{opacity:0}to{opacity:1}}
+@keyframes nx-scan-life{0%,92%{opacity:1}100%{opacity:0}}
+/* the AI has an answer: light sweeps across the plan it picked */
+.nx .nx-spot .nx-plan-on::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.85) 50%,transparent 70%);transform:translateX(-110%);animation:nx-sweep 1.2s .4s ease-in-out 2;pointer-events:none}
 .nx .nx-card{border-color:var(--nx-line);background:#fff;box-shadow:0 1px 3px rgba(15,27,51,.05);transition:border-color .4s,background-color .4s,box-shadow .4s}
 .nx .nx-card-ok{border-color:var(--nx-green-line);background:linear-gradient(180deg,#f2fbf5,#fff 70%);box-shadow:0 10px 26px -16px rgba(21,128,61,.55)}
 .nx .nx-card-no{border-color:var(--nx-red-line);background:linear-gradient(180deg,#fff6f6,#fff 70%)}
