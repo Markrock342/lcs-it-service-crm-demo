@@ -3,6 +3,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import {
   Boxes,
   Lightbulb,
+  Volume2,
+  VolumeX,
   Sparkles,
   Check,
   CircleCheck,
@@ -34,6 +36,7 @@ import {
 import { baht, compute, DEFAULT_INPUTS, EVENTS, HORIZON, num, pct, pl, QC_DAYS, riskLabel, tr, validate, type EventId, type Inputs, type Lang, type Plan, type PlanId, type Result, type Risk } from "./engine";
 import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./narrative";
 import { liveMeeting } from "./live";
+import { alertText, primeVoices, speak, stopVoice, type VoiceSource } from "./voice";
 
 // ---------------------------------------------------------------- language
 const LangCtx = createContext<Lang>("th");
@@ -155,6 +158,35 @@ function Demo() {
   const [editing, setEditing] = useState(false);
   // spotlight on panel 4 right after a meeting finishes: "in" = dimmed, "out" = fading away
   const [spot, setSpot] = useState<"in" | "out" | null>(null);
+  // AI voice alert: the AI speaks first when it notices an event, then calls the agents together
+  const [alert, setAlert] = useState<{ text: string; src: VoiceSource | "loading" | "muted" } | null>(null);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const alertToken = useRef(0);
+  useEffect(() => {
+    primeVoices();
+    try {
+      if (localStorage.getItem("nx-voice") === "off") setVoiceOn(false);
+    } catch {
+      /* storage blocked */
+    }
+    return () => stopVoice();
+  }, []);
+  const toggleVoice = () => {
+    setVoiceOn((v) => {
+      try {
+        localStorage.setItem("nx-voice", v ? "off" : "on");
+      } catch {
+        /* storage blocked */
+      }
+      if (v) stopVoice();
+      return !v;
+    });
+  };
+  const cancelAlert = () => {
+    alertToken.current++;
+    stopVoice();
+    setAlert(null);
+  };
   const [lang, setLang] = useState<Lang>("th");
   const T = tr(lang);
   useEffect(() => {
@@ -268,10 +300,31 @@ function Demo() {
     setDemo({ running: false, step: 0 });
     setEditing(false);
     setSpot(null);
+    alertToken.current++;
+    stopVoice();
+    setAlert(null);
   }, []);
 
+  const announce = useCallback(
+    async (text: string, tok: number) => {
+      const alive = () => alertToken.current === tok;
+      setAlert({ text, src: voiceOn ? "loading" : "muted" });
+      const t0 = Date.now();
+      let src: VoiceSource = "none";
+      if (voiceOn) src = await speak(text, lang, (s) => alive() && setAlert({ text, src: s }));
+      if (!alive()) return;
+      if (src === "none") {
+        if (voiceOn) setAlert({ text, src: "none" });
+        await sleep(Math.max(0, 4500 - (Date.now() - t0))); // give people time to read the caption
+      } else await sleep(350);
+      if (alive()) setAlert(null);
+    },
+    [lang, voiceOn],
+  );
+
+  // an event happens: the AI speaks up first, then calls the agents together without being asked
   const applyEvent = useCallback(
-    (id: EventId, current: Form, meetingActive: boolean) => {
+    (id: EventId, current: Form) => {
       const cur = fromForm(current);
       if (validate(cur, lang).length) {
         setFlash(T("ข้อมูลไม่ถูกต้อง แก้ก่อนจำลองเหตุการณ์", "Fix the invalid inputs before running an event"));
@@ -283,10 +336,12 @@ function Demo() {
       setBefore({ result: r0, rec: r0.recommended, label: ev.title });
       setEvents((e) => [...e, id]);
       setForm(toForm(next));
-      if (meetingActive) return runMeeting(next);
-      return Promise.resolve(true);
+      const tok = ++alertToken.current;
+      const r1 = validate(next, lang).length ? null : compute(next, lang);
+      const said = r1 ? announce(alertText(id, next, r1, lang), tok) : Promise.resolve();
+      return said.then(() => (alertToken.current === tok ? runMeeting(next) : false));
     },
-    [runMeeting, lang, T],
+    [runMeeting, announce, lang, T],
   );
 
   // ---------------------------------------------------------- approval
@@ -321,7 +376,7 @@ function Demo() {
       if (!(await p1) || !alive()) return;
       await sleep(3200);
       await step(4, 400);
-      const p2 = applyEvent("supplierDelay", toForm(DEFAULT_INPUTS), true);
+      const p2 = applyEvent("supplierDelay", toForm(DEFAULT_INPUTS));
       await step(5, 2600);
       await step(6);
       if (!(await p2) || !alive()) return;
@@ -339,6 +394,7 @@ function Demo() {
   };
   const stopDemo = () => {
     demoToken.current++;
+    cancelAlert();
     setDemo({ running: false, step: 0 });
   };
 
@@ -365,6 +421,7 @@ function Demo() {
   // switching language rebuilds what is already on screen in the new language
   const switchLang = (l: Lang) => {
     if (l === lang || busy) return;
+    cancelAlert();
     setLang(l);
     try {
       localStorage.setItem("nx-lang", l);
@@ -400,7 +457,10 @@ function Demo() {
         onFullscreen={toggleFullscreen}
         onLang={switchLang}
         langLocked={busy || demo.running}
+        voiceOn={voiceOn}
+        onVoice={toggleVoice}
       />
+      {alert && <VoiceAlert text={alert.text} src={alert.src} onClose={cancelAlert} />}
       {(demo.running || demo.step === 8) && <DemoStrip step={demo.step} running={demo.running} onStop={stopDemo} onClose={() => setDemo({ running: false, step: 0 })} />}
       {flash && (
         <div role="status" className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-lg border border-[var(--nx-red-line)] bg-white px-4 py-2.5 text-[15px] shadow-xl">
@@ -431,7 +491,7 @@ function Demo() {
           <WhatIfPanel
             disabled={!result || busy}
             events={events}
-            onEvent={(id) => applyEvent(id, form, meeting.status !== "idle")}
+            onEvent={(id) => applyEvent(id, form)}
             before={before}
             after={result}
             afterRec={ready ? recommended : undefined}
@@ -476,7 +536,7 @@ function Demo() {
 }
 
 // ---------------------------------------------------------------- header
-function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () => void; demoRunning: boolean; onReset: () => void; fullscreen: boolean; onFullscreen: () => void; onLang: (l: Lang) => void; langLocked: boolean }) {
+function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () => void; demoRunning: boolean; onReset: () => void; fullscreen: boolean; onFullscreen: () => void; onLang: (l: Lang) => void; langLocked: boolean; voiceOn: boolean; onVoice: () => void }) {
   const t = useT();
   const lang = useLang();
   return (
@@ -516,6 +576,9 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
               Live AI
             </button>
           </div>
+          <button onClick={p.onVoice} className={`nx-btn ${p.voiceOn ? "text-[var(--nx-blue)]" : "text-[var(--nx-muted)]"}`} aria-pressed={p.voiceOn} title={t("AI พูดแจ้งเตือนเมื่อเกิดเหตุการณ์", "The AI speaks up when something happens")}>
+            {p.voiceOn ? <Volume2 size={16} /> : <VolumeX size={16} />} {t("เสียง AI", "AI voice")}
+          </button>
           <button onClick={p.onDemo} className="nx-btn nx-btn-primary">
             {p.demoRunning ? <Square size={15} /> : <Presentation size={16} />}
             {p.demoRunning ? t("หยุด Demo", "Stop demo") : "DEMO MODE"}
@@ -529,6 +592,39 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
         </div>
       </div>
     </header>
+  );
+}
+
+function VoiceAlert({ text, src, onClose }: { text: string; src: VoiceSource | "loading" | "muted"; onClose: () => void }) {
+  const t = useT();
+  const talking = src === "elevenlabs" || src === "browser";
+  const note = { loading: t("กำลังเตรียมเสียง…", "Preparing the voice…"), elevenlabs: "ElevenLabs voice", browser: t("เสียงของเบราว์เซอร์", "Browser voice"), none: t("เบราว์เซอร์นี้ไม่มีเสียงภาษานี้ แสดงเป็นข้อความแทน", "No voice for this language here; showing captions"), muted: t("ปิดเสียงอยู่ แสดงเป็นข้อความ", "Voice is off; showing captions") }[src];
+  return (
+    <div role="alert" aria-live="assertive" className="nx-alert fixed left-1/2 top-[72px] z-50 w-[min(720px,calc(100vw-24px))] -translate-x-1/2">
+      <div className="flex items-start gap-3.5 rounded-2xl border border-[var(--nx-amber-line)] bg-white px-4 py-3.5 shadow-[0_18px_50px_-12px_rgba(15,27,51,.35)]">
+        <span className={`nx-alert-ava relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ${talking ? "nx-alert-talk" : ""}`}>
+          <Workflow size={20} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+            <span className="font-semibold text-[var(--nx-amber)]">{t("AI แจ้งเตือนก่อน ไม่ต้องรอให้ถาม", "The AI speaks up first")}</span>
+            {talking && (
+              <span className="nx-wave" aria-hidden style={{ color: "var(--nx-amber)" }}>
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+            <span className="text-[var(--nx-faint)]">{note}</span>
+            <button onClick={onClose} className="ml-auto rounded p-0.5 text-[var(--nx-faint)] hover:text-[var(--nx-text)]" aria-label={t("ปิด", "Close")}>
+              <X size={15} />
+            </button>
+          </div>
+          <p className="mt-1 text-[16.5px] leading-snug text-[var(--nx-text)]">{text}</p>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1592,6 +1688,11 @@ html,body{color-scheme:only light;background:#fff}
 .nx .nx-caret{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--c);animation:nx-pulse .7s steps(2) infinite}
 .nx .nx-evid>li,.nx .nx-evid>span{animation:nx-in .4s cubic-bezier(.2,.8,.2,1) both}
 .nx .nx-typing{animation:nx-in .35s ease-out both}
+.nx .nx-alert{animation:nx-alert .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes nx-alert{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+.nx .nx-alert-ava{background:linear-gradient(135deg,#f59e0b,#b45f06)}
+.nx .nx-alert-talk::before,.nx .nx-alert-talk::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #f59e0b;animation:nx-ring 1.4s ease-out infinite}
+.nx .nx-alert-talk::after{animation-delay:.7s}
 .nx .nx-card{border-color:var(--nx-line);background:#fff;box-shadow:0 1px 3px rgba(15,27,51,.05);transition:border-color .4s,background-color .4s,box-shadow .4s}
 .nx .nx-card-ok{border-color:var(--nx-green-line);background:linear-gradient(180deg,#f2fbf5,#fff 70%);box-shadow:0 10px 26px -16px rgba(21,128,61,.55)}
 .nx .nx-card-no{border-color:var(--nx-red-line);background:linear-gradient(180deg,#fff6f6,#fff 70%)}

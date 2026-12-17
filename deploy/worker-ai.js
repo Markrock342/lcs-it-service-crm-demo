@@ -140,3 +140,49 @@ async function ai(request, env) {
   }
   return J({ error: "upstream", detail: why }, 502);
 }
+
+// /api/tts — server-side proxy to ElevenLabs text-to-speech. The key lives only in the Pages secret ELEVENLABS_API_KEY.
+// Optional: ELEVENLABS_VOICE_ID (voice) and ELEVENLABS_MODEL (model id). Without the key the client falls back to the browser voice.
+const TTS_CACHE = new Map();
+async function tts(request, env) {
+  if (request.method !== "POST") return J({ error: "method" }, 405);
+  const origin = request.headers.get("origin");
+  const allowed = [new URL(request.url).origin, "https://www.limitcode.shop", "https://limitcode.shop"];
+  if (origin && !allowed.includes(origin)) return J({ error: "origin" }, 403);
+  if (!env || !env.ELEVENLABS_API_KEY) return J({ error: "not configured" }, 503);
+  let b;
+  try {
+    b = await request.json();
+  } catch {
+    return J({ error: "bad json" }, 400);
+  }
+  const text = typeof b.text === "string" ? b.text.trim().slice(0, 400) : "";
+  const lang = b.lang === "en" ? "en" : "th";
+  if (!text) return J({ error: "no text" }, 400);
+  const k = lang + "|" + text;
+  const hit = TTS_CACHE.get(k);
+  if (hit) return new Response(hit, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store", "x-tts": "cache" } });
+  const voice = env.ELEVENLABS_VOICE_ID || "JBFqnCBsd6RMkjVDRZzb";
+  const models = [env.ELEVENLABS_MODEL, "eleven_v3", "eleven_flash_v2_5", "eleven_multilingual_v2"].filter((m, i, a) => m && a.indexOf(m) === i);
+  let last = "";
+  for (const model_id of models) {
+    try {
+      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`, {
+        method: "POST",
+        headers: { "xi-api-key": env.ELEVENLABS_API_KEY, "content-type": "application/json", accept: "audio/mpeg" },
+        body: JSON.stringify({ text, model_id, language_code: lang, voice_settings: { stability: 0.5, similarity_boost: 0.75 } }),
+      });
+      if (r.ok) {
+        const buf = await r.arrayBuffer();
+        if (TTS_CACHE.size > 60) TTS_CACHE.clear();
+        TTS_CACHE.set(k, buf);
+        return new Response(buf, { headers: { "content-type": "audio/mpeg", "cache-control": "no-store", "x-tts-model": model_id } });
+      }
+      last = r.status + " " + (await r.text()).slice(0, 160);
+      if (r.status === 401 || r.status === 429) break;
+    } catch (e) {
+      last = String(e).slice(0, 160);
+    }
+  }
+  return J({ error: "tts failed", detail: last }, 502);
+}

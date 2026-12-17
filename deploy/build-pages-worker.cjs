@@ -28,9 +28,10 @@ export default {
       // served behind a path rewrite (limitcode.shop/demo_erp_ai): never redirect to this host, serve page paths with or without "/"
       if (p === "/" || p === BASE) return new Response(null, { status: 308, headers: { location: BASE + "/" + url.search } });
       if (p.startsWith(BASE + "/")) p = p.slice(BASE.length);
-      if (p !== "/api/ai" && !p.endsWith("/") && !F[p] && F[p + "/index.html"]) p += "/";
+      if (p !== "/api/ai" && p !== "/api/tts" && !p.endsWith("/") && !F[p] && F[p + "/index.html"]) p += "/";
     }
     if (p === "/api/ai") return ai(request, env);
+    if (p === "/api/tts") return tts(request, env);
     if (!p.endsWith("/") && !F[p] && F[p + "/index.html"]) return new Response(null, { status: 308, headers: { location: BASE + p + "/" + url.search } });
     if (p.endsWith("/")) p += "index.html";
     const f = F[p];
