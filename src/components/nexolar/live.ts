@@ -40,14 +40,14 @@ export async function liveMeeting(r: Result, sim: Msg[], lang: Lang = "th"): Pro
   const slots = sim.filter((m) => (SLOTS as readonly string[]).includes(m.key));
   const facts = Object.fromEntries(slots.map((m) => [m.key, [m.finding, ...m.evidence, ...(m.proposal ? [`${lang === "en" ? "Proposal" : "ข้อเสนอ"}: ${m.proposal}`] : [])]]));
   const taskEn = [
-    "This is not a chat with the user. Write what each department's AI agent says in the NEXOLAR AI meeting room.",
+    "This is not a chat with the user. Write what each department's AI agent says in the NEXORA AI meeting room.",
     "Each agent has a list of verified facts. Rephrase them as one natural spoken English sentence of at most 25 words that anyone can follow.",
     "Do not add any fact, number or opinion that is not in that agent's facts, do not change the meaning, and do not argue against the proposal in the facts.",
     "\"Day 5\" means a calendar day, not a number of days. Use \"pieces\" and \"material\". Write in English only.",
     `Answer as a JSON object with the same keys as facts: {${slots.map((m) => `"${m.key}": "..."`).join(", ")}}`,
   ].join("\n");
   const taskTh = [
-    "งานนี้ไม่ใช่การคุยกับผู้ใช้ ให้เขียนบทพูดของ AI Agent แต่ละแผนกในห้องประชุมของ NEXOLAR AI ไม่ต้องใช้คำลงท้าย ค่ะ/คะ/ครับ",
+    "งานนี้ไม่ใช่การคุยกับผู้ใช้ ให้เขียนบทพูดของ AI Agent แต่ละแผนกในห้องประชุมของ NEXORA AI ไม่ต้องใช้คำลงท้าย ค่ะ/คะ/ครับ",
     "แต่ละ agent มีรายการข้อเท็จจริงที่ตรวจแล้ว (facts) ให้เรียบเรียงเป็นภาษาไทยที่พูดเป็นธรรมชาติ 1 ประโยค ไม่เกิน 25 คำ คนทั่วไปฟังเข้าใจ",
     "ห้ามเพิ่มข้อเท็จจริง ตัวเลข หรือความเห็นที่ไม่มีใน facts ของ agent นั้น ห้ามเปลี่ยนความหมาย ห้ามใช้ศัพท์เทคนิคเช่น buffer, bottleneck ให้ใช้คำไทยแทน",
     "คำว่า \"วันที่ 5\" คือวันที่ในปฏิทิน ไม่ใช่จำนวนวัน ใช้คำว่า ชิ้น และ วัตถุดิบ ห้ามแย้งข้อเสนอใน facts",

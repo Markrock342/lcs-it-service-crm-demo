@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { baht, compute, DEFAULT_INPUTS, EVENTS, HORIZON, num, pct, pl, QC_DAYS, riskLabel, tr, validate, type EventId, type Inputs, type Lang, type Plan, type PlanId, type Result, type Risk } from "./engine";
 import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./narrative";
+import { asset } from "@/lib/asset";
 import { liveMeeting } from "./live";
 import { alertText, primeVoices, speak, stopVoice, summaryText, type VoiceSource } from "./voice";
 
@@ -49,7 +50,7 @@ const AGENTS: Record<AgentId, { name: string; short: string; role: string; roleE
   inventory: { name: "Inventory Agent", short: "Inventory", role: "วัตถุดิบ สต๊อก ผู้ขาย", roleEn: "Material, stock, suppliers", color: "#c2680a", icon: Boxes },
   production: { name: "Production Agent", short: "Production", role: "กำลังผลิต คิวเครื่อง", roleEn: "Capacity, machine schedule", color: "#0f8a7e", icon: Factory },
   finance: { name: "Finance Agent", short: "Finance", role: "ต้นทุน กำไร ความเสี่ยง", roleEn: "Cost, profit, risk", color: "#7c4dd6", icon: Wallet },
-  orchestrator: { name: "NEXOLAR Orchestrator", short: "Orchestrator", role: "ประสานทุกแผนก · สรุปให้ผู้บริหาร", roleEn: "Coordinates teams, briefs managers", color: "#1f5fe0", icon: Workflow },
+  orchestrator: { name: "NEXORA Orchestrator", short: "Orchestrator", role: "ประสานทุกแผนก · สรุปให้ผู้บริหาร", roleEn: "Coordinates teams, briefs managers", color: "#1f5fe0", icon: Workflow },
   engine: { name: "Constraint Engine", short: "Engine", role: "ตรวจความเป็นไปได้", roleEn: "Checks feasibility", color: "#4a5872", icon: Cpu },
 };
 const SEATS: AgentId[] = ["sales", "inventory", "orchestrator", "production", "finance"];
@@ -202,7 +203,18 @@ function Demo() {
     }
     const l = fromUrl === "en" || fromUrl === "th" ? fromUrl : saved === "en" ? "en" : null;
     if (l) setLang(l);
+    // ?booth=1: kiosk for a booth TV. Loops on its own, visitors can try it, it goes back to looping when left alone
+    if (new URLSearchParams(window.location.search).get("booth") === "1") setBooth("arm");
   }, []);
+
+  // ---------------------------------------------------------- booth mode
+  const [booth, setBooth] = useState<"off" | "arm" | "on">("off");
+  const [visiting, setVisiting] = useState(false);
+  const [card, setCard] = useState<EventId | null>(null);
+  const [now, setNow] = useState(0);
+  const lastTouch = useRef(0);
+  const boothRef = useRef(false);
+  boothRef.current = booth === "on";
 
   const meetingToken = useRef(0);
   const demoToken = useRef(0);
@@ -404,6 +416,12 @@ function Demo() {
     try {
       for (;;) {
         const ev = ORDER[round % ORDER.length];
+        if (boothRef.current) {
+          setCard(ev);
+          await sleep(3800);
+          setCard(null);
+          if (!alive()) return;
+        }
         await sleep(50);
         await step(1, 2600);
         await step(2, 600);
@@ -479,6 +497,63 @@ function Demo() {
   // which area the presenter should look at during DEMO MODE
   const focus = !demo.running ? "" : demo.step <= 1 ? "kpi" : demo.step <= 3 || demo.step === 6 ? "room" : demo.step <= 5 ? "whatif" : "decide";
 
+  // booth: any real touch/click/key from a visitor pauses the loop; 30 s with nobody touching it brings the loop back
+  const IDLE_MS = 30000;
+  const busyRef = useRef(false);
+  busyRef.current = busy || !!alert;
+  const runningRef = useRef(false);
+  runningRef.current = demo.running;
+  useEffect(() => {
+    if (booth !== "on") return;
+    const touch = () => {
+      lastTouch.current = Date.now();
+      setNow(Date.now());
+      if (runningRef.current) {
+        demoToken.current++;
+        cancelAlert();
+        setCard(null);
+        setDemo({ running: false, step: 0 });
+      }
+      setVisiting(true);
+    };
+    const opts = { capture: true, passive: true } as const;
+    window.addEventListener("pointerdown", touch, opts);
+    window.addEventListener("keydown", touch, opts);
+    window.addEventListener("wheel", touch, opts);
+    return () => {
+      window.removeEventListener("pointerdown", touch, opts);
+      window.removeEventListener("keydown", touch, opts);
+      window.removeEventListener("wheel", touch, opts);
+    };
+  }, [booth]);
+  useEffect(() => {
+    if (booth !== "on" || !visiting) return;
+    const id = setInterval(() => {
+      // while the AI is still working for the visitor, the 30 s have not started yet
+      if (busyRef.current) lastTouch.current = Date.now();
+      setNow(Date.now());
+      if (Date.now() - lastTouch.current >= IDLE_MS) {
+        setVisiting(false);
+        void startDemo();
+      }
+    }, 1000);
+    return () => clearInterval(id);
+    // startDemo is recreated each render; the interval only needs the latest at fire time
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [booth, visiting]);
+  const startBooth = () => {
+    try {
+      void document.documentElement.requestFullscreen?.();
+    } catch {
+      /* full screen not allowed */
+    }
+    boothRef.current = true; // the loop reads it before the next render
+    setBooth("on");
+    setVisiting(false);
+    void startDemo();
+  };
+  const leftSec = Math.max(0, Math.ceil((IDLE_MS - (now - lastTouch.current)) / 1000));
+
   return (
     <LangCtx.Provider value={lang}>
     <div lang={lang} className="nx flex min-h-screen flex-col bg-[var(--nx-bg)] text-[var(--nx-text)] xl:h-screen xl:overflow-hidden">
@@ -500,7 +575,19 @@ function Demo() {
         voiceOn={voiceOn}
         onVoice={toggleVoice}
       />
-      {alert && <VoiceAlert text={alert.text} src={alert.src} kind={alert.kind} onClose={cancelAlert} />}
+      {alert && <VoiceAlert text={alert.text} src={alert.src} kind={alert.kind} big={booth === "on"} onClose={cancelAlert} />}
+      {booth === "arm" && <BoothStart onStart={startBooth} />}
+      {card && <RoundCard ev={card} />}
+      {booth === "on" && <BoothQr />}
+      {booth === "on" && visiting && (
+        <div className="nx-visit fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-full border border-[var(--nx-blue-line)] bg-white py-2 pl-4 pr-2 text-[15px] shadow-xl">
+          <span className="h-2 w-2 rounded-full bg-[var(--nx-blue)] nx-pulse" />
+          {busy || alert ? T("กำลังลองเองอยู่", "You are trying it") : T(`ลองกดได้เลย · ไม่มีการแตะ ${leftSec} วิ จะกลับไปเล่นอัตโนมัติ`, `Go ahead and try it · back to auto-play in ${leftSec}s without a touch`)}
+          <button onClick={() => (setBooth("off"), setVisiting(false))} className="nx-btn py-1 text-[12.5px]">
+            {T("ออกจากโหมดบูธ", "Exit booth mode")}
+          </button>
+        </div>
+      )}
       {(demo.running || demo.step === 8) && <DemoStrip step={demo.step} running={demo.running} round={demo.round ?? 0} ev={demo.ev} onStop={stopDemo} onClose={() => setDemo({ running: false, step: 0 })} />}
       {flash && (
         <div role="status" className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-lg border border-[var(--nx-red-line)] bg-white px-4 py-2.5 text-[15px] shadow-xl">
@@ -592,7 +679,7 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
           </span>
           <div>
             <div className="nx-wordmark text-[22px] leading-none">
-              NEXOLAR<span className="text-[var(--nx-blue)]"> AI</span>
+              NEXORA<span className="text-[var(--nx-blue)]"> AI</span>
             </div>
             <div className="mt-1 text-[11.5px] leading-none text-[var(--nx-faint)]">Think Together. Decide Before Problems Happen.</div>
           </div>
@@ -635,12 +722,12 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
   );
 }
 
-function VoiceAlert({ text, src, kind, onClose }: { text: string; src: VoiceSource | "loading" | "muted"; kind: "alert" | "summary"; onClose: () => void }) {
+function VoiceAlert({ text, src, kind, big, onClose }: { text: string; src: VoiceSource | "loading" | "muted"; kind: "alert" | "summary"; big?: boolean; onClose: () => void }) {
   const t = useT();
   const talking = src === "elevenlabs" || src === "browser";
   const note = { loading: t("กำลังเตรียมเสียง…", "Preparing the voice…"), elevenlabs: "ElevenLabs voice", browser: t("เสียงของเบราว์เซอร์", "Browser voice"), none: t("เบราว์เซอร์นี้ไม่มีเสียงภาษานี้ แสดงเป็นข้อความแทน", "No voice for this language here; showing captions"), muted: t("ปิดเสียงอยู่ แสดงเป็นข้อความ", "Voice is off; showing captions") }[src];
   return (
-    <div role="alert" aria-live="assertive" className="nx-alert fixed left-1/2 top-[72px] z-50 w-[min(720px,calc(100vw-24px))] -translate-x-1/2">
+    <div role="alert" aria-live="assertive" className={`nx-alert fixed left-1/2 top-[72px] z-50 -translate-x-1/2 ${big ? "nx-alert-big w-[min(1180px,calc(100vw-24px))]" : "w-[min(720px,calc(100vw-24px))]"}`}>
       <div className={`flex items-start gap-3.5 rounded-2xl border bg-white px-4 py-3.5 shadow-[0_18px_50px_-12px_rgba(15,27,51,.35)] ${kind === "summary" ? "nx-alert-sum border-[var(--nx-green-line)]" : "border-[var(--nx-amber-line)]"}`}>
         <span className={`nx-alert-ava relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ${talking ? "nx-alert-talk" : ""}`}>
           {kind === "summary" ? <CircleCheck size={21} /> : <Workflow size={20} />}
@@ -672,6 +759,52 @@ const DEMO_STEPS: Record<Lang, string[]> = {
   th: ["คำสั่งซื้อ 10,000 ชิ้น", "เริ่มประชุม AI", "AI วิเคราะห์และเสนอแผน", "Supplier Delay +2 วัน", "ระบบเห็นความเสี่ยงใหม่", "AI ปรับแผน", "ผู้บริหารอนุมัติ", "บันทึกการตัดสินใจ"],
   en: ["Order: 10,000 pcs", "Start AI meeting", "AI analyses and proposes", "Supplier delay +2 days", "New risk detected", "AI re-plans", "Manager approves", "Decision recorded"],
 };
+function BoothStart({ onStart }: { onStart: () => void }) {
+  const t = useT();
+  return (
+    <button onClick={onStart} className="nx-card-in fixed inset-0 z-[70] flex flex-col items-center justify-center gap-5 text-center" style={{ background: "radial-gradient(circle at 50% 40%, #ffffff 0%, #f3f6fb 100%)" }}>
+      <span className="nx-wordmark text-[64px] leading-none">
+        NEXORA<span className="text-[var(--nx-blue)]"> AI</span>
+      </span>
+      <span className="text-[26px] text-[var(--nx-muted)]">Booth Mode</span>
+      <span className="mt-4 rounded-full bg-[var(--nx-blue)] px-8 py-4 text-[22px] font-semibold text-white shadow-xl">{t("คลิกเพื่อเริ่ม (เปิดเสียงและเต็มจอ)", "Click to start (sound + full screen)")}</span>
+      <span className="text-[15px] text-[var(--nx-faint)]">{t("เล่นวนอัตโนมัติ · คนลองกดเองได้ · ไม่มีใครแตะ 30 วินาทีจะกลับมาเล่นเอง", "Loops on its own · visitors can try it · returns to auto-play after 30 s untouched")}</span>
+    </button>
+  );
+}
+
+function RoundCard({ ev }: { ev: EventId }) {
+  const t = useT();
+  const lang = useLang();
+  return (
+    <div className="nx-card-in fixed inset-0 z-[60] flex flex-col items-center justify-center px-8 text-center" style={{ background: "radial-gradient(circle at 50% 40%, #ffffff 0%, #f3f6fb 100%)" }} aria-live="polite">
+      <span className="nx-wordmark text-[40px] leading-none">
+        NEXORA<span className="text-[var(--nx-blue)]"> AI</span>
+      </span>
+      <h2 className="mt-6 max-w-[1100px] text-[54px] font-bold leading-[1.15] text-[var(--nx-text)]">{t("ERP ที่คิดก่อน เตือนก่อน และให้คนตัดสินใจ", "The ERP that thinks ahead, speaks up first, and lets people decide")}</h2>
+      <div className="mt-8 flex items-center gap-3 rounded-full border border-[var(--nx-amber-line)] bg-[var(--nx-amber-soft)] px-6 py-3 text-[24px] text-[var(--nx-amber)]">
+        <TriangleAlert size={24} /> {t("รอบนี้", "This round")}: <b>{EV_LABEL[ev][lang === "en" ? 1 : 0]}</b>
+      </div>
+      <p className="mt-5 text-[22px] text-[var(--nx-muted)]">{t("ดู AI ตรวจพบ พูดเตือน ประชุมทุกแผนก และเสนอแผนให้คนอนุมัติ", "Watch the AI notice it, speak up, gather every department and propose a plan for a person to approve")}</p>
+      <p className="mt-10 text-[15px] text-[var(--nx-faint)]">{t("ข้อมูลโรงงานในเดโมเป็นข้อมูลจำลอง", "All factory data in this demo is simulated")}</p>
+    </div>
+  );
+}
+
+function BoothQr() {
+  const t = useT();
+  return (
+    <div className="fixed bottom-4 right-4 z-30 flex items-center gap-3 rounded-2xl border border-[var(--nx-line)] bg-white p-2.5 pr-4 shadow-xl">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={asset("/img/nexora-qr.svg")} alt="" width={104} height={104} className="rounded-lg" />
+      <div className="leading-tight">
+        <div className="text-[17px] font-semibold">{t("ลองบนมือถือ", "Try it on your phone")}</div>
+        <div className="mt-0.5 text-[13px] text-[var(--nx-muted)]">{t("สแกนแล้วกด DEMO MODE", "Scan, then press DEMO MODE")}</div>
+      </div>
+    </div>
+  );
+}
+
 const EV_LABEL: Record<EventId, [string, string]> = {
   supplierDelay: ["Supplier ส่งช้า 2 วัน", "Supplier 2 days late"],
   materialLoss: ["วัตถุดิบเสียหาย 1,000 กก.", "1,000 kg stock damaged"],
@@ -1091,7 +1224,7 @@ function RoomVerdict({ r }: { r: Result }) {
     <div className={`nx-verdict relative overflow-hidden mx-4 mt-2.5 flex items-center gap-4 rounded-xl px-4 py-3 ${p ? "bg-[var(--nx-green)] text-white" : "border border-[var(--nx-amber-line)] bg-[var(--nx-amber-soft)]"}`}>
       {p ? <CircleCheck size={30} className="shrink-0" /> : <Lightbulb size={28} className="shrink-0 text-[var(--nx-amber)]" />}
       <div className="min-w-0">
-        <div className={`text-[13px] font-medium ${p ? "text-white/80" : "text-[var(--nx-amber)]"}`}>{p ? t("NEXOLAR แนะนำ", "NEXOLAR recommends") : t("รับเต็มจำนวนตามกำหนดไม่ได้", "The full order cannot ship on time")}</div>
+        <div className={`text-[13px] font-medium ${p ? "text-white/80" : "text-[var(--nx-amber)]"}`}>{p ? t("NEXORA แนะนำ", "NEXORA recommends") : t("รับเต็มจำนวนตามกำหนดไม่ได้", "The full order cannot ship on time")}</div>
         <div className="text-[22px] font-semibold leading-tight">{p ? `${p.nameEn}: ${p.name}` : t("AI เสนอทางเลือกให้ลูกค้าแทน", "The AI proposes alternatives")}</div>
         <div className={`nx-num text-[14.5px] ${p ? "text-white/85" : "text-[var(--nx-muted)]"}`}>
           {p
@@ -1743,6 +1876,11 @@ html,body{color-scheme:only light;background:#fff}
 .nx .nx-alert-talk::after{animation-delay:.7s}
 .nx .nx-alert-sum .nx-alert-ava{background:linear-gradient(135deg,#22a35a,#15803d)}
 .nx .nx-alert-sum .nx-alert-talk::before,.nx .nx-alert-sum .nx-alert-talk::after{border-color:#22a35a}
+.nx .nx-alert-big p{font-size:27px;line-height:1.4}
+.nx .nx-alert-big .nx-alert-ava{width:56px;height:56px}
+.nx .nx-alert-big .text-\[12\.5px\]{font-size:16px}
+.nx .nx-card-in{animation:nx-fade .5s ease-out both}
+.nx .nx-visit{animation:nx-in .35s ease-out both}
 .nx .nx-card{border-color:var(--nx-line);background:#fff;box-shadow:0 1px 3px rgba(15,27,51,.05);transition:border-color .4s,background-color .4s,box-shadow .4s}
 .nx .nx-card-ok{border-color:var(--nx-green-line);background:linear-gradient(180deg,#f2fbf5,#fff 70%);box-shadow:0 10px 26px -16px rgba(21,128,61,.55)}
 .nx .nx-card-no{border-color:var(--nx-red-line);background:linear-gradient(180deg,#fff6f6,#fff 70%)}

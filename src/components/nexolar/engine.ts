@@ -1,4 +1,4 @@
-// NEXOLAR deterministic calculation engine.
+// NEXORA deterministic calculation engine.
 // Every number shown in the demo comes from here; agent messages (simulated or LLM) only describe these results.
 
 export type Inputs = {
