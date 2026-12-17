@@ -28,6 +28,28 @@ const HOOKS: [string, string][] = [
   ["คุณ vs AI ใครแก้วิกฤตโรงงานเก่งกว่า?", "You vs AI: who fixes a factory crisis better?"],
 ];
 
+/** ① pick ② guess ③ watch ④ answer: always shows where the visitor is */
+export function Steps({ t, at }: { t: T; at: 1 | 2 | 3 | 4 }) {
+  const steps = [t("เลือกวิกฤต", "Pick a crisis"), t("ทายวิธีแก้", "Guess the fix"), t("ดู AI ประชุม", "Watch the AI"), t("เฉลย", "Answer")];
+  return (
+    <ol className="absolute left-0 right-0 top-6 z-[1] flex items-center justify-center gap-3 text-[22px]">
+      {steps.map((s, i) => {
+        const n = i + 1;
+        const state = n < at ? "done" : n === at ? "now" : "next";
+        return (
+          <li key={s} className="flex items-center gap-3">
+            <span className={`flex items-center gap-2 rounded-full px-4 py-1.5 ${state === "now" ? "bg-[var(--nx-blue)] font-bold text-white shadow-lg" : state === "done" ? "text-[var(--nx-green)]" : "text-[var(--nx-faint)]"}`}>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full text-[17px] font-bold ${state === "now" ? "bg-white text-[var(--nx-blue)]" : state === "done" ? "bg-[var(--nx-green)] text-white" : "border-2 border-[var(--nx-line)]"}`}>{state === "done" ? "✓" : n}</span>
+              {s}
+            </span>
+            {n < 4 && <span className="text-[var(--nx-line)]">›</span>}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Screen({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`nx-game fixed inset-0 z-[65] flex flex-col items-center justify-center overflow-hidden px-10 text-center ${className}`}>
@@ -72,7 +94,7 @@ export function GameAttract({ t, lang, stats, onPick, onExit }: { t: T; lang: La
           </span>
         ))}
       </h1>
-      <p className="relative mt-4 text-[28px] font-semibold text-[var(--nx-blue)]">{t("👇 เลือกวิกฤต 1 อย่าง แล้วทายว่า AI จะแก้ยังไง", "👇 Pick a crisis, then guess how the AI fixes it")}</p>
+      <p className="relative mt-4 text-[30px] font-semibold text-[var(--nx-blue)]">{t("เล่นง่ายๆ: เลือกวิกฤต 👉 ทายวิธีแก้ 👉 ดูว่าตรงกับ AI ไหม", "Easy: pick a crisis 👉 guess the fix 👉 see if you match the AI")}</p>
       <div className="relative mt-10 grid w-full max-w-[1500px] grid-cols-2 gap-6 lg:grid-cols-4">
         {CRISES.map((c, k) => (
           <button key={c.id} onClick={() => onPick(c.id)} className="nx-crisis group flex flex-col items-center gap-3 rounded-3xl border-2 bg-white px-6 py-8 shadow-xl" style={{ ["--c" as string]: c.tone, animationDelay: `${k * 0.35}s` }}>
@@ -109,12 +131,13 @@ export function GameGuess({ t, lang, ev, headline, plans, onGuess, onBack }: { t
   const c = CRISES.find((x) => x.id === ev)!;
   return (
     <Screen>
+      <Steps t={t} at={2} />
       <div className="nx-rc-pill relative flex items-center gap-4 rounded-full px-8 py-4 text-[34px] font-bold text-white shadow-xl" style={{ background: c.tone }}>
         <c.icon size={40} /> {lang === "en" ? c.en : c.th}
       </div>
       <p className="nx-rc-sub relative mt-6 max-w-[1300px] text-[30px] leading-snug text-[var(--nx-text)]">{headline}</p>
       <h2 className="nx-rc-h relative mt-8 text-[64px] font-extrabold text-[var(--nx-text)]">
-        {t("ถ้าคุณเป็นผู้จัดการ จะแก้ยังไง?", "If you were the manager, what would you do?")}
+        {t("คุณจะแก้ยังไง? เลือก 1 ข้อ", "What would you do? Pick one")}
       </h2>
       <div className="relative mt-8 grid w-full max-w-[1300px] grid-cols-2 gap-6">
         {plans.map((id, k) => {
@@ -161,6 +184,7 @@ export function GameReveal({ t, lang, r, guess, onApprove }: { t: T; lang: Lang;
   const same = !!ai && guess === ai.id;
   return (
     <Screen>
+      <Steps t={t} at={4} />
       {guess ? (
         same ? (
           <h2 className="nx-rc-pill relative text-[88px] font-extrabold leading-none text-[var(--nx-green)]">{t("🎉 คุณคิดเหมือน AI!", "🎉 You think like the AI!")}</h2>
@@ -210,6 +234,53 @@ export function GameThanks({ t }: { t: T }) {
       <p className="relative mt-6 text-[30px] text-[var(--nx-muted)]">{t("ในโรงงานจริง NEXORA จะทำแบบนี้ให้ทุกวัน ก่อนปัญหาจะลาม", "In a real factory, NEXORA does this every day, before problems spread")}</p>
       <div className="relative mt-10">
         <Qr t={t} size={150} />
+      </div>
+    </Screen>
+  );
+}
+
+export type Seat = { id: string; name: string; icon: React.ElementType; color: string };
+
+/** ③ the AI meeting, simplified for a booth: five characters and one big sentence at a time */
+export function GameMeeting({ t, lang, ev, guess, seats, speaking, line, alertLine, done }: { t: T; lang: Lang; ev: EventId; guess: PlanId | null; seats: Seat[]; speaking?: string; line?: { who: string; text: string }; alertLine?: string; done: boolean }) {
+  const c = CRISES.find((x) => x.id === ev)!;
+  return (
+    <Screen>
+      <Steps t={t} at={3} />
+      <div className="relative flex items-center gap-4">
+        <span className="flex items-center gap-3 rounded-full px-6 py-2.5 text-[26px] font-bold text-white" style={{ background: c.tone }}>
+          <c.icon size={30} /> {lang === "en" ? c.en : c.th}
+        </span>
+        {guess && (
+          <span className="rounded-full border-2 border-[var(--nx-blue-line)] bg-white px-6 py-2.5 text-[24px]">
+            {t("คุณทาย", "Your guess")}: <b>{lang === "en" ? PLAN_HINT[guess].en : PLAN_HINT[guess].th}</b>
+          </span>
+        )}
+      </div>
+      <h2 className="relative mt-8 text-[56px] font-extrabold text-[var(--nx-text)]">{done ? t("AI ได้คำตอบแล้ว!", "The AI has an answer!") : t("AI 5 แผนกกำลังประชุมกัน…", "Five AI departments are meeting…")}</h2>
+      <div className="relative mt-10 flex items-end justify-center gap-10">
+        {seats.map((a) => {
+          const on = speaking === a.id;
+          return (
+            <div key={a.id} className="flex w-[170px] flex-col items-center gap-3">
+              <span className={`relative flex h-[120px] w-[120px] items-center justify-center rounded-full text-white shadow-xl transition-transform duration-300 ${on ? "nx-g-talk scale-110" : "opacity-70"}`} style={{ background: a.color, ["--c" as string]: a.color }}>
+                <a.icon size={56} />
+              </span>
+              <span className={`text-[24px] ${on ? "font-bold text-[var(--nx-text)]" : "text-[var(--nx-muted)]"}`}>{a.name}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="relative mt-10 flex min-h-[170px] w-full max-w-[1400px] items-center justify-center">
+        {alertLine && !line ? (
+          <p key="alert" className="nx-msg rounded-3xl border-2 border-[var(--nx-amber-line)] bg-[var(--nx-amber-soft)] px-10 py-6 text-[34px] leading-snug text-[var(--nx-amber)]">
+            ⚠️ {alertLine}
+          </p>
+        ) : line ? (
+          <p key={line.text} className="nx-msg rounded-3xl border-2 border-[var(--nx-line)] bg-white px-10 py-6 text-[36px] leading-snug text-[var(--nx-text)] shadow-xl">
+            <b className="text-[var(--nx-blue)]">{line.who}:</b> {line.text}
+          </p>
+        ) : null}
       </div>
     </Screen>
   );

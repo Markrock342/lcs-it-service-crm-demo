@@ -37,7 +37,7 @@ import { baht, compute, DEFAULT_INPUTS, EVENTS, HORIZON, num, pct, pl, QC_DAYS, 
 import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./narrative";
 import { asset } from "@/lib/asset";
 import { BunnyMark } from "./bunny";
-import { CRISES, GameAiBar, GameAttract, GameGuess, GameReveal, GameThanks } from "./game";
+import { CRISES, GameAiBar, GameAttract, GameGuess, GameMeeting, GameReveal, GameThanks } from "./game";
 import { confetti, shake } from "./fx";
 import { liveMeeting } from "./live";
 import { alertText, speak, stopVoice, summaryText, type VoiceSource } from "./voice";
@@ -57,6 +57,15 @@ const AGENTS: Record<AgentId, { name: string; short: string; role: string; roleE
   engine: { name: "Constraint Engine", short: "Engine", role: "ตรวจความเป็นไปได้", roleEn: "Checks feasibility", color: "#4a5872", icon: Cpu },
 };
 const SEATS: AgentId[] = ["sales", "inventory", "orchestrator", "production", "finance"];
+// plain names for the booth game
+const SIMPLE_NAME: Record<AgentId, [string, string]> = {
+  sales: ["ฝ่ายขาย", "Sales"],
+  inventory: ["คลังสินค้า", "Stock"],
+  production: ["ฝ่ายผลิต", "Production"],
+  finance: ["การเงิน", "Finance"],
+  orchestrator: ["ผู้ประสาน AI", "AI lead"],
+  engine: ["ตรวจสอบแผน", "Plan check"],
+};
 const STATUS_COLOR: Record<Status | "Standby" | "Done", string> = {
   Standby: "#8592a8",
   Analyzing: "#1f5fe0",
@@ -708,7 +717,27 @@ function Demo() {
             .replace(/\s*I have called the team together\.$/, "");
           return <GameGuess t={T} lang={lang} ev={game.ev} headline={headline} plans={r.plans.map((p) => p.id)} onGuess={(g) => void playRound(game.ev, g)} onBack={toAttract} />;
         })()}
-      {game?.phase === "ai" && <GameAiBar t={T} lang={lang} guess={game.guess} onPlay={toAttract} />}
+      {game?.phase === "ai" && (
+        <>
+          <GameMeeting
+            t={T}
+            lang={lang}
+            ev={game.ev}
+            guess={game.guess}
+            seats={SEATS.map((a) => ({ id: a, name: lang === "en" ? SIMPLE_NAME[a][1] : SIMPLE_NAME[a][0], icon: AGENTS[a].icon, color: a === "orchestrator" ? "#1f5fe0" : AGENTS[a].color }))}
+            speaking={speaking === "engine" ? "orchestrator" : speaking}
+            line={(() => {
+              const m = meeting.msgs[meeting.msgs.length - 1];
+              if (!m) return undefined;
+              const who = m.agent === "engine" ? SIMPLE_NAME.orchestrator : SIMPLE_NAME[m.agent];
+              return { who: lang === "en" ? who[1] : who[0], text: m.finding };
+            })()}
+            alertLine={alert?.kind === "alert" ? alert.text : undefined}
+            done={meeting.status === "done"}
+          />
+          {!game.guess && <GameAiBar t={T} lang={lang} guess={null} onPlay={toAttract} />}
+        </>
+      )}
       {game?.phase === "reveal" && <GameReveal t={T} lang={lang} r={game.r} guess={game.guess} onApprove={approveGame} />}
       {game?.phase === "thanks" && <GameThanks t={T} />}
       {booth === "on" && visiting && (
@@ -2058,6 +2087,8 @@ html,body{color-scheme:only light;background:#fff}
 .nx .nx-spot .nx-plan-on::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.85) 50%,transparent 70%);transform:translateX(-110%);animation:nx-sweep 1.2s .4s ease-in-out 2;pointer-events:none}
 /* booth game */
 .nx .nx-game .nx-rc-h::after{display:none}
+.nx .nx-g-talk{opacity:1;box-shadow:0 0 0 8px color-mix(in srgb,var(--c) 25%,transparent),0 20px 50px -10px var(--c)}
+.nx .nx-g-talk::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:4px solid var(--c);animation:nx-ring 1.2s ease-out infinite}
 .nx .nx-game{background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eef3fb 100%);animation:nx-fade .35s ease-out both}
 .nx .nx-crisis{border-color:color-mix(in srgb,var(--c) 30%,#fff);animation:nx-deal .6s cubic-bezier(.22,1,.36,1) both,nx-float 4s ease-in-out infinite;transition:transform .2s,box-shadow .2s,border-color .2s}
 .nx .nx-crisis:hover{border-color:var(--c);box-shadow:0 24px 50px -18px var(--c)}
