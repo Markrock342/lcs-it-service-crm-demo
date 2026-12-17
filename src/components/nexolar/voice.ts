@@ -121,7 +121,7 @@ export async function speak(text: string, lang: Lang, onStart: (s: VoiceSource) 
 export function alertText(id: EventId, next: Inputs, r: Result, lang: Lang): string {
   const th = lang === "th";
   const what: Record<EventId, [string, string]> = {
-    supplierDelay: ["ซัพพลายเออร์แจ้งว่าวัตถุดิบล็อตถัดไปจะมาช้าลง 2 วัน", "the supplier says the next material delivery is 2 days late"],
+    supplierDelay: ["ซัพพลายเออร์แจ้งว่าวัตถุดิบจะมาช้า 2 วัน", "the supplier says the next material delivery is 2 days late"],
     breakdown: ["เครื่องจักรหลักขัดข้อง กำลังผลิตเหลือครึ่งหนึ่ง", "a main machine is down, so capacity is cut in half"],
     urgentOrder: ["ลูกค้าเพิ่มคำสั่งซื้ออีก 5,000 ชิ้น", "the customer added 5,000 pieces to the order"],
     materialLoss: ["พบวัตถุดิบในคลังเสียหาย 1,000 กก.", "1,000 kg of stock was found damaged"],
@@ -129,19 +129,18 @@ export function alertText(id: EventId, next: Inputs, r: Result, lang: Lang): str
   const ship = r.baseline.shipDay;
   const due = next.dueDay;
   const qty = num(next.qty);
+  const late = ship === null ? 0 : ship - due;
   const impact =
     ship === null
       ? th
-        ? `ถ้าผลิตตามแผนเดิม ออเดอร์ ${qty} ชิ้นจะผลิตไม่ครบ`
-        : `if we keep the current plan, the ${qty}-piece order cannot be finished`
-      : ship > due
+        ? `ถ้าไม่ปรับแผน ออเดอร์ ${qty} ชิ้นจะผลิตไม่ครบ`
+        : `Without a new plan, the ${qty}-piece order cannot be finished`
+      : late > 0
         ? th
-          ? `ถ้าผลิตตามแผนเดิม ออเดอร์ ${qty} ชิ้นจะส่งได้วันที่ ${ship} ช้ากว่ากำหนด ${ship - due} วัน`
-          : `if we keep the current plan, the ${qty}-piece order ships on day ${ship}, ${ship - due} day${ship - due === 1 ? "" : "s"} late`
+          ? `ถ้าไม่ปรับแผน ออเดอร์ ${qty} ชิ้นจะส่งช้า ${late} วัน`
+          : `Without a new plan, the ${qty}-piece order ships ${late} day${late === 1 ? "" : "s"} late`
         : th
-          ? `ออเดอร์ ${qty} ชิ้นยังส่งทันวันที่ ${ship} แต่เวลาสำรองเหลือ ${due - ship} วัน`
-          : `the ${qty}-piece order still ships on day ${ship}, with ${due - ship} day${due - ship === 1 ? "" : "s"} to spare`;
-  return th
-    ? `แจ้งเตือนครับ ${what[id][0]} ${impact} ผมเรียกทีม Agent มาประชุมแล้ว และจะเสนอแผนให้ผู้บริหารอนุมัติครับ`
-    : `Heads up: ${what[id][1]}. ${impact[0].toUpperCase() + impact.slice(1)}. I have called the agents together and will bring a plan for your approval.`;
+          ? `ออเดอร์ ${qty} ชิ้นยังส่งทัน แต่เวลาสำรองเหลือ ${-late} วัน`
+          : `The ${qty}-piece order still ships on time, with ${-late} day${late === -1 ? "" : "s"} to spare`;
+  return th ? `แจ้งเตือนครับ ${what[id][0]} ${impact} ผมเรียกทีมมาประชุมแล้วครับ` : `Heads up: ${what[id][1]}. ${impact}. I have called the team together.`;
 }

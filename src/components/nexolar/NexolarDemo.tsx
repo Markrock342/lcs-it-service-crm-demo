@@ -305,20 +305,31 @@ function Demo() {
     setAlert(null);
   }, []);
 
+  // resolves when the agents should start: 1.5 s after the voice starts (or once the caption has been read);
+  // the caption stays until the voice has finished
   const announce = useCallback(
-    async (text: string, tok: number) => {
-      const alive = () => alertToken.current === tok;
-      setAlert({ text, src: voiceOn ? "loading" : "muted" });
-      const t0 = Date.now();
-      let src: VoiceSource = "none";
-      if (voiceOn) src = await speak(text, lang, (s) => alive() && setAlert({ text, src: s }));
-      if (!alive()) return;
-      if (src === "none") {
-        if (voiceOn) setAlert({ text, src: "none" });
-        await sleep(Math.max(0, 4500 - (Date.now() - t0))); // give people time to read the caption
-      } else await sleep(350);
-      if (alive()) setAlert(null);
-    },
+    (text: string, tok: number) =>
+      new Promise<void>((go) => {
+        const alive = () => alertToken.current === tok;
+        setAlert({ text, src: voiceOn ? "loading" : "muted" });
+        void (async () => {
+          let src: VoiceSource = "none";
+          if (voiceOn)
+            src = await speak(text, lang, (s) => {
+              if (!alive()) return;
+              setAlert({ text, src: s });
+              setTimeout(go, 1500);
+            });
+          if (!alive()) return go();
+          if (src === "none") {
+            if (voiceOn) setAlert({ text, src: "none" });
+            await sleep(3000); // give people time to read the caption
+            go();
+            await sleep(1500);
+          } else go();
+          if (alive()) setAlert(null);
+        })();
+      }),
     [lang, voiceOn],
   );
 
