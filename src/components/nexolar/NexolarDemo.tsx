@@ -36,7 +36,7 @@ import {
 import { baht, compute, DEFAULT_INPUTS, EVENTS, HORIZON, num, pct, pl, QC_DAYS, riskLabel, tr, validate, type EventId, type Inputs, type Lang, type Plan, type PlanId, type Result, type Risk } from "./engine";
 import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./narrative";
 import { liveMeeting } from "./live";
-import { alertText, primeVoices, speak, stopVoice, type VoiceSource } from "./voice";
+import { alertText, primeVoices, speak, stopVoice, summaryText, type VoiceSource } from "./voice";
 
 // ---------------------------------------------------------------- language
 const LangCtx = createContext<Lang>("th");
@@ -152,14 +152,15 @@ function Demo() {
   const [live, setLive] = useState(false);
   const [selected, setSelected] = useState<PlanId | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
-  const [demo, setDemo] = useState<{ running: boolean; step: number }>({ running: false, step: 0 });
+  const [demo, setDemo] = useState<{ running: boolean; step: number; round?: number; ev?: EventId }>({ running: false, step: 0 });
   const [fullscreen, setFullscreen] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   // spotlight on panel 4 right after a meeting finishes: "in" = dimmed, "out" = fading away
   const [spot, setSpot] = useState<"in" | "out" | null>(null);
   // AI voice alert: the AI speaks first when it notices an event, then calls the agents together
-  const [alert, setAlert] = useState<{ text: string; src: VoiceSource | "loading" | "muted" } | null>(null);
+  const [alert, setAlert] = useState<{ text: string; src: VoiceSource | "loading" | "muted"; kind: "alert" | "summary" } | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const alertToken = useRef(0);
   useEffect(() => {
@@ -186,6 +187,7 @@ function Demo() {
     alertToken.current++;
     stopVoice();
     setAlert(null);
+    setSummarizing(false);
   };
   const [lang, setLang] = useState<Lang>("th");
   const T = tr(lang);
@@ -229,12 +231,16 @@ function Demo() {
       const b = plans.getBoundingClientRect();
       if (b.top < 24 || b.bottom > window.innerHeight) window.scrollTo({ top: window.scrollY + b.top - (b.height + 48 > window.innerHeight ? 28 : (window.innerHeight - b.height) / 2), behavior: "smooth" });
     }
+  }, [spot]);
+  useEffect(() => {
+    if (spot !== "in") return;
     const end = () => setSpot((v) => (v === "in" ? "out" : v));
-    const t = setTimeout(end, 2600);
+    // while the AI speaks its summary the spotlight stays; the summary ends it
+    const t = summarizing ? undefined : setTimeout(end, 2600);
     const key = (e: KeyboardEvent) => e.key === "Escape" && end();
     window.addEventListener("keydown", key);
     return () => (clearTimeout(t), window.removeEventListener("keydown", key));
-  }, [spot]);
+  }, [spot, summarizing]);
   useEffect(() => {
     if (spot !== "out") return;
     const t = setTimeout(() => setSpot(null), 450);
@@ -247,6 +253,37 @@ function Demo() {
   }, [flash]);
 
   // ---------------------------------------------------------- meeting
+  // the AI speaks. "alert": resolves 1.5 s after the voice starts, so the agents can start while it talks;
+  // "summary": resolves when it has finished. The caption stays until the voice has finished.
+  const announce = useCallback(
+    (text: string, tok: number, kind: "alert" | "summary" = "alert") =>
+      new Promise<void>((go) => {
+        const alive = () => alertToken.current === tok;
+        setAlert({ text, src: voiceOn ? "loading" : "muted", kind });
+        void (async () => {
+          let src: VoiceSource = "none";
+          if (voiceOn)
+            src = await speak(text, lang, (s) => {
+              if (!alive()) return;
+              setAlert({ text, src: s, kind });
+              if (kind === "alert") setTimeout(go, 1500);
+            });
+          if (!alive()) return go();
+          if (src === "none") {
+            if (voiceOn) setAlert({ text, src: "none", kind });
+            await sleep(kind === "alert" ? 3000 : 4500); // give people time to read the caption
+            if (kind === "alert") {
+              go();
+              await sleep(1500);
+            }
+          }
+          if (alive()) setAlert(null);
+          go();
+        })();
+      }),
+    [lang, voiceOn],
+  );
+
   const runMeeting = useCallback(
     async (forInputs: Inputs) => {
       const v = validate(forInputs, lang);
@@ -279,59 +316,42 @@ function Demo() {
       setMeeting((s) => ({ ...s, status: "done" }));
       setSelected(r.recommended);
       setSpot("in");
-      return true;
+      // the AI tells the manager what it recommends, out loud
+      const tok = ++alertToken.current;
+      setSummarizing(true);
+      await announce(summaryText(r, lang), tok, "summary");
+      setSummarizing(false);
+      if (alertToken.current === tok) setSpot((v) => (v === "in" ? "out" : v));
+      return token === meetingToken.current;
     },
-    [live, lang, T],
+    [live, lang, T, announce],
   );
 
   const stopMeeting = () => {
     meetingToken.current++;
   };
 
-  const resetAll = useCallback(() => {
+  // clears the screen; DEMO MODE uses it between loops without stopping itself
+  const resetScene = useCallback(() => {
     meetingToken.current++;
-    demoToken.current++;
     setForm(toForm(DEFAULT_INPUTS));
     setEvents([]);
     setBefore(null);
     setMeeting({ status: "idle", msgs: [], stage: 0, result: null, key: "" });
     setSelected(null);
     setAudit([]);
-    setDemo({ running: false, step: 0 });
     setEditing(false);
     setSpot(null);
     alertToken.current++;
     stopVoice();
     setAlert(null);
+    setSummarizing(false);
   }, []);
-
-  // resolves when the agents should start: 1.5 s after the voice starts (or once the caption has been read);
-  // the caption stays until the voice has finished
-  const announce = useCallback(
-    (text: string, tok: number) =>
-      new Promise<void>((go) => {
-        const alive = () => alertToken.current === tok;
-        setAlert({ text, src: voiceOn ? "loading" : "muted" });
-        void (async () => {
-          let src: VoiceSource = "none";
-          if (voiceOn)
-            src = await speak(text, lang, (s) => {
-              if (!alive()) return;
-              setAlert({ text, src: s });
-              setTimeout(go, 1500);
-            });
-          if (!alive()) return go();
-          if (src === "none") {
-            if (voiceOn) setAlert({ text, src: "none" });
-            await sleep(3000); // give people time to read the caption
-            go();
-            await sleep(1500);
-          } else go();
-          if (alive()) setAlert(null);
-        })();
-      }),
-    [lang, voiceOn],
-  );
+  const resetAll = useCallback(() => {
+    demoToken.current++;
+    resetScene();
+    setDemo({ running: false, step: 0 });
+  }, [resetScene]);
 
   // an event happens: the AI speaks up first, then calls the agents together without being asked
   const applyEvent = useCallback(
@@ -368,37 +388,46 @@ function Demo() {
   };
 
   // ---------------------------------------------------------- demo mode
+  // DEMO MODE loops on its own until someone presses Stop, with a different event each round
   const startDemo = async () => {
     resetAll();
     const token = ++demoToken.current;
     const alive = () => token === demoToken.current;
+    const ORDER: EventId[] = ["supplierDelay", "materialLoss", "breakdown", "urgentOrder"];
+    let round = 0;
     const step = async (n: number, ms = 0) => {
       if (!alive()) throw new Error("stopped");
-      setDemo({ running: true, step: n });
+      setDemo({ running: true, step: n, round, ev: ORDER[round % ORDER.length] });
       if (ms) await sleep(ms);
       if (!alive()) throw new Error("stopped");
     };
     try {
-      await sleep(50);
-      await step(1, 2600);
-      await step(2, 600);
-      const p1 = runMeeting(DEFAULT_INPUTS);
-      await step(3);
-      if (!(await p1) || !alive()) return;
-      await sleep(3200);
-      await step(4, 400);
-      const p2 = applyEvent("supplierDelay", toForm(DEFAULT_INPUTS));
-      await step(5, 2600);
-      await step(6);
-      if (!(await p2) || !alive()) return;
-      await sleep(1800);
-      await step(7, 400);
-      await sleep(1600);
-      if (!alive()) return;
-      document.getElementById("nx-approve")?.click();
-      await step(8, 600);
-      await sleep(400);
-      setDemo({ running: false, step: 8 });
+      for (;;) {
+        const ev = ORDER[round % ORDER.length];
+        await sleep(50);
+        await step(1, 2600);
+        await step(2, 600);
+        const p1 = runMeeting(DEFAULT_INPUTS);
+        await step(3);
+        if (!(await p1) || !alive()) return;
+        await sleep(3200);
+        await step(4, 400);
+        const p2 = applyEvent(ev, toForm(DEFAULT_INPUTS));
+        await step(5, 2600);
+        await step(6);
+        if (!(await p2) || !alive()) return;
+        await sleep(1800);
+        await step(7, 400);
+        await sleep(1600);
+        if (!alive()) return;
+        document.getElementById("nx-approve")?.click();
+        await step(8, 600);
+        await sleep(5000); // let people see the approved decision before the next round
+        if (!alive()) return;
+        resetScene();
+        round++;
+        await sleep(700);
+      }
     } catch {
       /* stopped by the presenter */
     }
@@ -471,8 +500,8 @@ function Demo() {
         voiceOn={voiceOn}
         onVoice={toggleVoice}
       />
-      {alert && <VoiceAlert text={alert.text} src={alert.src} onClose={cancelAlert} />}
-      {(demo.running || demo.step === 8) && <DemoStrip step={demo.step} running={demo.running} onStop={stopDemo} onClose={() => setDemo({ running: false, step: 0 })} />}
+      {alert && <VoiceAlert text={alert.text} src={alert.src} kind={alert.kind} onClose={cancelAlert} />}
+      {(demo.running || demo.step === 8) && <DemoStrip step={demo.step} running={demo.running} round={demo.round ?? 0} ev={demo.ev} onStop={stopDemo} onClose={() => setDemo({ running: false, step: 0 })} />}
       {flash && (
         <div role="status" className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-lg border border-[var(--nx-red-line)] bg-white px-4 py-2.5 text-[15px] shadow-xl">
           {flash}
@@ -606,21 +635,21 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
   );
 }
 
-function VoiceAlert({ text, src, onClose }: { text: string; src: VoiceSource | "loading" | "muted"; onClose: () => void }) {
+function VoiceAlert({ text, src, kind, onClose }: { text: string; src: VoiceSource | "loading" | "muted"; kind: "alert" | "summary"; onClose: () => void }) {
   const t = useT();
   const talking = src === "elevenlabs" || src === "browser";
   const note = { loading: t("กำลังเตรียมเสียง…", "Preparing the voice…"), elevenlabs: "ElevenLabs voice", browser: t("เสียงของเบราว์เซอร์", "Browser voice"), none: t("เบราว์เซอร์นี้ไม่มีเสียงภาษานี้ แสดงเป็นข้อความแทน", "No voice for this language here; showing captions"), muted: t("ปิดเสียงอยู่ แสดงเป็นข้อความ", "Voice is off; showing captions") }[src];
   return (
     <div role="alert" aria-live="assertive" className="nx-alert fixed left-1/2 top-[72px] z-50 w-[min(720px,calc(100vw-24px))] -translate-x-1/2">
-      <div className="flex items-start gap-3.5 rounded-2xl border border-[var(--nx-amber-line)] bg-white px-4 py-3.5 shadow-[0_18px_50px_-12px_rgba(15,27,51,.35)]">
+      <div className={`flex items-start gap-3.5 rounded-2xl border bg-white px-4 py-3.5 shadow-[0_18px_50px_-12px_rgba(15,27,51,.35)] ${kind === "summary" ? "nx-alert-sum border-[var(--nx-green-line)]" : "border-[var(--nx-amber-line)]"}`}>
         <span className={`nx-alert-ava relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ${talking ? "nx-alert-talk" : ""}`}>
-          <Workflow size={20} />
+          {kind === "summary" ? <CircleCheck size={21} /> : <Workflow size={20} />}
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-            <span className="font-semibold text-[var(--nx-amber)]">{t("AI แจ้งเตือนก่อน ไม่ต้องรอให้ถาม", "The AI speaks up first")}</span>
+            <span className="font-semibold" style={{ color: kind === "summary" ? "var(--nx-green)" : "var(--nx-amber)" }}>{kind === "summary" ? t("AI สรุปผลและแนะนำ", "The AI's recommendation") : t("AI แจ้งเตือนก่อน ไม่ต้องรอให้ถาม", "The AI speaks up first")}</span>
             {talking && (
-              <span className="nx-wave" aria-hidden style={{ color: "var(--nx-amber)" }}>
+              <span className="nx-wave" aria-hidden style={{ color: kind === "summary" ? "var(--nx-green)" : "var(--nx-amber)" }}>
                 <i />
                 <i />
                 <i />
@@ -643,15 +672,22 @@ const DEMO_STEPS: Record<Lang, string[]> = {
   th: ["คำสั่งซื้อ 10,000 ชิ้น", "เริ่มประชุม AI", "AI วิเคราะห์และเสนอแผน", "Supplier Delay +2 วัน", "ระบบเห็นความเสี่ยงใหม่", "AI ปรับแผน", "ผู้บริหารอนุมัติ", "บันทึกการตัดสินใจ"],
   en: ["Order: 10,000 pcs", "Start AI meeting", "AI analyses and proposes", "Supplier delay +2 days", "New risk detected", "AI re-plans", "Manager approves", "Decision recorded"],
 };
-function DemoStrip({ step, running, onStop, onClose }: { step: number; running: boolean; onStop: () => void; onClose: () => void }) {
+const EV_LABEL: Record<EventId, [string, string]> = {
+  supplierDelay: ["Supplier ส่งช้า 2 วัน", "Supplier 2 days late"],
+  materialLoss: ["วัตถุดิบเสียหาย 1,000 กก.", "1,000 kg stock damaged"],
+  breakdown: ["เครื่องจักรขัดข้อง", "Machine breakdown"],
+  urgentOrder: ["ออเดอร์เพิ่ม 5,000 ชิ้น", "Order +5,000 pcs"],
+};
+function DemoStrip({ step, running, round, ev, onStop, onClose }: { step: number; running: boolean; round: number; ev?: EventId; onStop: () => void; onClose: () => void }) {
   const t = useT();
   const lang = useLang();
+  const labels = DEMO_STEPS[lang].map((s, i) => (i === 3 && ev ? EV_LABEL[ev][lang === "en" ? 1 : 0] : s));
   return (
     <div className="border-b border-[var(--nx-blue-line)] bg-[var(--nx-blue-soft)]">
       <div className="flex items-center gap-3 overflow-x-auto px-4 py-1.5 xl:px-5">
         <span className="shrink-0 text-[13px] font-semibold text-[var(--nx-blue)]">DEMO</span>
         <ol className="flex items-center gap-0.5">
-          {DEMO_STEPS[lang].map((s, i) => {
+          {labels.map((s, i) => {
             const n = i + 1;
             const state = n < step || (!running && n === step) ? "done" : n === step ? "now" : "next";
             return (
@@ -664,7 +700,8 @@ function DemoStrip({ step, running, onStop, onClose }: { step: number; running: 
             );
           })}
         </ol>
-        <button onClick={running ? onStop : onClose} className="nx-btn ml-auto shrink-0 py-0.5 text-[13px]">
+        {running && <span className="ml-auto shrink-0 text-[12.5px] text-[var(--nx-muted)]">{t(`วนอัตโนมัติ · รอบที่ ${round + 1}`, `Auto loop · round ${round + 1}`)}</span>}
+        <button onClick={running ? onStop : onClose} className={`nx-btn ${running ? "" : "ml-auto "}shrink-0 py-0.5 text-[13px]`}>
           {running ? <Square size={12} /> : <X size={12} />} {running ? t("หยุด", "Stop") : t("ปิด", "Close")}
         </button>
       </div>
@@ -1704,6 +1741,8 @@ html,body{color-scheme:only light;background:#fff}
 .nx .nx-alert-ava{background:linear-gradient(135deg,#f59e0b,#b45f06)}
 .nx .nx-alert-talk::before,.nx .nx-alert-talk::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid #f59e0b;animation:nx-ring 1.4s ease-out infinite}
 .nx .nx-alert-talk::after{animation-delay:.7s}
+.nx .nx-alert-sum .nx-alert-ava{background:linear-gradient(135deg,#22a35a,#15803d)}
+.nx .nx-alert-sum .nx-alert-talk::before,.nx .nx-alert-sum .nx-alert-talk::after{border-color:#22a35a}
 .nx .nx-card{border-color:var(--nx-line);background:#fff;box-shadow:0 1px 3px rgba(15,27,51,.05);transition:border-color .4s,background-color .4s,box-shadow .4s}
 .nx .nx-card-ok{border-color:var(--nx-green-line);background:linear-gradient(180deg,#f2fbf5,#fff 70%);box-shadow:0 10px 26px -16px rgba(21,128,61,.55)}
 .nx .nx-card-no{border-color:var(--nx-red-line);background:linear-gradient(180deg,#fff6f6,#fff 70%)}
