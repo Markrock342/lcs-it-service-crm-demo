@@ -1,6 +1,7 @@
 // AI voice alerts. First choice: ElevenLabs through our own /api/tts (the API key stays on the server).
-// If that is not configured or fails, the browser's built-in speech voice is used. Captions are always shown by the caller.
+// If that fails it is retried once, then only the caption is shown (never a different browser voice).
 import { asset } from "@/lib/asset";
+import prebaked from "./prebaked.json";
 import { baht, num, pct, type EventId, type Inputs, type Lang, type Result } from "./engine";
 
 export type VoiceSource = "elevenlabs" | "browser" | "none";
@@ -19,25 +20,8 @@ export function stopVoice() {
   }
 }
 
-function browserVoice(lang: Lang): SpeechSynthesisVoice | null {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-  const voices = window.speechSynthesis.getVoices();
-  const want = lang === "th" ? "th" : "en";
-  const list = voices.filter((v) => v.lang.toLowerCase().startsWith(want));
-  return list.find((v) => /google|premwadee|kanya|narisa|niwat|samantha|natural/i.test(v.name)) ?? list[0] ?? null;
-}
-
-/** warm up the browser voice list (Chrome loads it asynchronously) */
-export function primeVoices() {
-  try {
-    window.speechSynthesis?.getVoices();
-  } catch {
-    /* no speech support */
-  }
-}
-
 // spoken form: read units the way people say them
-const spoken = (text: string, lang: Lang) =>
+export const spoken = (text: string, lang: Lang) =>
   (lang === "th"
     ? text.replace(/กก\./g, " กิโลกรัม").replace(/฿([\d,]+)/g, "$1 บาท")
     : text.replace(/\bkg\b/g, "kilograms").replace(/\bpcs\b/g, "pieces").replace(/฿([\d,]+)/g, "$1 baht")
@@ -45,10 +29,33 @@ const spoken = (text: string, lang: Lang) =>
     .replace(/\s*·\s*/g, ", ")
     .replace(/\s+/g, " ");
 
+/** Stable id of a spoken sentence: the file name of its pre-recorded clip. */
+export function clipKey(text: string, lang: Lang) {
+  const s = lang + "|" + spoken(text, lang);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, "0");
+}
+const PREBAKED = new Set<string>(prebaked as string[]);
+
 async function viaServer(text: string, lang: Lang, onStart: (s: VoiceSource) => void): Promise<boolean> {
   const key = lang + "|" + text;
   const cached = clips.get(key);
   if (cached) return play(cached, onStart);
+  // the DEMO MODE sentences ship with the site, recorded in the same ElevenLabs voice: instant, no credits
+  const id = clipKey(text, lang);
+  if (PREBAKED.has(id)) {
+    try {
+      const res = await fetch(asset(`/audio/tts/${id}.mp3`));
+      if (res.ok) {
+        const blob = await res.blob();
+        clips.set(key, blob);
+        return play(blob, onStart);
+      }
+    } catch {
+      /* fall through to the live voice */
+    }
+  }
   if (serverDown) return false;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 9000);
@@ -90,37 +97,6 @@ function play(blob: Blob, onStart: (s: VoiceSource) => void): Promise<boolean> {
   });
 }
 
-function viaBrowser(text: string, lang: Lang, onStart: (s: VoiceSource) => void): Promise<boolean> {
-  const v = browserVoice(lang);
-  if (!v) return Promise.resolve(false);
-  return new Promise((resolve) => {
-    let finished = false;
-    const done = (ok: boolean) => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(cap);
-      resolve(ok);
-    };
-    // safety net: some browsers never fire onend
-    const cap = setTimeout(() => done(true), Math.min(20000, 3000 + text.length * 110));
-    const u = new SpeechSynthesisUtterance(spoken(text, lang));
-    u.voice = v;
-    u.lang = v.lang;
-    u.rate = 1;
-    u.onstart = () => onStart("browser");
-    u.onend = () => done(true);
-    u.onerror = () => done(false);
-    current = {
-      stop: () => {
-        window.speechSynthesis.cancel();
-        done(true);
-      },
-    };
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-  });
-}
-
 /** Speak the alert. Resolves when it has finished (or right away with "none" when there is no voice). */
 export async function speak(text: string, lang: Lang, onStart: (s: VoiceSource) => void): Promise<VoiceSource> {
   stopVoice();
@@ -130,8 +106,9 @@ export async function speak(text: string, lang: Lang, onStart: (s: VoiceSource) 
     onStart(s);
   };
   if (await viaServer(text, lang, mark)) return src;
-  if (await viaBrowser(text, lang, mark)) return src;
-  return "none";
+  if (!serverDown && (await viaServer(text, lang, mark))) return src; // one retry
+  return "none"; // captions only: never switch to a different (browser) voice
+
 }
 
 /** What the AI says when it notices an event, built only from the calculation engine's numbers. */

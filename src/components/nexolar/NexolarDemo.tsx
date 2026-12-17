@@ -38,7 +38,7 @@ import { buildMeeting, STAGES, type AgentId, type Msg, type Status } from "./nar
 import { asset } from "@/lib/asset";
 import { confetti, shake } from "./fx";
 import { liveMeeting } from "./live";
-import { alertText, primeVoices, speak, stopVoice, summaryText, type VoiceSource } from "./voice";
+import { alertText, speak, stopVoice, summaryText, type VoiceSource } from "./voice";
 
 // ---------------------------------------------------------------- language
 const LangCtx = createContext<Lang>("th");
@@ -166,7 +166,6 @@ function Demo() {
   const [voiceOn, setVoiceOn] = useState(true);
   const alertToken = useRef(0);
   useEffect(() => {
-    primeVoices();
     try {
       if (localStorage.getItem("nx-voice") === "off") setVoiceOn(false);
     } catch {
@@ -737,7 +736,7 @@ function Header(p: { live: boolean; setLive: (v: boolean) => void; onDemo: () =>
 function VoiceAlert({ text, src, kind, big, onClose }: { text: string; src: VoiceSource | "loading" | "muted"; kind: "alert" | "summary"; big?: boolean; onClose: () => void }) {
   const t = useT();
   const talking = src === "elevenlabs" || src === "browser";
-  const note = { loading: t("กำลังเตรียมเสียง…", "Preparing the voice…"), elevenlabs: "ElevenLabs voice", browser: t("เสียงของเบราว์เซอร์", "Browser voice"), none: t("เบราว์เซอร์นี้ไม่มีเสียงภาษานี้ แสดงเป็นข้อความแทน", "No voice for this language here; showing captions"), muted: t("ปิดเสียงอยู่ แสดงเป็นข้อความ", "Voice is off; showing captions") }[src];
+  const note = { loading: t("กำลังเตรียมเสียง…", "Preparing the voice…"), elevenlabs: "ElevenLabs voice", browser: t("เสียงของเบราว์เซอร์", "Browser voice"), none: t("เสียงยังไม่พร้อม แสดงเป็นข้อความแทน", "Voice not available right now; showing captions"), muted: t("ปิดเสียงอยู่ แสดงเป็นข้อความ", "Voice is off; showing captions") }[src];
   return (
     <div role="alert" aria-live="assertive" className={`nx-alert fixed left-1/2 top-[72px] z-50 -translate-x-1/2 ${big ? "nx-alert-big w-[min(1180px,calc(100vw-24px))]" : "w-[min(720px,calc(100vw-24px))]"}`}>
       <div className={`flex items-start gap-3.5 rounded-2xl border bg-white px-4 py-3.5 shadow-[0_18px_50px_-12px_rgba(15,27,51,.35)] ${kind === "summary" ? "nx-alert-sum border-[var(--nx-green-line)]" : "border-[var(--nx-amber-line)]"}`}>
